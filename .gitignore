@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+next-env.d.ts
+dist/
+*.tsbuildinfo
+
+# Turborepo cache
+.turbo/
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Test coverage
+coverage/
+
+# Playwright output (openspec change 261207-1142)
+test-results/
+playwright-report/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Claude Code personal settings
+.claude/settings.local.json
