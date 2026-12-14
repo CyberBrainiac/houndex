@@ -1,0 +1,256 @@
+# Scraper architecture (research)
+
+This page is the research for the vacancy scrapers: the check of the five sites, the tool and queue choice, the architecture, the data flow, the error classes and the gaps of the first plan. It is not a spec. The OpenSpec changes for MVP-02, MVP-03, MVP-04 and MVP-13 will hold the requirements, and they will refer to this page.
+
+Status: research, 2026-12-14. No code exists yet. The MVP features (MVP-xx) are in the business requirements document "Houndex MVP" (Google Drive).
+
+**Inputs:** one developer, deadline 2027-02-28, the stage "parsers of five sites and shared search requests" has 3 weeks. Sites: Djinni, DOU, Work.ua, Robota.ua, Happy Monday. Stack: NestJS 12 (ESM), PostgreSQL + Prisma, Node 26. The back app already has `safeFetch()` with the host allowlist, the timeout, the response size limit and the per-host rate limit (`HostLimiter`), and also `CustomException` and the process error handlers.
+
+## 1. Main results
+
+1. **No browser (Playwright) for the MVP.** All five sites give vacancies with no JavaScript: Djinni, DOU, Work.ua and Robota.ua render the list on the server, DOU and Djinni have RSS, Happy Monday has an official JSON feed. An HTTP request through `safeFetch()` and a parse of HTML, XML or JSON is enough. In scraping, a browser is mostly needed to pass anti-bot checks, and the project position forbids to bypass them.
+2. **Elasticsearch is a search engine, not a scraping tool.** For deduplication (MVP-03), a normalized key with a unique index in PostgreSQL is enough. For the feed search, PostgreSQL full-text search and the `pg_trgm` extension are enough. Elasticsearch adds a JVM service (1–2 GB of memory or more) and a sync between two stores.
+3. **Happy Monday has an official feed for aggregators** (JSON and XML, no key, 30 requests per minute for each IP). Use it instead of a page parse. This also changes the legal view: the feed is for aggregators, on the condition that a link goes to the original (`url` field). The feed has no keyword search, so an adapter needs a second mode: sync the feed and find the matches locally.
+4. **The biggest technical risk is Robota.ua.** A third-party scraper vendor reports a Cloudflare managed challenge on Robota.ua that only a browser on a Ukrainian residential IP passes. Our read of the page had no challenge. Check it from the IP of the future server in week 1 of the stage. If the challenge comes, the site is not connected (project position).
+5. **Use pg-boss for the job queue.** It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries with backoff, singleton jobs and a dead-letter queue. The rate limit for a site is already in `HostLimiter` and works while there is one worker process. BullMQ with Redis is better when several worker processes need one shared limit.
+6. **Main gaps of the plan:** a job "one worker for each site" is too large; the error classes are more than "network or other"; the full vacancy text and the HR email are only on the vacancy page, which needs more requests; the status "closed" (MVP-04) cannot come from "not found in the search result"; the scraper must not send a notification for each vacancy. Section 7 has all gaps and fixes.
+
+## 2. Check of the sites
+
+The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` files and docs. The requests did not come from the IP of the future server, so the anti-bot result is preliminary.
+
+| Site         | How to get the list                                                                                                                                                                                                                         | JS needed     | Anti-bot protection                                                                                                                | `robots.txt`                                                                                                                                                                | Notes                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Djinni       | HTML: `/jobs/?primary_keyword=…`. RSS: `/jobs/rss/` with the same parameters (10 items: title, link, description, pubDate, guid, category)                                                                                                  | No            | Not seen                                                                                                                           | `/jobs` is allowed. `/q`, `/jobs2`, `/developers`, `/free-jobs`, `/set_lang` are closed                                                                                     | Anonymous vacancies have no company. The list has a relative date ("updated 3d ago"), RSS has the exact date. RSS has no separate company and salary fields: they are only in the text.                                                |
+| DOU          | HTML: `/vacancies/?category=…` (20 cards, then the "Більше вакансій" button: `POST /vacancies/xhr-load/` with the CSRF token of the page). RSS: `/vacancies/feeds/?category=…` (company, salary and city in the title, text, exact pubDate) | No            | Cloudflare is in front of the site, but no challenge was seen                                                                      | The general rules close only service paths. About 40 named bots are closed fully                                                                                            | The card date has no year: a risk at the turn of the year. The DOU rules (p. 2.5) forbid collection with no consent. RSS is simpler and more stable than HTML: check it first.                                                         |
+| Work.ua      | HTML: `/jobs-<keyword>/`, vacancy page `/jobs/<id>/`                                                                                                                                                                                        | No            | Not seen                                                                                                                           | Filter parameters are closed (`salaryfrom`, `days`, `experience`, `employment`, `sort`, `anyword`, `regionId` and others), and paths like `/jobs-*-/`. `page` is not closed | Filters as query parameters go against `robots.txt`: build the Work.ua filters (MVP-07) on category paths, or drop some filters. The date is relative in the text and exact in the `title` attribute.                                  |
+| Robota.ua    | HTML: `/zapros/<keyword>/ukraine` is rendered on the server. A JSON API exists at `api.robota.ua` (third-party plugins use it for company vacancies and the city dictionary)                                                                | No (our read) | A third-party vendor reports a Cloudflare managed challenge that needs a browser and a Ukrainian residential IP. We did not see it | All allowed except service paths. JoobleBot is closed fully                                                                                                                 | Check from the server IP. If the HTML is behind the challenge, check the JSON API. If it is closed too, do not connect the site.                                                                                                       |
+| Happy Monday | Official feed: `/jobs-feed.json` and `/jobs-feed.xml`, category dictionary `/jobs-feed-categories.json`. Parameters: `category`, `since`, `page`, `per_page` (100 or less)                                                                  | No            | 30 requests per minute for each IP. Over the limit: `429` with `Retry-After: 60`                                                   | Not needed: the feed is for other systems                                                                                                                                   | No keyword search. Fields: id, title, url, description, company, salary, cities, categories, job_level, english_level, published_at, updated_at, expires_at. The group "IT-розробка" has 24 categories. Link to the original by `url`. |
+
+## 3. Tools
+
+| Tool                                         | What it is                                                                        | When it is needed                                   | Decision for Houndex                                                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP request (`safeFetch()` on `node:https`) | A plain request of a page or an API                                               | The data is in HTML, RSS or JSON                    | The main way. `safeFetch()` already gives the host allowlist, a 10 s timeout, a 5 MB limit, manual redirects, the per-host limit and a log line for each request (SEC-08). All scraper requests go only through it.        |
+| cheerio                                      | HTML parse with CSS selectors, no browser                                         | HTML rendered on the server                         | Djinni, DOU, Work.ua, Robota.ua.                                                                                                                                                                                           |
+| fast-xml-parser                              | XML parse                                                                         | RSS                                                 | DOU and Djinni, if RSS is chosen.                                                                                                                                                                                          |
+| zod (already in the back app)                | Data schemas                                                                      | The check of each vacancy card                      | SEC-08.5: check the response with a schema before you save it.                                                                                                                                                             |
+| Playwright                                   | A real browser that code controls                                                 | The data comes only after JS, a login, clicks       | Do not use. Example from Apify: a move from Playwright to cheerio made a scraper about 10 times faster, and the Docker image went from 2.3 GB to 450 MB. Keep it as a fallback for a site that becomes an SPA with no API. |
+| Crawlee                                      | A scraping framework: queue, retries, sessions, CheerioCrawler, PlaywrightCrawler | A fast start of a stand-alone crawler               | Do not use. It repeats the queue, the retries and the limits of pg-boss and `safeFetch()`, and goes around the SEC-08 checks.                                                                                              |
+| Elasticsearch                                | A search engine                                                                   | Full-text and fuzzy search on millions of documents | Not in the MVP. Use a dedup key with a unique index, PostgreSQL full-text search (`tsvector`) and `pg_trgm` for similar titles. If search becomes slow, look at Meilisearch or Typesense first: they are lighter.          |
+
+## 4. Architecture
+
+### 4.1 Parts
+
+- **Site registry and adapters.** One adapter for each site: request build, response parse, card schema, conversion to the common shape. The `.env` file holds only the list of enabled sites (for example `SCRAPER_SITES=djinni,dou,workua,robotaua,happymonday`). The hosts and limits stay in code, because SEC-08.1 needs one file with the host list. At start, the app checks that each enabled site has an adapter.
+- **Site queries (`site_query`).** The search request of a user is split into site queries: site, one normalized keyword, sorted site filters (MVP-13). Equal site queries are stored once. The request builder of an adapter gets a site query, not a user.
+- **Scrape engine.** Code that all sites share: the loop over pages, the request through `safeFetch()`, the response classification, the parse, the check, the stop rules, the vacancy-page requests, the handoff to ingest.
+- **Response classifier.** Tells what came back: data, empty result, block, page not found, temporary error or changed layout (section 6).
+- **Retry policy.** One for all sites: which error classes to retry, how many times, with which delay.
+- **Ingest.** Normalization, write by a unique key, deduplication, the link between a vacancy and the site queries that found it.
+- **Scheduler and queue.** pg-boss: cycle schedule, one queue for each site, job retries.
+- **Run log.** Table `scrape_run`: one row for each job with its totals. The success rate of a site in a cycle comes from it.
+- **Alert port.** Interface `AlertPort.critical(event)`. For now it writes to the log and to an event table. Later the admin Telegram channel connects to it (section 8).
+
+```mermaid
+flowchart LR
+  SCH["pg-boss cron<br/>10:00, 18:00 Kyiv"] --> CYC["cycle job"]
+  DB[("PostgreSQL")] -- "active site queries" --> CYC
+  CYC -- "one job for each<br/>site query" --> Q["queue of the site"]
+  Q --> ENG["scrape engine"]
+  ENG -- "RequestSpec" --> SF["safeFetch()<br/>HostLimiter"]
+  SF -- "SafeResponse" --> ENG
+  ENG --> AD["site adapter<br/>parse, schema, convert"]
+  AD -- "PostingDraft" --> ING["ingest<br/>upsert, dedup"]
+  ING --> DB
+  ENG -- "block, layout change" --> AL["AlertPort"]
+  DB -- "new vacancies" --> NOT["digest job<br/>(own schedule)"]
+```
+
+### 4.2 Adapter contract
+
+To connect a new site, add: the adapter file, saved pages of the site for the tests, the host in the allowlist, the filter table of the site. The rest of the code is shared. A draft of the contract (the spec gives the details):
+
+```ts
+interface SiteAdapter<Raw> {
+  id: SiteId; // 'djinni' | 'dou' | 'workua' | 'robotaua' | 'happymonday'
+  mode: 'search' | 'feed'; // search by keyword, or sync a feed
+  buildListRequest(query: SiteQuery, cursor: Cursor | null): RequestSpec;
+  parseList(response: SafeResponse): ParsedPage; // cards, next cursor, empty-result marker
+  itemSchema: z.ZodType<Raw>; // check of one card
+  toPosting(raw: Raw, ctx: ParseContext): PostingDraft; // common shape
+  detail?: {
+    // vacancy page, when the list has no full text
+    buildRequest(url: string): RequestSpec;
+    parse(response: SafeResponse): DetailFields;
+  };
+  detectBlock?(response: SafeResponse): boolean; // the site's own captcha or login page
+}
+```
+
+Mode **search** (Djinni, DOU, Work.ua, Robota.ua): one site query gives one or more result pages. Mode **feed** (Happy Monday): the job gets the IT categories of the feed with the `since` parameter, and the system finds the keyword matches locally. The feed is small and made for aggregators, so this does not go against the rule "only by user requests".
+
+**Adapter tests.** For each site, save real pages (HTML, RSS, JSON) as fixtures and test `parseList` and `toPosting` on them. The tests need no network. When a site changes its layout, save the new page and fix the parse.
+
+### 4.3 Common vacancy shape
+
+Each adapter gives the same shape. The minimum fields:
+
+- `site`, `externalId`, `url` (link to the original);
+- `title`, `companyName` (`null` for an anonymous vacancy);
+- `salary`: min, max, currency, period (`null` when there is no salary);
+- `cities`, `remote`, `experience`, `englishLevel` (when the site gives them);
+- `publishedAt` and `updatedAt` in UTC;
+- `description` and `hrEmail` (from the vacancy page or the feed);
+- `raw`: the source fields of the card as JSON.
+
+`raw` is needed because MVP-05 sets the field list after the first parse. With `raw`, old records can be processed again when the parse gets better, with no new requests to the site.
+
+Shared normalizers: relative dates ("2 дні тому", "вчора") and dates with no year (DOU) to UTC by Kyiv time; salary as a range and a currency; company name for deduplication (case, quotes, ТОВ/LLC); vacancy title (case, extra spaces).
+
+### 4.4 Jobs and worker
+
+- **Separate worker process.** The same NestJS code, a separate entry point (for example `worker.ts`), the same Docker image with another start command. A restart of the API does not stop the scrape, and the network of the worker can be limited to the needed hosts (SEC-08.8).
+- **One job = one site query.** A small job stops fast at shutdown, loses little work on a failure and is retried alone. The job is idempotent: a retry makes no duplicates, because the write uses the unique key (`site`, `externalId`).
+- **One queue for each site.** Each queue has its own job concurrency (1–2). The total limit is the sum over the sites. `HostLimiter` keeps the rate for each host (`maxConcurrent`, `minIntervalMs`). For Happy Monday, the interval is 2 s or more (30 requests per minute).
+- **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs and waits for the active jobs, with a timeout. The engine checks the abort signal between pages and stops after the current page. The queue retries the unfinished job later.
+- **Site stop.** When a response is classified as a block, the site is marked stopped until the end of the cycle. Its other jobs end at once with no requests.
+
+### 4.5 Schedule
+
+- Cron in the queue: `0 10,18 * * *` with the time zone `Europe/Kyiv` (MVP-04). The cycle job runs as one instance.
+- The cycle job makes a `scrape_cycle` row, selects the site queries that at least one user needs, and adds one job for each of them to the queue of its site. The job starts are spread over a few minutes.
+- A cycle has a deadline (for example 10:50 and 18:50). An outside check uses it to find a cycle that did not finish (section 8).
+- A new site query that is not in the database yet is scraped right after it is made, not in the next cycle. Otherwise a user who makes a request at 12:00 sees an empty feed until 18:00.
+
+### 4.6 Load estimate
+
+An example, not a measurement: 100 active users × 2 search requests × 10 keywords = up to 2000 pairs "keyword and filters" for each site. In the IT niche many keywords are equal (React, Node.js, QA), so a site probably has 150–300 unique site queries. With 1–2 result pages for each query and vacancy pages only for new records, this is 400–800 HTTP requests for each site in a cycle. With 3 s between requests, this is 20–40 minutes for each site; the sites run in parallel. The Happy Monday feed does not depend on the number of users. Measure the real numbers in a test run.
+
+Read the MVP-02 limit "20 requests to a site for each user" as 20 site queries (2 requests × 10 keywords), not 20 HTTP requests. Set the HTTP request budget for each site query apart: up to N result pages (stop by date) and vacancy pages only for new records.
+
+## 5. Data flow
+
+1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash of the normalized fields or makes new ones, and links them to the user (MVP-13). The exclusion words and the minimum salary stay in the user request and apply to the feed.
+2. On schedule, the cycle job adds a job for each active site query.
+3. The job: the adapter builds the request of a result page, `safeFetch()` sends it within the host limit, the classifier checks the response, the adapter parses the cards, zod checks each card, the adapter converts it to the common shape.
+4. Stop rules: no next page; the page has only vacancies older than the relevance threshold (2 weeks); the whole page has only known vacancies with no update (after the first scrape); the request budget is used.
+5. For a new `externalId` that is not in the database, the engine requests the vacancy page when the list has no full text and no HR email. The Happy Monday feed and maybe RSS do not need this.
+6. Ingest in one transaction: write the site vacancy by the key (`site`, `externalId`) with `INSERT … ON CONFLICT`. For a known record, update `last_seen_at` and the changed fields. Write the link "vacancy found by site query": the filter "keywords that found it" (MVP-09) and the digests need it.
+7. Deduplication: for a new record, make the key and find the canonical vacancy, or make a new one (MVP-03). Key: normalized company and title. For an anonymous vacancy: title, publication date and the condition "on different sites".
+8. Write the job totals to `scrape_run`.
+9. A separate job builds the notification digest on its own schedule (MVP-11, MVP-12): it selects the new canonical vacancies that the site queries of the user found after the last digest, applies the exclusion words and the minimum salary, and sends them. The scraper sends nothing.
+10. Once a day, the relevance job hides vacancies older than 2 weeks and checks the closing of vacancies that have a user status (section 7, gap 15).
+
+**Main tables** (names are a draft, the spec gives the schema):
+
+| Table                        | Content                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site_query`                 | Site, normalized keyword, filters, hash (unique), active flag, time of the last scrape                                                             |
+| `user_site_query`            | Link between a user search request and a site query                                                                                                |
+| `scrape_cycle`, `scrape_run` | A scrape cycle and the totals of each job: pages, HTTP requests, retries, found, new, error class                                                  |
+| `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `first_seen_at`, `last_seen_at`, status, canonical vacancy |
+| `vacancy`                    | Canonical vacancy after deduplication: dedup key, "also published on"                                                                              |
+| `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                              |
+
+Two tables for a vacancy (`vacancy_posting` and `vacancy`) make a merge reversible: when the deduplication is wrong, the link can be changed with no loss of site data.
+
+## 6. Errors, retries and response check
+
+| Class                      | Signs                                                                                                           | Retry                                                                 | Action                                                               | Alert                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| Network and timeout        | Connection reset, DNS error, `TIMEOUT` from `safeFetch()`                                                       | Yes, 2–3 times with growing delay and jitter (for example 2, 8, 30 s) | After the retries the job fails, and the queue retries it once later | When the error share of a site is too high |
+| Overload                   | `429`, `503`, `Retry-After` header                                                                              | Yes, after `Retry-After`                                              | Lower the rate of the site until the end of the cycle                | When it repeats for the whole cycle        |
+| Site server error          | `500`, `502`, `504`                                                                                             | Yes, as network                                                       | As network                                                           | As network                                 |
+| Block                      | `403`, a captcha or "Just a moment" page, `cf-mitigated` header, redirect to login                              | No                                                                    | Stop the site until the end of the cycle. Do not bypass              | Critical, at once                          |
+| Result page not found      | `404` for a list request                                                                                        | No                                                                    | A request builder bug, or the site changed its URLs                  | Critical                                   |
+| Vacancy not found          | `404` or a "вакансія закрита" marker on the vacancy page                                                        | No                                                                    | Not an error: the "closed" signal for MVP-04                         | No                                         |
+| Layout changed             | `200`, but no list container; or more than 20% of cards fail the schema; or 0 cards with no empty-result marker | Once (for a cut response)                                             | The job fails, a page snapshot is saved for debugging                | Critical, once for each site in a cycle    |
+| Empty result               | `200` and a "nothing found" marker                                                                              | No                                                                    | A normal result                                                      | No                                         |
+| Wrong type or too large    | `RESPONSE_TOO_LARGE`, unexpected `Content-Type`                                                                 | No                                                                    | The job fails                                                        | Warning                                    |
+| Our code or database error | Exception in the parse or the write                                                                             | No, at request level                                                  | The job fails, the queue retries it                                  | Critical when the retries do not help      |
+
+Notes on the plan:
+
+- A small response with status `200` usually means a block or an empty result, not a network failure. A retry does not help and adds load on the site. Check a response by positive signs: the list container is there, or the empty-result marker is there.
+- Retries on two levels multiply: 3 request retries in a job and 3 job retries in the queue give up to 9 requests for one page. Set one retry budget for each site in a cycle.
+- Check the cards one by one: one bad card does not fail the page, but count the share of bad cards.
+- Scrape errors need their own type (for example `ScrapeError` with a `kind` field from the table). `CustomException` describes an HTTP response to a client, and a scrape error never goes to a client. `OutboundRequestError` of `safeFetch()` already has a `reason` (`TIMEOUT`, `HOST_NOT_ALLOWED` and others); the classifier maps it to a class.
+- Log: Nest `Logger` with the site as context, one line for each page (`safeFetch()` already writes it) and one total line for each job. The success rate comes from `scrape_run`, not from the logs.
+
+## 7. Gaps of the plan and fixes
+
+| #   | Plan item                                                   | Gap                                                                                                                                          | Fix                                                                                                                                                                                                                                |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 1. Tools                                                    | Elasticsearch does not scrape. Playwright is mostly needed to pass anti-bot checks, which goes against the project position                  | HTTP request and a parse of HTML, XML or JSON. No Elasticsearch                                                                                                                                                                    |
+| 2   | 2.1 Site list in `.env`                                     | `.env` cannot describe hosts, limits and parsing. SEC-08.1 needs the host list in one code file                                              | `.env` only enables sites. Adapters, hosts and limits in code. Check at start                                                                                                                                                      |
+| 3   | 2.1 The builder gets user input, keywords are hardcoded now | When the builder works per user, equal requests of different users run more than once (against MVP-13)                                       | The builder gets a site query. For tests: a seed script with test site queries instead of keywords in code                                                                                                                         |
+| 4   | 2.1 Request builder                                         | No rules for pagination and result depth                                                                                                     | Stop rules: date, known vacancies, request budget (section 5, step 4)                                                                                                                                                              |
+| 5   | 2.2 Retries only for network and timeout                    | No `429` with `Retry-After`, no `5xx`, no block. Retries on two levels multiply                                                              | Error classes of section 6 and one retry budget                                                                                                                                                                                    |
+| 6   | 2.2 "Small response: retry"                                 | A small `200` response is usually a block or an empty result; a retry does not help                                                          | Check by positive signs, one retry only for a cut response                                                                                                                                                                         |
+| 7   | 2.2 Site data interface                                     | A result card has no full text and no HR email (MVP-05, MVP-09). Vacancy pages need requests                                                 | Vacancy page only for new records, counted in the request budget                                                                                                                                                                   |
+| 8   | 2.3 One worker or job for each site                         | A long job: a failure loses the whole site, shutdown waits long, a retry loads the site again                                                | One job = one site query, one queue for each site, per-host limits                                                                                                                                                                 |
+| 9   | 2.3 Requests per minute                                     | `HostLimiter` keeps its state in process memory: with two processes the limit doubles                                                        | One worker process in the MVP. To scale: a shared limit in Redis (BullMQ) or in PostgreSQL                                                                                                                                         |
+| 10  | 2.4 Schedule                                                | A new user request waits up to 8 hours for the next cycle. Several app instances start the cycle twice                                       | Scrape a new site query at once. Cron in the queue with a singleton job                                                                                                                                                            |
+| 11  | 2.5 Simple site connection                                  | Not each site searches by keyword: the Happy Monday feed has only categories and `since`                                                     | Two adapter modes: `search` and `feed`                                                                                                                                                                                             |
+| 12  | 2.6 Common interface                                        | Relative dates and dates with no year, salaries in different forms, company names written in different ways                                  | Shared normalizers and the `raw` field to process again                                                                                                                                                                            |
+| 13  | 2.7 Deduplication                                           | Parallel jobs write the same vacancy at the same time. Several keywords find the same vacancy                                                | Unique indexes and `INSERT … ON CONFLICT`. Tables `vacancy_posting`, `vacancy`, `posting_match`                                                                                                                                    |
+| 14  | 2.8 The write starts notifications                          | A notification for each vacancy from the scraper: too many messages and coupled modules. The user sets the digest frequency (MVP-11, MVP-12) | The scraper only writes data. A separate job builds the digest on a schedule                                                                                                                                                       |
+| 15  | MVP-04 "gone from the site"                                 | A vacancy can be missing from the result for other reasons: it moved deeper than the pages, the query changed, the site did not answer       | "Closed" only from a `404` or a marker on the vacancy page. Check only vacancies with a user status; for the others the 2-week threshold is enough. Keep `last_seen_at`                                                            |
+| 16  | 2.9 Critical errors                                         | A crashed process cannot report itself                                                                                                       | An outside check "the cycle finished by the deadline"                                                                                                                                                                              |
+| 17  | Tests                                                       | With no saved pages the parse cannot be tested without network, and a layout change shows only in production                                 | Page fixtures for each site and parse tests on them                                                                                                                                                                                |
+| 18  | Environment                                                 | The server IP decides if Cloudflare shows a challenge. Data-center IPs get it more often                                                     | Choose the hosting in week 1 and check all five sites from it                                                                                                                                                                      |
+| 19  | Scraper identity                                            | The `User-Agent` of the scraper is not decided                                                                                               | Recommended: an honest `User-Agent` with a link to a bot page (for example `HoundexBot/0.1` and the page URL). It fits the position "no bypass" and lowers the legal risk, but raises the chance of a block. The developer decides |
+| 20  | Legal aspects                                               | The MVP legal table says Happy Monday forbids collection, but the official feed allows aggregators with a link to the original               | Move to the feed and update the Happy Monday row of the MVP legal table                                                                                                                                                            |
+
+## 8. Where to send critical errors
+
+The admin Telegram channel is a separate work item. The scraper calls only the port `AlertPort.critical(event)`. Until the channel exists, the port writes the event to the log and to an event table. The table is an outbox, so an event is not lost when the process crashes. A second event of the same type for the same site in one cycle is not sent.
+
+| Point in code                                                       | Event                                                                                                                              | Level               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Response classifier, class "block"                                  | `site.blocked`: site, status, cycle                                                                                                | Critical            |
+| Engine, class "layout changed"                                      | `parser.layout_changed`: site, URL, page snapshot                                                                                  | Critical            |
+| Engine, `404` on a result page                                      | `parser.list_not_found`: site, site query                                                                                          | Critical            |
+| End of cycle                                                        | `cycle.degraded`: the success share of a site is below the threshold (for example 80%), or a site that usually has vacancies has 0 | Critical or warning |
+| Queue: a job used all retries                                       | `job.dead`: queue, site query, last error                                                                                          | Critical            |
+| Outside check (cron on the server or a monitoring service)          | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                          | Critical            |
+| Process error handlers (`process-error-handlers.ts`, already there) | `process.crash`: unhandled exception of the worker                                                                                 | Critical            |
+| Ingest                                                              | `ingest.failed`: database write error                                                                                              | Critical            |
+
+## 9. Job queue comparison
+
+| Option                                                         | Infrastructure                                                                                                                              | Schedule and retries                                                                           | Rate limit                                                                                            | For Houndex                                                                                                                                      |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| In-process cron (`@nestjs/schedule`) and a concurrency limiter | Nothing new                                                                                                                                 | Cron in code, retries written by hand                                                          | `HostLimiter`                                                                                         | Simplest, but jobs are lost on restart, there is no history and no retry, and two instances start the cycle twice. A fallback when time is short |
+| pg-boss 12                                                     | PostgreSQL 13+, Node 22.12+                                                                                                                 | Cron and RRULE with a time zone. `retryLimit`, `retryDelay`, `retryBackoff`. Dead-letter queue | No "N jobs per minute" limit; queue policies and singleton jobs. `HostLimiter` gives the request rate | Recommended. No Redis. A job can be added in the same transaction as the data. No official NestJS module: write a small provider                 |
+| BullMQ 6 and Redis                                             | Redis or Valkey. Since v6 a PostgreSQL backend exists, but the docs call Redis the most tested option, and PostgreSQL is 1.5–2 times slower | `upsertJobScheduler` with cron and time zone. `attempts` and `backoff`                         | `limiter { max, duration }` for each queue, shared by all workers. `worker.rateLimit()` for a `429`   | Better with several worker processes and high load. Official `@nestjs/bullmq` and the Bull Board panel. Costs a separate service                 |
+
+## 10. Work order of the scraper stage
+
+- **Week 1:** hosting and a check of the five sites from the server IP; tables `site_query`, `vacancy_posting`, `vacancy`, `scrape_run`; engine, classifier, retries, pg-boss, schedule; the Happy Monday adapter as the first test of the engine (the feed is the simplest).
+- **Week 2:** DOU and Djinni (RSS or HTML after the check), fixtures, vacancy pages, date and salary normalizers.
+- **Week 3:** Work.ua and Robota.ua (or the decision not to connect Robota.ua), alert points, a test run that measures the number of requests and the cycle time.
+
+Cross-site deduplication (MVP-03) is a separate stage in the MVP plan, but the unique key (`site`, `externalId`) and the `vacancy` table are needed already in the scraper stage.
+
+## 11. Open questions
+
+- Where is the server: country and IP type (data center or residential)? It decides if Robota.ua and DOU show a Cloudflare challenge.
+- Which `User-Agent`: an honest one with a bot page URL, or a browser one?
+- How to count the MVP-02 limit "20 requests to a site": as 20 site queries or as 20 HTTP requests?
+- Move to the Happy Monday feed and update the MVP legal table?
+- If Robota.ua shows a Cloudflare challenge from the server IP, remove it from the MVP?
+
+## 12. Sources
+
+- Happy Monday: [feed docs](https://happymonday.ua/developers/job-feed), [category dictionary](https://happymonday.ua/jobs-feed-categories.json).
+- Djinni: [result page](https://djinni.co/jobs/?primary_keyword=JavaScript), [RSS](https://djinni.co/jobs/rss/?primary_keyword=JavaScript), [robots.txt](https://djinni.co/robots.txt).
+- DOU: [result page](https://jobs.dou.ua/vacancies/?category=Front%20End), [RSS](https://jobs.dou.ua/vacancies/feeds/?category=Front%20End), [robots.txt](https://jobs.dou.ua/robots.txt), ["more vacancies" request](https://qna.habr.com/q/792305).
+- Work.ua: [result page](https://www.work.ua/jobs-react/), [robots.txt](https://www.work.ua/robots.txt).
+- Robota.ua: [result page](https://robota.ua/zapros/react/ukraine), [robots.txt](https://robota.ua/robots.txt), Cloudflare challenge report: [Apify, studio-amba/robota-ua-scraper](https://apify.com/studio-amba/robota-ua-scraper), JSON API: [Vacancy Scraper UA plugin](https://wordpress.org/plugins/vacancy-scraper-ua/).
+- pg-boss: [github.com/timgit/pg-boss](https://github.com/timgit/pg-boss); queue comparison: [pkgpulse.com](https://www.pkgpulse.com/guides/bullmq-vs-bee-queue-vs-pg-boss-job-queues-nodejs-2026).
+- BullMQ: [rate limiting](https://docs.bullmq.io/guide/rate-limiting), [PostgreSQL backend](https://docs.bullmq.io/guide/postgresql).
+- Playwright and cheerio: [blog.apify.com](https://blog.apify.com/switching-from-playwright-to-cheerio/).
+- PostgreSQL instead of Elasticsearch: [prisma.io](https://www.prisma.io/blog/you-dont-need-elasticsearch-postgres-already-has-full-text-search), [Prisma 7 full-text search](https://www.prisma.io/docs/orm/v7/prisma-client/queries/full-text-search).
