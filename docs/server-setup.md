@@ -25,10 +25,10 @@ The repository is public. Do not write the server IP address, the SSH port or an
 
 ## 3. Users
 
-| User     | Use                                                                                         | Login                                     |
-| -------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `root`   | Server administration                                                                       | SSH key (password login is still on, §6)  |
-| `deploy` | Deployment from CI/CD. Member of the `docker` group. No password, no `sudo`. Owns `/srv/houndex` | SSH key only                              |
+| User     | Use                                                                                              | Login                                    |
+| -------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `root`   | Server administration                                                                            | SSH key (password login is still on, §6) |
+| `deploy` | Deployment from CI/CD. Member of the `docker` group. No password, no `sudo`. Owns `/srv/houndex` | SSH key only                             |
 
 The `docker` group gives root rights on the host. Treat the `deploy` key as a root key: keep it only in the GitHub Actions secrets and on the developer PC.
 
@@ -43,14 +43,14 @@ For CI/CD, make a new key pair for GitHub Actions and add its public key to `/ho
 
 ## 5. PostgreSQL
 
-| Item     | Value                                                                                                     |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| Version  | PostgreSQL 18 from the PGDG repository (`apt.postgresql.org`), cluster `18/main`, port 5432                |
-| Listens  | `127.0.0.1`, `::1` and `172.17.0.1` (the Docker bridge). Not on the public interface                      |
-| Access   | `pg_hba.conf`: local socket, localhost, and the Docker networks `172.16.0.0/12` with `scram-sha-256`      |
-| Database | `houndex`, owner role `houndex`. The pg-boss tables go in the same database                              |
+| Item     | Value                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version  | PostgreSQL 18 from the PGDG repository (`apt.postgresql.org`), cluster `18/main`, port 5432                                                                               |
+| Listens  | `127.0.0.1`, `::1` and `172.17.0.1` (the Docker bridge). Not on the public interface                                                                                      |
+| Access   | `pg_hba.conf`: local socket, localhost, and the Docker networks `172.16.0.0/12` with `scram-sha-256`                                                                      |
+| Database | `houndex`, owner role `houndex`. The pg-boss tables go in the same database                                                                                               |
 | Settings | `/etc/postgresql/18/main/conf.d/10-houndex.conf`: `max_connections=50`, `shared_buffers=256MB`, `effective_cache_size=768MB`, `work_mem=4MB`, `maintenance_work_mem=64MB` |
-| Start    | A systemd drop-in starts PostgreSQL after Docker, so that the address `172.17.0.1` exists                 |
+| Start    | A systemd drop-in starts PostgreSQL after Docker, so that the address `172.17.0.1` exists                                                                                 |
 
 The password of the `houndex` role is in `/srv/houndex/secrets/postgres.env` on the server (owner `deploy`, mode `600`). The file has these variables:
 
@@ -62,17 +62,17 @@ The password of the `houndex` role is in `/srv/houndex/secrets/postgres.env` on 
 
 Port 5432 is closed to the internet. Connect through an SSH tunnel. pgAdmin has it built in:
 
-| pgAdmin tab | Field                     | Value                                                     |
-| ----------- | ------------------------- | --------------------------------------------------------- |
-| Connection  | Host name/address         | `127.0.0.1`                                               |
-| Connection  | Port                      | `5432`                                                    |
-| Connection  | Maintenance database      | `houndex`                                                 |
-| Connection  | Username                  | `houndex`                                                 |
-| Connection  | Password                  | `POSTGRES_PASSWORD` from `postgres.env` (see below)       |
-| SSH Tunnel  | Use SSH tunneling         | On                                                        |
-| SSH Tunnel  | Tunnel host, Tunnel port  | The `HostName` and `Port` of the `houndex` alias in `~/.ssh/config` |
-| SSH Tunnel  | Username                  | `root`                                                    |
-| SSH Tunnel  | Authentication            | Identity file: the `IdentityFile` of the `houndex` alias  |
+| pgAdmin tab | Field                    | Value                                                               |
+| ----------- | ------------------------ | ------------------------------------------------------------------- |
+| Connection  | Host name/address        | `127.0.0.1`                                                         |
+| Connection  | Port                     | `5432`                                                              |
+| Connection  | Maintenance database     | `houndex`                                                           |
+| Connection  | Username                 | `houndex`                                                           |
+| Connection  | Password                 | `POSTGRES_PASSWORD` from `postgres.env` (see below)                 |
+| SSH Tunnel  | Use SSH tunneling        | On                                                                  |
+| SSH Tunnel  | Tunnel host, Tunnel port | The `HostName` and `Port` of the `houndex` alias in `~/.ssh/config` |
+| SSH Tunnel  | Username                 | `root`                                                              |
+| SSH Tunnel  | Authentication           | Identity file: the `IdentityFile` of the `houndex` alias            |
 
 Read the password: `ssh houndex "grep POSTGRES_PASSWORD /srv/houndex/secrets/postgres.env"`.
 
@@ -94,11 +94,11 @@ Backups are not set up yet.
 
 ## 6. Firewall and SSH
 
-| Item         | State                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, 80/tcp, 443/tcp, and 5432/tcp from `172.16.0.0/12` (Docker). |
+| Item         | State                                                                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, 80/tcp, 443/tcp, and 5432/tcp from `172.16.0.0/12` (Docker).                                                                                          |
 | `fail2ban`   | Jail `sshd` on the SSH port: 5 failed logins in 10 minutes give a ban of 1 hour (action `ufw`). `/etc/fail2ban/jail.local` sets `journalmatch` to `ssh.service`, because Ubuntu 24.04 names the unit `ssh`, not `sshd`. |
-| SSH password | Password login is still on. Key login works for `root` and `deploy`.                                                           |
+| SSH password | Password login is still on. Key login works for `root` and `deploy`.                                                                                                                                                    |
 
 The root `authorized_keys` file has only the developer key. The provider support keys (`*@support`) were removed on 2026-12-14.
 
