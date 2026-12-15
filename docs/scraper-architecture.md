@@ -1,8 +1,8 @@
 # Scraper architecture (research)
 
-This page is the research for the vacancy scrapers: the check of the five sites, the tool and queue choice, the architecture, the data flow, the error classes and the gaps of the first plan. It is not a spec. The OpenSpec changes for MVP-02, MVP-03, MVP-04 and MVP-13 will hold the requirements, and they will refer to this page.
+This page is the research for the vacancy scrapers: the check of the five sites, the tool and queue choice, the architecture, the data flow, the error classes, the gaps of the first plan and the test parsing results from the server. It is not a spec. The OpenSpec changes for MVP-02, MVP-03, MVP-04 and MVP-13 will hold the requirements, and they will refer to this page.
 
-Status: research, 2026-12-14. No code exists yet. The MVP features (MVP-xx) are in the business requirements document "Houndex MVP" (Google Drive).
+Status: research, 2026-12-14; test parsing from the server, 2026-12-15 (section 12). No code exists yet. The MVP features (MVP-xx) are in the business requirements document "Houndex MVP" (Google Drive).
 
 **Inputs:** one developer, deadline 2027-02-28, the stage "parsers of five sites and shared search requests" has 3 weeks. Sites: Djinni, DOU, Work.ua, Robota.ua, Happy Monday. Stack: NestJS 12 (ESM), PostgreSQL + Prisma, Node 26. The back app already has `safeFetch()` with the host allowlist, the timeout, the response size limit and the per-host rate limit (`HostLimiter`), and also `CustomException` and the process error handlers.
 
@@ -11,13 +11,13 @@ Status: research, 2026-12-14. No code exists yet. The MVP features (MVP-xx) are 
 1. **No browser (Playwright) for the MVP.** All five sites give vacancies with no JavaScript: Djinni, DOU, Work.ua and Robota.ua render the list on the server, DOU and Djinni have RSS, Happy Monday has an official JSON feed. An HTTP request through `safeFetch()` and a parse of HTML, XML or JSON is enough. In scraping, a browser is mostly needed to pass anti-bot checks, and the project position forbids to bypass them.
 2. **Elasticsearch is a search engine, not a scraping tool.** For deduplication (MVP-03), a normalized key with a unique index in PostgreSQL is enough. For the feed search, PostgreSQL full-text search and the `pg_trgm` extension are enough. Elasticsearch adds a JVM service (1–2 GB of memory or more) and a sync between two stores.
 3. **Happy Monday has an official feed for aggregators** (JSON and XML, no key, 30 requests per minute for each IP). Use it instead of a page parse. This also changes the legal view: the feed is for aggregators, on the condition that a link goes to the original (`url` field). The feed has no keyword search, so an adapter needs a second mode: sync the feed and find the matches locally.
-4. **The biggest technical risk is Robota.ua.** A third-party scraper vendor reports a Cloudflare managed challenge on Robota.ua that only a browser on a Ukrainian residential IP passes. Our read of the page had no challenge. Check it from the IP of the future server in week 1 of the stage. If the challenge comes, the site is not connected (project position).
+4. **Robota.ua and Work.ua send a Cloudflare challenge to the server.** The test run from the server (section 12) got `403` with `cf-mitigated: challenge` on Robota.ua (site and `api.robota.ua`) and on Work.ua. Djinni, DOU and Happy Monday answered `200`. Per the project position, a site with a challenge is not connected.
 5. **Use pg-boss for the job queue.** It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries with backoff, singleton jobs and a dead-letter queue. The rate limit for a site is already in `HostLimiter` and works while there is one worker process. BullMQ with Redis is better when several worker processes need one shared limit.
 6. **Main gaps of the plan:** a job "one worker for each site" is too large; the error classes are more than "network or other"; the full vacancy text and the HR email are only on the vacancy page, which needs more requests; the status "closed" (MVP-04) cannot come from "not found in the search result"; the scraper must not send a notification for each vacancy. Section 7 has all gaps and fixes.
 
 ## 2. Check of the sites
 
-The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` files and docs. The requests did not come from the IP of the future server, so the anti-bot result is preliminary.
+The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` files and docs. The requests did not come from the server IP. The test run from the server is in section 12: it found a Cloudflare challenge on Work.ua and Robota.ua.
 
 | Site         | How to get the list                                                                                                                                                                                                                         | JS needed     | Anti-bot protection                                                                                                                | `robots.txt`                                                                                                                                                                | Notes                                                                                                                                                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -229,7 +229,7 @@ The admin Telegram channel is a separate work item. The scraper calls only the p
 
 ## 10. Work order of the scraper stage
 
-- **Week 1:** hosting and a check of the five sites from the server IP; tables `site_query`, `vacancy_posting`, `vacancy`, `scrape_run`; engine, classifier, retries, pg-boss, schedule; the Happy Monday adapter as the first test of the engine (the feed is the simplest).
+- **Week 1:** hosting and a check of the five sites from the server IP (done, section 12); tables `site_query`, `vacancy_posting`, `vacancy`, `scrape_run`; engine, classifier, retries, pg-boss, schedule; the Happy Monday adapter as the first test of the engine (the feed is the simplest).
 - **Week 2:** DOU and Djinni (RSS or HTML after the check), fixtures, vacancy pages, date and salary normalizers.
 - **Week 3:** Work.ua and Robota.ua (or the decision not to connect Robota.ua), alert points, a test run that measures the number of requests and the cycle time.
 
@@ -237,13 +237,73 @@ Cross-site deduplication (MVP-03) is a separate stage in the MVP plan, but the u
 
 ## 11. Open questions
 
-- Where is the server: country and IP type (data center or residential)? It decides if Robota.ua and DOU show a Cloudflare challenge.
+- Work.ua and Robota.ua show a Cloudflare challenge to the server (section 12). Remove them from the MVP, or ask the sites for an API, a feed or an IP allowlist?
 - Which `User-Agent`: an honest one with a bot page URL, or a browser one?
 - How to count the MVP-02 limit "20 requests to a site": as 20 site queries or as 20 HTTP requests?
 - Move to the Happy Monday feed and update the MVP legal table?
-- If Robota.ua shows a Cloudflare challenge from the server IP, remove it from the MVP?
 
-## 12. Sources
+## 12. Test parsing results
+
+The test run was done on 2026-12-15 from the production server (VPS in Warsaw, data-center IP, `docs/server-setup.md`). Keyword: "Node.js".
+
+**Method.** `curl` on the server, one `GET` for each URL, 2 s between requests, `User-Agent: HoundexBot/0.1 (test run)`, no cookies, no challenge solving. The server has no Node.js yet, so the parse was done with the Python standard library on the saved responses. The adapters will use the same selectors with cheerio and fast-xml-parser.
+
+### 12.1 Responses
+
+| Site         | Request                                                  | Status | Time   | Result                                                                                                     |
+| ------------ | -------------------------------------------------------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------- |
+| Djinni       | HTML `/jobs/?primary_keyword=Node.js`                    | `200`  | 0.26 s | 15 cards. The page has one JSON-LD `JobPosting` object for each card                                       |
+| Djinni       | RSS `/jobs/rss/?primary_keyword=Node.js`                 | `200`  | 0.19 s | 29 items                                                                                                   |
+| DOU          | HTML `/vacancies/?category=Node.js`                      | `200`  | 0.15 s | 20 cards. Cloudflare is in front, no challenge                                                             |
+| DOU          | RSS `/vacancies/feeds/?category=Node.js`                 | `200`  | 0.10 s | 25 items                                                                                                   |
+| Work.ua      | HTML `/jobs-node.js/`                                    | `403`  | 0.05 s | **Block.** Cloudflare managed challenge: header `cf-mitigated: challenge`, "Enable JavaScript and cookies" |
+| Happy Monday | Feed `/jobs-feed.json?per_page=20`                       | `200`  | 4.3 s  | `meta.total` = 1252 (all categories). The response is not cached on the first request                      |
+| Happy Monday | Feed `/jobs-feed.json?category=node-js&per_page=20`      | `200`  | 0.43 s | `meta.total` = 6. The `category` parameter takes the slug from `/jobs-feed-categories.json`                |
+| Robota.ua    | HTML `/zapros/node.js/ukraine`                           | `403`  | 0.05 s | **Block.** Cloudflare managed challenge ("Just a moment...", `cf-mitigated: challenge`)                    |
+| Robota.ua    | JSON API `api.robota.ua/vacancy/search?keyWords=node.js` | `403`  | 0.05 s | **Block.** The same challenge                                                                              |
+
+### 12.2 Parsed vacancies (examples)
+
+Djinni (JSON-LD of the HTML page):
+
+| Title                                              | Company       | Salary                  | Location      | Published  |
+| -------------------------------------------------- | ------------- | ----------------------- | ------------- | ---------- |
+| Senior Typescript/Kotlin (BE) Engineer             | DashDevs      | level `$$$$` (no range) | `TELECOMMUTE` | 2026-12-14 |
+| Senior Backend Engineer (Node.js, Terraform, …)    | DOIT Software | level `$$$$`            | `TELECOMMUTE` | 2026-12-09 |
+| Node.js / Electron Developer (Desktop Application) | Par Soft      | 1300–1500 USD           | `TELECOMMUTE` | 2026-12-09 |
+
+DOU (HTML card; RSS gives the same vacancies):
+
+| Title                                  | Company               | Salary    | City                     | Date (card)  |
+| -------------------------------------- | --------------------- | --------- | ------------------------ | ------------ |
+| Full-Stack Software Engineer (…)       | 1-й Окремий Центр БпС | від $1200 | Дніпропетровська область | 17 листопада |
+| Node.js / AI Engineer                  | Data Science UA       | —         | віддалено                | 11 грудня    |
+| Full Stack developer (Node.JS + React) | YALP GAMES            | —         | Київ                     | 11 грудня    |
+
+Happy Monday (feed, category `node-js`):
+
+| Title                           | Company | Salary | City and format | Published  |
+| ------------------------------- | ------- | ------ | --------------- | ---------- |
+| Senior Node.js Engineer         | Avenga  | —      | —               | 2026-12-01 |
+| Senior Node.js Backend Engineer | N-iX    | —      | remote          | 2026-11-13 |
+| Node.js Developer               | Tranzzo | —      | Київ, remote    | 2026-11-10 |
+
+### 12.3 Findings for each site
+
+- **Djinni.** Use the JSON-LD of the HTML page. Each `JobPosting` has `identifier` (the vacancy ID), `title`, `hiringOrganization.name`, `url`, `datePosted` (exact, with no time zone: read it as Kyiv time), `validThrough`, `jobLocationType`, `experienceRequirements.monthsOfExperience` and the full `description`. `baseSalary` is there only when the vacancy has an exact salary (2 of 15). Other cards show only a salary level (`$` to `$$$$`) in the HTML. RSS gives 29 items with the full text and the exact date, but no company and no salary field. No HR email was found in the text.
+- **DOU.** HTML and RSS both work. RSS is better: 25 items against 20 cards, the exact `pubDate` with the time zone, the full text, and the title in the form "`<title>` в `<company>`, `<salary>`, `<cities>`" (salary only when given). The first HTML card can be a paid "hot" card (`?from=list_hot`) with an old date: remove the query string for the `externalId`, and do not use this card in the date stop rule. The HTML date has no year ("11 грудня").
+- **Work.ua.** New result: Cloudflare shows a managed challenge to the server IP. The check of section 2 did not see it, because it was not done from the server. Per the project position, the challenge is not bypassed, so Work.ua cannot be connected from this server for now.
+- **Happy Monday.** The feed works as documented. `salary` is an object `{ type, currency, min, max }` with strings (for example `{ "type": "monthly", "currency": "uah", "min": "80000", "max": "100000" }`), and only 7 of 20 vacancies have it. `cities` can be empty and can hold cities outside Ukraine. The response has `cache-control: public, max-age=300`. No `X-RateLimit` headers were seen.
+- **Robota.ua.** The challenge is confirmed on the site and on `api.robota.ua`.
+
+### 12.4 Conclusions
+
+1. Three of five sites work with a plain HTTP request from the server: Djinni (HTML with JSON-LD), DOU (RSS) and Happy Monday (feed). They need no browser. This confirms section 1, result 1, for these sites.
+2. Work.ua and Robota.ua send a Cloudflare managed challenge (`403`, `cf-mitigated: challenge`) to the data-center IP. Classify this response as "block" (section 6). Do not connect these sites in the MVP until a legal way exists: an official API or a partner feed from the site, or a written permission and an allowlist of the server IP.
+3. The challenge can depend on the `User-Agent`. The test used only the honest bot name. The `User-Agent` decision (section 11) does not change the rule: a challenge is never bypassed.
+4. Save the test responses as adapter fixtures (section 4.2). The responses of this run are on the server in `~/houndex-scrape-test/`.
+
+## 13. Sources
 
 - Happy Monday: [feed docs](https://happymonday.ua/developers/job-feed), [category dictionary](https://happymonday.ua/jobs-feed-categories.json).
 - Djinni: [result page](https://djinni.co/jobs/?primary_keyword=JavaScript), [RSS](https://djinni.co/jobs/rss/?primary_keyword=JavaScript), [robots.txt](https://djinni.co/robots.txt).
