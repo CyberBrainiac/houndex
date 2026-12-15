@@ -4,14 +4,14 @@ This page is the research for the vacancy scrapers: the check of the five sites,
 
 Status: research, 2026-12-14; test parsing from the server, 2026-12-15 (section 12). No code exists yet. The MVP features (MVP-xx) are in the business requirements document "Houndex MVP" (Google Drive).
 
-**Inputs:** one developer, deadline 2027-02-28, the stage "parsers of five sites and shared search requests" has 3 weeks. Sites: Djinni, DOU, Work.ua, Robota.ua, Happy Monday. Stack: NestJS 12 (ESM), PostgreSQL + Prisma, Node 26. The back app already has `safeFetch()` with the host allowlist, the timeout, the response size limit and the per-host rate limit (`HostLimiter`), and also `CustomException` and the process error handlers.
+**Inputs:** one developer, deadline 2027-02-28, the stage "parsers of five sites and shared search requests" has 3 weeks. Sites of the MVP: Djinni, DOU, Happy Monday. Work.ua and Robota.ua were removed from the MVP on 2026-12-15 (section 1, result 4). Stack: NestJS 12 (ESM), PostgreSQL + Prisma, Node 26. The back app already has `safeFetch()` with the host allowlist, the timeout, the response size limit and the per-host rate limit (`HostLimiter`), and also `CustomException` and the process error handlers.
 
 ## 1. Main results
 
-1. **No browser (Playwright) for the MVP.** All five sites give vacancies with no JavaScript: Djinni, DOU, Work.ua and Robota.ua render the list on the server, DOU and Djinni have RSS, Happy Monday has an official JSON feed. An HTTP request through `safeFetch()` and a parse of HTML, XML or JSON is enough. In scraping, a browser is mostly needed to pass anti-bot checks, and the project position forbids to bypass them.
+1. **No browser (Playwright) for the MVP.** The three MVP sites give vacancies with no JavaScript: Djinni and DOU render the list on the server and have RSS, Happy Monday has an official JSON feed. An HTTP request through `safeFetch()` and a parse of HTML, XML or JSON is enough. In scraping, a browser is mostly needed to pass anti-bot checks, and the project position forbids to bypass them.
 2. **Elasticsearch is a search engine, not a scraping tool.** For deduplication (MVP-03), a normalized key with a unique index in PostgreSQL is enough. For the feed search, PostgreSQL full-text search and the `pg_trgm` extension are enough. Elasticsearch adds a JVM service (1–2 GB of memory or more) and a sync between two stores.
 3. **Happy Monday has an official feed for aggregators** (JSON and XML, no key, 30 requests per minute for each IP). Use it instead of a page parse. This also changes the legal view: the feed is for aggregators, on the condition that a link goes to the original (`url` field). The feed has no keyword search, so an adapter needs a second mode: sync the feed and find the matches locally.
-4. **Robota.ua and Work.ua send a Cloudflare challenge to the server.** The test run from the server (section 12) got `403` with `cf-mitigated: challenge` on Robota.ua (site and `api.robota.ua`) and on Work.ua. Djinni, DOU and Happy Monday answered `200`. Per the project position, a site with a challenge is not connected.
+4. **Robota.ua and Work.ua send a Cloudflare challenge to the server.** The test run from the server (section 12) got `403` with `cf-mitigated: challenge` on Robota.ua (site and `api.robota.ua`) and on Work.ua. Djinni, DOU and Happy Monday answered `200`. Per the project position, a site with a challenge is not connected. **Decision (2026-12-15): Work.ua and Robota.ua are removed from the MVP.** The MVP sites are Djinni, DOU and Happy Monday.
 5. **Use pg-boss for the job queue.** It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries with backoff, singleton jobs and a dead-letter queue. The rate limit for a site is already in `HostLimiter` and works while there is one worker process. BullMQ with Redis is better when several worker processes need one shared limit.
 6. **Main gaps of the plan:** a job "one worker for each site" is too large; the error classes are more than "network or other"; the full vacancy text and the HR email are only on the vacancy page, which needs more requests; the status "closed" (MVP-04) cannot come from "not found in the search result"; the scraper must not send a notification for each vacancy. Section 7 has all gaps and fixes.
 
@@ -32,7 +32,7 @@ The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` fi
 | Tool                                         | What it is                                                                        | When it is needed                                   | Decision for Houndex                                                                                                                                                                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | HTTP request (`safeFetch()` on `node:https`) | A plain request of a page or an API                                               | The data is in HTML, RSS or JSON                    | The main way. `safeFetch()` already gives the host allowlist, a 10 s timeout, a 5 MB limit, manual redirects, the per-host limit and a log line for each request (SEC-08). All scraper requests go only through it.        |
-| cheerio                                      | HTML parse with CSS selectors, no browser                                         | HTML rendered on the server                         | Djinni, DOU, Work.ua, Robota.ua.                                                                                                                                                                                           |
+| cheerio                                      | HTML parse with CSS selectors, no browser                                         | HTML rendered on the server                         | Djinni (JSON-LD in the HTML), DOU (if HTML is chosen).                                                                                                                                                                     |
 | fast-xml-parser                              | XML parse                                                                         | RSS                                                 | DOU and Djinni, if RSS is chosen.                                                                                                                                                                                          |
 | zod (already in the back app)                | Data schemas                                                                      | The check of each vacancy card                      | SEC-08.5: check the response with a schema before you save it.                                                                                                                                                             |
 | Playwright                                   | A real browser that code controls                                                 | The data comes only after JS, a login, clicks       | Do not use. Example from Apify: a move from Playwright to cheerio made a scraper about 10 times faster, and the Docker image went from 2.3 GB to 450 MB. Keep it as a fallback for a site that becomes an SPA with no API. |
@@ -43,7 +43,7 @@ The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` fi
 
 ### 4.1 Parts
 
-- **Site registry and adapters.** One adapter for each site: request build, response parse, card schema, conversion to the common shape. The `.env` file holds only the list of enabled sites (for example `SCRAPER_SITES=djinni,dou,workua,robotaua,happymonday`). The hosts and limits stay in code, because SEC-08.1 needs one file with the host list. At start, the app checks that each enabled site has an adapter.
+- **Site registry and adapters.** One adapter for each site: request build, response parse, card schema, conversion to the common shape. The `.env` file holds only the list of enabled sites (for example `SCRAPER_SITES=djinni,dou,happymonday`). The hosts and limits stay in code, because SEC-08.1 needs one file with the host list. At start, the app checks that each enabled site has an adapter.
 - **Site queries (`site_query`).** The search request of a user is split into site queries: site, one normalized keyword, sorted site filters (MVP-13). Equal site queries are stored once. The request builder of an adapter gets a site query, not a user.
 - **Scrape engine.** Code that all sites share: the loop over pages, the request through `safeFetch()`, the response classification, the parse, the check, the stop rules, the vacancy-page requests, the handoff to ingest.
 - **Response classifier.** Tells what came back: data, empty result, block, page not found, temporary error or changed layout (section 6).
@@ -74,7 +74,7 @@ To connect a new site, add: the adapter file, saved pages of the site for the te
 
 ```ts
 interface SiteAdapter<Raw> {
-  id: SiteId; // 'djinni' | 'dou' | 'workua' | 'robotaua' | 'happymonday'
+  id: SiteId; // 'djinni' | 'dou' | 'happymonday'
   mode: 'search' | 'feed'; // search by keyword, or sync a feed
   buildListRequest(query: SiteQuery, cursor: Cursor | null): RequestSpec;
   parseList(response: SafeResponse): ParsedPage; // cards, next cursor, empty-result marker
@@ -89,7 +89,7 @@ interface SiteAdapter<Raw> {
 }
 ```
 
-Mode **search** (Djinni, DOU, Work.ua, Robota.ua): one site query gives one or more result pages. Mode **feed** (Happy Monday): the job gets the IT categories of the feed with the `since` parameter, and the system finds the keyword matches locally. The feed is small and made for aggregators, so this does not go against the rule "only by user requests".
+Mode **search** (Djinni, DOU): one site query gives one or more result pages. Mode **feed** (Happy Monday): the job gets the IT categories of the feed with the `since` parameter, and the system finds the keyword matches locally. The feed is small and made for aggregators, so this does not go against the rule "only by user requests".
 
 **Adapter tests.** For each site, save real pages (HTML, RSS, JSON) as fixtures and test `parseList` and `toPosting` on them. The tests need no network. When a site changes its layout, save the new page and fix the parse.
 
@@ -231,13 +231,12 @@ The admin Telegram channel is a separate work item. The scraper calls only the p
 
 - **Week 1:** hosting and a check of the five sites from the server IP (done, section 12); tables `site_query`, `vacancy_posting`, `vacancy`, `scrape_run`; engine, classifier, retries, pg-boss, schedule; the Happy Monday adapter as the first test of the engine (the feed is the simplest).
 - **Week 2:** DOU and Djinni (RSS or HTML after the check), fixtures, vacancy pages, date and salary normalizers.
-- **Week 3:** Work.ua and Robota.ua (or the decision not to connect Robota.ua), alert points, a test run that measures the number of requests and the cycle time.
+- **Week 3:** alert points, a test run that measures the number of requests and the cycle time. Work.ua and Robota.ua are not in the MVP, so the rest of the week is a reserve.
 
 Cross-site deduplication (MVP-03) is a separate stage in the MVP plan, but the unique key (`site`, `externalId`) and the `vacancy` table are needed already in the scraper stage.
 
 ## 11. Open questions
 
-- Work.ua and Robota.ua show a Cloudflare challenge to the server (section 12). Remove them from the MVP, or ask the sites for an API, a feed or an IP allowlist?
 - Which `User-Agent`: an honest one with a bot page URL, or a browser one?
 - How to count the MVP-02 limit "20 requests to a site": as 20 site queries or as 20 HTTP requests?
 - Move to the Happy Monday feed and update the MVP legal table?
@@ -299,7 +298,7 @@ Happy Monday (feed, category `node-js`):
 ### 12.4 Conclusions
 
 1. Three of five sites work with a plain HTTP request from the server: Djinni (HTML with JSON-LD), DOU (RSS) and Happy Monday (feed). They need no browser. This confirms section 1, result 1, for these sites.
-2. Work.ua and Robota.ua send a Cloudflare managed challenge (`403`, `cf-mitigated: challenge`) to the data-center IP. Classify this response as "block" (section 6). Do not connect these sites in the MVP until a legal way exists: an official API or a partner feed from the site, or a written permission and an allowlist of the server IP.
+2. Work.ua and Robota.ua send a Cloudflare managed challenge (`403`, `cf-mitigated: challenge`) to the data-center IP. Classify this response as "block" (section 6). Decision (2026-12-15): these sites are removed from the MVP. They can come back after the MVP only through a legal way: an official API or a partner feed from the site, or a written permission and an allowlist of the server IP.
 3. The challenge can depend on the `User-Agent`. The test used only the honest bot name. The `User-Agent` decision (section 11) does not change the rule: a challenge is never bypassed.
 4. Save the test responses as adapter fixtures (section 4.2). The responses of this run are on the server in `~/houndex-scrape-test/`.
 
