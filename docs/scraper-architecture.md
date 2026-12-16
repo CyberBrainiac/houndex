@@ -13,7 +13,7 @@ Status: research, 2026-12-14; test parsing from the server, 2026-12-15 (section 
 3. **Happy Monday has an official feed for aggregators** (JSON and XML, no key, 30 requests per minute for each IP). Use it instead of a page parse. This also changes the legal view: the feed is for aggregators, on the condition that a link goes to the original (`url` field). The feed has no keyword search, so an adapter needs a second mode: sync the feed and find the matches locally.
 4. **Robota.ua and Work.ua send a Cloudflare challenge to the server.** The test run from the server (section 12) got `403` with `cf-mitigated: challenge` on Robota.ua (site and `api.robota.ua`) and on Work.ua. Djinni, DOU and Happy Monday answered `200`. Per the project position, a site with a challenge is not connected. **Decision (2026-12-15): Work.ua and Robota.ua are removed from the MVP.** The MVP sites are Djinni, DOU and Happy Monday.
 5. **Use pg-boss for the job queue.** It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries with backoff, singleton jobs and a dead-letter queue. The rate limit for a site is already in `HostLimiter` and works while there is one worker process. BullMQ with Redis is better when several worker processes need one shared limit.
-6. **Main gaps of the plan:** a job "one worker for each site" is too large; the error classes are more than "network or other"; the full vacancy text and the HR email are only on the vacancy page, which needs more requests; the status "closed" (MVP-04) cannot come from "not found in the search result"; the scraper must not send a notification for each vacancy. Section 7 has all gaps and fixes.
+6. **Main gaps of the plan:** a job for each site runs long, so it needs a checkpoint for each site query, a heartbeat and a stop between pages; the error classes are more than "network or other"; the full vacancy text and the HR email are only on the vacancy page, which needs more requests; the status "closed" (MVP-04) cannot come from "not found in the search result"; the scraper must not send a notification for each vacancy. Section 7 has all gaps and fixes.
 
 ## 2. Check of the sites
 
@@ -57,7 +57,7 @@ The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` fi
 flowchart LR
   SCH["pg-boss cron<br/>10:00, 18:00 Kyiv"] --> CYC["cycle job"]
   DB[("PostgreSQL")] -- "active site queries" --> CYC
-  CYC -- "one job for each<br/>site query" --> Q["queue of the site"]
+  CYC -- "one job for each<br/>enabled site" --> Q["queue of the site"]
   Q --> ENG["scrape engine"]
   ENG -- "RequestSpec" --> SF["safeFetch()<br/>HostLimiter"]
   SF -- "SafeResponse" --> ENG
@@ -112,17 +112,20 @@ Shared normalizers: relative dates ("2 дні тому", "вчора") and dates
 ### 4.4 Jobs and worker
 
 - **Separate worker process.** The same NestJS code, a separate entry point (for example `worker.ts`), the same Docker image with another start command. A restart of the API does not stop the scrape, and the network of the worker can be limited to the needed hosts (SEC-08.8).
-- **One job = one site query.** A small job stops fast at shutdown, loses little work on a failure and is retried alone. The job is idempotent: a retry makes no duplicates, because the write uses the unique key (`site`, `externalId`).
-- **One queue for each site.** Each queue has its own job concurrency (1–2). The total limit is the sum over the sites. `HostLimiter` keeps the rate for each host (`maxConcurrent`, `minIntervalMs`). For Happy Monday, the interval is 2 s or more (30 requests per minute).
-- **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs and waits for the active jobs, with a timeout. The engine checks the abort signal between pages and stops after the current page. The queue retries the unfinished job later.
-- **Site stop.** When a response is classified as a block, the site is marked stopped until the end of the cycle. Its other jobs end at once with no requests.
+- **One job = one site in one cycle.** The job reads the active site queries of its site and does them one after another. All requests to a site come from one place, so the rate of the site is easy to keep, and a block stops the whole site at once.
+- **One queue for each site, concurrency 1.** Only one job of a site runs at a time. `HostLimiter` keeps the rate for each host (`maxConcurrent: 1`, `minIntervalMs`). For Happy Monday, the interval is 2 s or more (30 requests per minute). The jobs of different sites run at the same time.
+- **Checkpoint for each site query.** After a site query is done, the job writes its `scrape_run` row with the status `done`. When the job is retried in the same cycle, it skips the site queries that are `done`. A failure in the middle loses only the current site query. The job is idempotent: a retry makes no duplicates, because the write uses the unique key (`site`, `externalId`).
+- **Long job settings (pg-boss).** The default `expireInSeconds` is 15 minutes, and a site job can run 20–40 minutes or more. Set `expireInSeconds` above the longest expected cycle (for example 2 hours) and `heartbeatSeconds` (for example 60). With the heartbeat, a crashed worker is found in about a minute, not after the expiration. `retryLimit: 1`, and `singletonKey` = site + cycle, so a cycle never runs two jobs for one site.
+- **Budget for each site query.** One site query has a page limit (stop rules, section 5, step 4), so one deep query cannot take the time of the other queries.
+- **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs. The engine checks the abort signal between pages, finishes the current page, writes the checkpoint and ends the job as not finished. The queue retries it, and the retry starts from the first site query that is not `done`.
+- **Site stop.** When a response is classified as a block, the job writes the event (section 8) and ends at once. The rest of the site queries wait for the next cycle.
 
 ### 4.5 Schedule
 
 - Cron in the queue: `0 10,18 * * *` with the time zone `Europe/Kyiv` (MVP-04). The cycle job runs as one instance.
-- The cycle job makes a `scrape_cycle` row, selects the site queries that at least one user needs, and adds one job for each of them to the queue of its site. The job starts are spread over a few minutes.
+- The cycle job makes a `scrape_cycle` row and adds one job for each enabled site to the queue of the site. Each site job selects the site queries of its site that at least one user needs.
 - A cycle has a deadline (for example 10:50 and 18:50). An outside check uses it to find a cycle that did not finish (section 8).
-- A new site query that is not in the database yet is scraped right after it is made, not in the next cycle. Otherwise a user who makes a request at 12:00 sees an empty feed until 18:00.
+- A new site query that is not in the database yet is scraped soon after it is made, not in the next cycle. Otherwise a user who makes a request at 12:00 sees an empty feed until 18:00. For this, add a small job for this one site query to the queue of its site. With concurrency 1 it waits while the cycle job of the site runs.
 
 ### 4.6 Load estimate
 
@@ -130,11 +133,20 @@ An example, not a measurement: 100 active users × 2 search requests × 10 keywo
 
 Read the MVP-02 limit "20 requests to a site for each user" as 20 site queries (2 requests × 10 keywords), not 20 HTTP requests. Set the HTTP request budget for each site query apart: up to N result pages (stop by date) and vacancy pages only for new records.
 
+### 4.7 How a job runs and how much CPU it uses
+
+- **A job does not take a CPU core.** Node.js runs the JavaScript of a process on one thread with an event loop. A job spends most of its time waiting: for the response of the site, and for the interval of `HostLimiter` (2–3 s between requests). While a job waits, the same thread runs the other jobs. So the jobs of all sites run at the same time in one worker process, and they share about one core.
+- **CPU work of a page.** The parse of one page (cheerio on 100–500 KB of HTML, or an RSS or JSON parse), the zod check of the cards and the conversion take a few milliseconds to a few tens of milliseconds. The database write uses the CPU of PostgreSQL. Example: 800 pages × 20 ms = 16 s of CPU for a site in a 20–40-minute cycle, that is less than 2% of one core. This is an estimate: measure it in the test run.
+- **Network and TLS** run in the libuv thread pool and the system, not in the event loop.
+- **3 sites in parallel.** For the scrape, 1 core is enough, so 3 cores are more than enough. The server cores are shared with the API process, the front app (Next.js) and PostgreSQL, and these need more CPU than the scraper. The server in `docs/server-setup.md` has 4 vCPU and 2 GB RAM: memory is the tighter limit, not the cores. Each Node.js process uses about 100–300 MB, so watch the memory of the worker, the API, the front app and PostgreSQL together.
+- **Concurrency inside a job gives nothing.** The interval of the site limits the rate, so parallel requests to one site do not make the job faster. Keep 1 request at a time inside a job.
+- **When to add threads.** If the parse becomes slow, the event loop lag of the worker grows (the time a ready callback waits). Only then move the parse to worker threads (for example with piscina). The MVP does not need it.
+
 ## 5. Data flow
 
 1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash of the normalized fields or makes new ones, and links them to the user (MVP-13). The exclusion words and the minimum salary stay in the user request and apply to the feed.
-2. On schedule, the cycle job adds a job for each active site query.
-3. The job: the adapter builds the request of a result page, `safeFetch()` sends it within the host limit, the classifier checks the response, the adapter parses the cards, zod checks each card, the adapter converts it to the common shape.
+2. On schedule, the cycle job adds one job for each enabled site.
+3. The site job takes the active site queries of its site one after another. For each site query: the adapter builds the request of a result page, `safeFetch()` sends it within the host limit, the classifier checks the response, the adapter parses the cards, zod checks each card, the adapter converts it to the common shape.
 4. Stop rules: no next page; the page has only vacancies older than the relevance threshold (2 weeks); the whole page has only known vacancies with no update (after the first scrape); the request budget is used.
 5. For a new `externalId` that is not in the database, the engine requests the vacancy page when the list has no full text and no HR email. The Happy Monday feed and maybe RSS do not need this.
 6. Ingest in one transaction: write the site vacancy by the key (`site`, `externalId`) with `INSERT … ON CONFLICT`. For a known record, update `last_seen_at` and the changed fields. Write the link "vacancy found by site query": the filter "keywords that found it" (MVP-09) and the digests need it.
@@ -190,7 +202,7 @@ Notes on the plan:
 | 5   | 2.2 Retries only for network and timeout                    | No `429` with `Retry-After`, no `5xx`, no block. Retries on two levels multiply                                                              | Error classes of section 6 and one retry budget                                                                                                                                                                                    |
 | 6   | 2.2 "Small response: retry"                                 | A small `200` response is usually a block or an empty result; a retry does not help                                                          | Check by positive signs, one retry only for a cut response                                                                                                                                                                         |
 | 7   | 2.2 Site data interface                                     | A result card has no full text and no HR email (MVP-05, MVP-09). Vacancy pages need requests                                                 | Vacancy page only for new records, counted in the request budget                                                                                                                                                                   |
-| 8   | 2.3 One worker or job for each site                         | A long job: a failure loses the whole site, shutdown waits long, a retry loads the site again                                                | One job = one site query, one queue for each site, per-host limits                                                                                                                                                                 |
+| 8   | 2.3 One worker or job for each site                         | A long job: a failure in the middle, a long shutdown and the job expiration (15 minutes by default in pg-boss)                               | Keep one job for each site. Add a checkpoint for each site query, `expireInSeconds` above the cycle time, `heartbeatSeconds`, a stop between pages and a page budget for each site query (section 4.4)                             |
 | 9   | 2.3 Requests per minute                                     | `HostLimiter` keeps its state in process memory: with two processes the limit doubles                                                        | One worker process in the MVP. To scale: a shared limit in Redis (BullMQ) or in PostgreSQL                                                                                                                                         |
 | 10  | 2.4 Schedule                                                | A new user request waits up to 8 hours for the next cycle. Several app instances start the cycle twice                                       | Scrape a new site query at once. Cron in the queue with a singleton job                                                                                                                                                            |
 | 11  | 2.5 Simple site connection                                  | Not each site searches by keyword: the Happy Monday feed has only categories and `since`                                                     | Two adapter modes: `search` and `feed`                                                                                                                                                                                             |
