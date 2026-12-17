@@ -197,9 +197,9 @@ Example response:
 
 The developer follows a running cycle in the live log of the worker container (`docker compose logs -f worker`). After an incident, the developer reads the log history of the worker. The status endpoint of section 4.8 stays for the checks when nobody watches the log.
 
-**Why the Docker log is not enough.** The server keeps the container logs with the `local` log driver, 3 files of 10 MB for each container (`docs/server-setup.md` §4). The json-file driver with `max-size` and `max-file` works the same way. Both have two limits: Docker deletes the log of a container when the container is removed, and a deploy (`docker compose up` with a new image) removes the old container. 30 MB also holds only a few cycles. So the worker also writes its log to files on the host.
+**Decision: Docker logging only, no log code.** The worker writes to stdout, and Docker keeps the log. There is no file sink, no log volume and no rotation code in the app.
 
-**Log format.** The back app already writes JSON lines when `LOG_FORMAT=json` (`createLogger()` in `apps/back/src/common/logging/`, change `261208-1522`): one JSON object for each entry, with level, pid, timestamp, context and message. The worker uses the same logger. Do not add a second logging library. The context is the site, and the message carries the IDs, so `jq` can filter the file:
+**Log format.** The back app already writes JSON lines when `LOG_FORMAT=json` (`createLogger()` in `apps/back/src/common/logging/`, change `261208-1522`): one JSON object for each entry, with level, pid, timestamp, context and message. The worker uses the same logger with `LOG_FORMAT=json`. The context is the site, and the message carries the IDs, so `jq` can filter the log:
 
 | Event        | Level   | Fields in the entry                                                          |
 | ------------ | ------- | ---------------------------------------------------------------------------- |
@@ -213,36 +213,46 @@ The developer follows a running cycle in the live log of the worker container (`
 
 The log has no request bodies, no cookies, no tokens and no HR contacts (SEC-10.6).
 
-**File sink.** One small part of the worker writes each JSON line to two places: stdout (for `docker compose logs -f`) and an append-only file stream (`fs.createWriteStream`, flag `a`). It is a subclass or a wrapper of the existing logger, not a new utility for each call. The spec decides the exact hook into `ConsoleLogger`.
+**Log driver of the worker: `journald`.** The server default is the `local` driver, 3 files of 10 MB for each container (`docs/server-setup.md` §4). The `local` and `json-file` drivers delete the log of a container when the container is removed, and each deploy removes the old worker container. The `journald` driver sends the log to the systemd journal of the host, so the history stays after a deploy. It needs no code and no volume. Docker keeps a local copy too (dual logging, Docker 20.10 and later), so `docker compose logs -f worker` still works.
 
-- **Files:** one file for each day, for example `worker-2026-12-17.jsonl`, in `/app/logs` in the container.
-- **Rotation and limits:** the `rotating-file-stream` package (new file each day and at 50 MB, keep 14 days, 500 MB in total). The disk of the server has 30 GB, so the limit keeps the logs below 2% of it. Another way with no new package: one file and `logrotate` on the host with `copytruncate`.
-- **Shutdown:** on `SIGTERM`, the worker ends the stream after the last log line, so the last lines before a restart are in the file.
-- **A write error** of the file stream goes to stdout as a `warn` entry. It does not stop the scrape.
-
-**Volume.** A bind mount from the host keeps the files when the container is removed:
+Set the driver only for the worker in the compose file. The other containers keep the `local` driver:
 
 ```yaml
 services:
   worker:
     environment:
       LOG_FORMAT: json
-      LOG_DIR: /app/logs
-    volumes:
-      - /srv/houndex/logs/worker:/app/logs
+    logging:
+      driver: journald
+      options:
+        tag: houndex-worker
 ```
 
-Make the host folder before the first deploy, writable by the `node` user of the image (UID 1000) and with no access for other users: `mkdir -p /srv/houndex/logs/worker && chown 1000:1000 /srv/houndex/logs/worker && chmod 750 /srv/houndex/logs/worker`.
+**Retention.** journald limits the size and the age of the whole journal. Set the limits in a drop-in file, then run `systemctl restart systemd-journald`:
 
-**Reading the history after an incident:**
+```ini
+# /etc/systemd/journald.conf.d/houndex.conf
+[Journal]
+Storage=persistent
+SystemMaxUse=1G
+MaxRetentionSec=30day
+```
+
+The disk of the server has 30 GB, so 1 GB is about 3% of it. The journal also holds the system logs, so the worker history can be shorter than 30 days when the worker writes a lot. Check the use with `journalctl --disk-usage`.
+
+**Reading the history after an incident** (the server time is UTC):
 
 ```bash
 ssh houndex
-cd /srv/houndex/logs/worker
-tail -f worker-2026-12-17.jsonl                                   # live, like the container log
-jq -c 'select(.level == "error")' worker-2026-12-17.jsonl         # errors of the day
-grep '"runId":412' worker-2026-12-17.jsonl | jq -c .              # one run
+journalctl -t houndex-worker -f -o cat                                         # live
+journalctl -t houndex-worker --since "2026-12-17 08:00" --until "2026-12-17 09:00" -o cat
+journalctl -t houndex-worker --since today -o cat | jq -c 'select(.level == "error")'
+journalctl -t houndex-worker --since today -o cat | grep '"runId":412' | jq -c .
 ```
+
+`-o cat` prints only the message, that is the JSON line of the worker.
+
+**Other way, not chosen:** the app writes daily JSONL files through a file stream to a host volume, with rotation in code. It gives plain files, but it needs code and a volume.
 
 ## 5. Data flow
 

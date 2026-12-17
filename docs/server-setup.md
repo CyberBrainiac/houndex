@@ -113,4 +113,4 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 - GitHub Actions deployment as the `deploy` user (new key pair, §3).
 - PostgreSQL backups (for example a daily `pg_dump` to off-server storage).
 - Monitoring of disk, memory and the containers.
-- Log folder of the worker: `/srv/houndex/logs/worker`, owner UID 1000, mode `750` (`docs/scraper-architecture.md` §4.9).
+- journald retention for the worker log: `/etc/systemd/journald.conf.d/houndex.conf` (`docs/scraper-architecture.md` §4.9).
