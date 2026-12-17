@@ -24,7 +24,7 @@ Shared data of the examples:
 - **AND** the time is 2026-12-17 10:00:05 Kyiv time
 - **WHEN** `ScrapeCycleJob` runs
 - **THEN** `scrape_cycle` has a row with `slot` 2026-12-17T08:00:00Z and `deadline_at` 2026-12-17T08:50:00Z
-- **AND** `scrape-site-djinni` and `scrape-site-dou` each have one job with the data `{ kind: 'cycle', cycleId: <id of the row> }` and the key `cycle-<id of the row>`
+- **AND** `scrape-site-djinni` and `scrape-site-dou` each have one job with the data `{ kind: 'cycle', site: <site>, cycleId: <id of the row> }` and the key `cycle-<id of the row>`
 - **AND** `scrape-site-happymonday` has no job
 
 #### Scenario: Retry of the cycle job reuses the cycle
@@ -142,13 +142,13 @@ A query job SHALL run one site query in a run with `kind: 'query'` and no cycle.
 
 ### Requirement: Request of a new site query
 
-`ScrapeRequestService.requestNewQuery(siteQuery)` SHALL send a query job to the queue of the site when the site is enabled, with the data `{ kind: 'query', siteQueryId }` and the key `query-<siteQueryId>`. It SHALL send nothing for a disabled site.
+`ScrapeRequestService.requestNewQuery(siteQuery)` SHALL send a query job to the queue of the site when the site is enabled, with the data `{ kind: 'query', site, siteQueryId }` and the key `query-<siteQueryId>`. It SHALL send nothing for a disabled site.
 
 #### Scenario: API sends a query job
 
 - **GIVEN** `SCRAPER_SITES` is `dou`
 - **WHEN** `requestNewQuery()` runs for the `dou` site query 7
-- **THEN** the fake pg-boss gets `send('scrape-site-dou', { kind: 'query', siteQueryId: 7 }, { singletonKey: 'query-7' })`
+- **THEN** the fake pg-boss gets `send('scrape-site-dou', { kind: 'query', site: 'dou', siteQueryId: 7 }, { singletonKey: 'query-7' })`
 
 #### Scenario: Disabled site gets no query job
 
