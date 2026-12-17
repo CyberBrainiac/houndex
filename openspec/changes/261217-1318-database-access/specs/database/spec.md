@@ -76,3 +76,13 @@ The back app SHALL start when the database does not answer. `PrismaService` SHAL
 - **AND** the client sent `GET /probe/slow`
 - **WHEN** the test calls `app.close()` 50 ms after the request
 - **THEN** the spy is called after the client gets the response
+
+### Requirement: Database locale
+
+Each database of the project SHALL have the encoding `UTF8` and the built-in locale `C.UTF-8`, so that the text order is the same on each host.
+
+#### Scenario: Test database has the built-in locale
+
+- **GIVEN** a database test with a `PrismaService`
+- **WHEN** the test reads `datlocprovider`, `datlocale` and `pg_encoding_to_char(encoding)` of the current database from `pg_database`
+- **THEN** the result is `b`, `C.UTF-8` and `UTF8`

@@ -9,7 +9,7 @@ Use the data of the deltas. Each `describe` is a requirement name, and each `it`
 - [ ] NEW `apps/back/src/common/database/prisma.service.spec.ts` — "Pool settings", "Statement timeout" (scenario "Pool sets the statement timeout"), "Pool closes at the stop" (scenario "Stop closes the pool").
 - [ ] `apps/back/test/database.e2e-spec.ts` (NEW) — "Start with no database" and the scenario "Pool closes after the running request". Use `ProbeController` and `createTestApp()`.
 - [ ] NEW `apps/back/vitest.config.db.ts` — include `test/**/*.db-spec.ts`, the same `execArgv` and alias as the other configs. A setup file throws when `DATABASE_URL` is missing (DB9).
-- [ ] NEW `apps/back/test/database.db-spec.ts` — "Query through the client" and the scenario "Session has the statement timeout".
+- [ ] NEW `apps/back/test/database.db-spec.ts` — "Query through the client", "Database locale" and the scenario "Session has the statement timeout".
 - [ ] `apps/back/package.json` — script `test:db`: `vitest run --config ./vitest.config.db.ts`.
 
 Run `pnpm --filter back test env prisma.service`, `pnpm --filter back test:e2e database` and `pnpm --filter back test:db`. Expected failures:
@@ -30,13 +30,14 @@ Run `pnpm --filter back test env prisma.service`, `pnpm --filter back test:e2e d
 - [ ] NEW `apps/back/src/common/database/prisma.service.ts` — `PrismaService` (DB5, DB6, DB7).
 - [ ] NEW `apps/back/src/common/database/database.module.ts` — `@Global()` module that exports `PrismaService`.
 - [ ] `apps/back/src/app.module.ts` — import `DatabaseModule`.
-- [ ] NEW `compose.dev.yaml` and NEW `scripts/dev-db/init.sql` — PostgreSQL 18 with a digest, port `127.0.0.1:5432`, the databases `houndex` and `houndex_test` (DB10). The development password is a fixed local value, not a secret; write this in a comment.
+- [ ] NEW `scripts/dev-db/create-databases.sql` — the role `houndex` with a password from a `psql` variable (no password in the file, SEC-07.1), and the databases `houndex` and `houndex_test` with the built-in locale `C.UTF-8` (DB10). Run it on the PC with `psql -U postgres -v pw=<password> -f scripts/dev-db/create-databases.sql`.
 - [ ] `apps/back/Dockerfile` — `--ignore-scripts` in the stage `deps`, NEW target `migrate` (DB11).
 - [ ] `scripts/docker/smoke.test.mjs` — start the back image with `DATABASE_URL` to a closed port.
-- [ ] `.github/workflows/ci.yml` — job `checks`: service `postgres:18` with a digest and a health check; env `DATABASE_URL` of the test database; steps `pnpm --filter back db:deploy` and `pnpm --filter back test:db` after `test:e2e` (DB10).
+- [ ] `.github/workflows/ci.yml` — job `checks`: service `postgres:18` with a digest, a health check and `POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8`; env `DATABASE_URL` of the test database; steps `pnpm --filter back db:deploy` and `pnpm --filter back test:db` after `test:e2e` (DB10).
 - [ ] `openspec/README.md` §8 item 6 — the migration rule of DB8. §10 — the terms "Database client", "Migration", "Database test" with `(NEW in change 261217-1318)`.
 - [ ] `openspec/project.md` — §2 row "Database" (PostgreSQL 18, Prisma 7), §3 rows `apps/back/prisma/` and `apps/back/src/common/database/`, §4 row "Database access": inject `PrismaService`, §8 commands `db:*` and `test:db`, environment variables `DATABASE_URL` and `DATABASE_POOL_MAX`.
-- [ ] README — section "Database": start `docker compose -f compose.dev.yaml up -d`, the development URL, the migration procedure of `design.md` §2.
+- [ ] README — section "Database": install PostgreSQL 18 on the PC, run `create-databases.sql`, write `DATABASE_URL` into `apps/back/.env`, the migration procedure of `design.md` §2.
+- [ ] Server (only after the developer agrees): check the locale of the production database `houndex` and make it again if needed (`design.md` §4). Update `docs/server-setup.md` §5.
 - [ ] `CLAUDE.md` — remove "There is no database yet"; add the commands `db:migrate` and `test:db`.
 - [ ] At the archive (README §9): make `openspec/specs/database/spec.md`.
 
