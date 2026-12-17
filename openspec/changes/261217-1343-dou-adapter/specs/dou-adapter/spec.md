@@ -1,0 +1,96 @@
+# Delta for dou-adapter
+
+Shared data of the examples:
+
+- The fixtures of `design.md` DO12. `item1` of `search-node-js.xml` has the title `Senior Backend Engineer в Acme, $3000–4500, Київ, Львів`, the link `https://jobs.dou.ua/companies/acme/vacancies/377053/?utm_source=jobsrss`, the description `<p>Text</p>` and the `pubDate` `Mon, 07 Dec 2026 16:21:58 +0200`.
+- `query` is the `dou` site query with the keyword `node.js` and no filters.
+
+## ADDED Requirements
+
+### Requirement: Search request of DOU
+
+`DouAdapter.listRequest(siteQuery, cursor)` SHALL request `https://jobs.dou.ua/vacancies/feeds/?search=<keyword>` with the keyword URL-encoded. A site query with a filter SHALL throw a `ScrapeError` with `kind: 'internal'`.
+
+#### Scenario: Keyword goes to the search parameter
+
+- **WHEN** `listRequest(query, null)` runs
+- **THEN** the URL is `https://jobs.dou.ua/vacancies/feeds/?search=node.js`
+
+#### Scenario: Keyword with special characters is encoded
+
+- **WHEN** `listRequest()` runs with the keyword `c# & .net`
+- **THEN** the URL is `https://jobs.dou.ua/vacancies/feeds/?search=c%23+%26+.net`
+
+#### Scenario: Filter is refused
+
+- **WHEN** `listRequest()` runs with the filter `{ name: 'exp', value: '1-3' }`
+- **THEN** it throws a `ScrapeError` with `kind: 'internal'` and a message with `exp`
+
+### Requirement: RSS page of DOU
+
+`parseList()` SHALL give each `item` of the RSS as a card and `nextCursor: null`. A channel with no item SHALL give `empty: true`. A body with no `rss > channel` SHALL give `listFound: false`.
+
+#### Scenario: RSS with items
+
+- **WHEN** `parseList()` runs with `search-node-js.xml`
+- **THEN** the result has 3 cards, `listFound: true`, `empty: false` and `nextCursor: null`
+
+#### Scenario: RSS with no items
+
+- **WHEN** `parseList()` runs with `empty.xml`
+- **THEN** the result has 0 cards and `empty: true`
+
+#### Scenario: HTML page is not a list
+
+- **WHEN** `parseList()` runs with `challenge.html`
+- **THEN** the result has `listFound: false`
+
+### Requirement: Card of DOU
+
+`toPosting(card)` SHALL convert a valid card to a `PostingDraft` with the rules of `design.md` §2 and §3.
+
+#### Scenario: Full title is split
+
+- **WHEN** `toPosting(item1)` runs
+- **THEN** the draft has `externalId` `377053` and the URL `https://jobs.dou.ua/companies/acme/vacancies/377053/`
+- **AND** the title `Senior Backend Engineer`, `companyName` `Acme` and the cities `['Київ', 'Львів']`
+- **AND** the salary `{ min: 3000, max: 4500, currency: 'USD', period: 'month' }`
+- **AND** `publishedAt` 2026-12-07T14:21:58Z and the description `Text`
+
+#### Scenario: Remote vacancy with a minimum salary
+
+- **WHEN** `toPosting()` runs with `item1` with the title `Менеджер в команду продажу в Acme, від $1200, віддалено`
+- **THEN** the draft has the title `Менеджер в команду продажу`, `companyName` `Acme`, `remote: true` and the cities `[]`
+- **AND** the salary `{ min: 1200, max: null, currency: 'USD', period: 'month' }`
+
+#### Scenario: Hot link has the same ID
+
+- **WHEN** `toPosting()` runs with `item1` with the link `https://jobs.dou.ua/companies/acme/vacancies/377053/?from=list_hot`
+- **THEN** the draft has `externalId` `377053` and the URL `https://jobs.dou.ua/companies/acme/vacancies/377053/`
+
+### Requirement: DOU pace
+
+The host of the adapter SHALL have `maxConcurrent: 1` and `minIntervalMs: 3000`, and SHALL be in `ALLOWED_HOSTS`.
+
+#### Scenario: Two DOU requests keep the interval
+
+- **GIVEN** the `HostLimiter` of `jobs.dou.ua` and a fake clock
+- **WHEN** two requests to `jobs.dou.ua` start at the same time
+- **THEN** the second request starts 3000 ms after the first
+
+### Requirement: Deletion of the data of a site
+
+`deleteSiteData(prisma, site)` SHALL delete, in one transaction, the `posting_match` rows and the postings of the given site, and the vacancies that have no posting left. It SHALL NOT change the data of other sites.
+
+#### Scenario: DOU data is deleted
+
+- **GIVEN** a `dou` posting and a `happymonday` posting with their own vacancies and matches, and a vacancy with one `dou` posting and one `happymonday` posting
+- **WHEN** `deleteSiteData(prisma, 'dou')` runs
+- **THEN** no `dou` posting and no match of a `dou` posting is left
+- **AND** the vacancy of the `dou` posting alone is deleted
+- **AND** the other vacancies and the `happymonday` postings and matches are left
+
+#### Scenario: Unknown site is refused
+
+- **WHEN** the delete command runs with the argument `work`
+- **THEN** it ends with the exit code 1 and deletes nothing
