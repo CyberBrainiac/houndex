@@ -50,7 +50,7 @@ The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` fi
 - **Retry policy.** One for all sites: which error classes to retry, how many times, with which delay.
 - **Ingest.** Normalization, write by a unique key, deduplication, the link between a vacancy and the site queries that found it.
 - **Scheduler and queue.** pg-boss: cycle schedule, one queue for each site, job retries.
-- **Run log.** Table `scrape_run`: one row for each job with its totals. The success rate of a site in a cycle comes from it.
+- **Run log.** Table `scrape_run`: one row for each site job with its progress and totals. Table `scrape_run_query`: one row for each site query of the job. The success rate of a site in a cycle and the run status (section 4.8) come from them.
 - **Alert port.** Interface `AlertPort.critical(event)`. For now it writes to the log and to an event table. Later the admin Telegram channel connects to it (section 8).
 
 ```mermaid
@@ -114,7 +114,7 @@ Shared normalizers: relative dates ("2 дні тому", "вчора") and dates
 - **Separate worker process.** The same NestJS code, a separate entry point (for example `worker.ts`), the same Docker image with another start command. A restart of the API does not stop the scrape, and the network of the worker can be limited to the needed hosts (SEC-08.8).
 - **One job = one site in one cycle.** The job reads the active site queries of its site and does them one after another. All requests to a site come from one place, so the rate of the site is easy to keep, and a block stops the whole site at once.
 - **One queue for each site, concurrency 1.** Only one job of a site runs at a time. `HostLimiter` keeps the rate for each host (`maxConcurrent: 1`, `minIntervalMs`). For Happy Monday, the interval is 2 s or more (30 requests per minute). The jobs of different sites run at the same time.
-- **Checkpoint for each site query.** After a site query is done, the job writes its `scrape_run` row with the status `done`. When the job is retried in the same cycle, it skips the site queries that are `done`. A failure in the middle loses only the current site query. The job is idempotent: a retry makes no duplicates, because the write uses the unique key (`site`, `externalId`).
+- **Checkpoint for each site query.** After a site query is done, the job writes its `scrape_run_query` row with the status `done` and adds 1 to `queries_done` of its `scrape_run` row. When the job is retried in the same cycle, it skips the site queries that are `done`. A failure in the middle loses only the current site query. The job is idempotent: a retry makes no duplicates, because the write uses the unique key (`site`, `externalId`).
 - **Long job settings (pg-boss).** The default `expireInSeconds` is 15 minutes, and a site job can run 20–40 minutes or more. Set `expireInSeconds` above the longest expected cycle (for example 2 hours) and `heartbeatSeconds` (for example 60). With the heartbeat, a crashed worker is found in about a minute, not after the expiration. `retryLimit: 1`, and `singletonKey` = site + cycle, so a cycle never runs two jobs for one site.
 - **Budget for each site query.** One site query has a page limit (stop rules, section 5, step 4), so one deep query cannot take the time of the other queries.
 - **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs. The engine checks the abort signal between pages, finishes the current page, writes the checkpoint and ends the job as not finished. The queue retries it, and the retry starts from the first site query that is not `done`.
@@ -142,6 +142,57 @@ Read the MVP-02 limit "20 requests to a site for each user" as 20 site queries (
 - **Concurrency inside a job gives nothing.** The interval of the site limits the rate, so parallel requests to one site do not make the job faster. Keep 1 request at a time inside a job.
 - **When to add threads.** If the parse becomes slow, the event loop lag of the worker grows (the time a ready callback waits). Only then move the parse to worker threads (for example with piscina). The MVP does not need it.
 
+### 4.8 Run status and stale runs
+
+The developer must see if a site job runs now, finished, or stopped with no end (a stale run). pg-boss knows only the state of a whole job (`created`, `active`, `completed`, `retry`, `failed` in the table `pgboss.job`). It does not know which site query runs and how far the job got. So the job writes its own progress to `scrape_run`, and an admin endpoint of the API reads it.
+
+**Progress fields of `scrape_run`** (one row for each site job):
+
+| Field                                     | Written when                             | Content                                                      |
+| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
+| `site`, `cycle_id`, `job_id`              | Job start                                | Site, scrape cycle, pg-boss job ID                           |
+| `status`                                  | Job start and job end                    | `running`, then `done`, `failed`, `blocked` or `interrupted` |
+| `queries_total`, `queries_done`           | Job start, then after each site query    | Progress, for example 7 of 12                                |
+| `current_query_id`                        | Start of each site query                 | The site query that runs now                                 |
+| `pages`, `requests`, `found`, `new_count` | After each page                          | Totals of the job                                            |
+| `heartbeat_at`                            | After each page, and at least every 60 s | The last sign of life of the job                             |
+| `started_at`, `finished_at`               | Job start and job end                    | Time of the run                                              |
+| `error_kind`, `error_message`             | Job end with an error                    | Error class of section 6 and a short message with no secrets |
+
+`heartbeat_at` is our own column, apart from the pg-boss heartbeat. The engine writes it between pages, so a job that hangs inside a page loop also stops updating it.
+
+**Stale run.** A run is stale when its `status` is `running` and one of these is true:
+
+- `heartbeat_at` is older than 3 heartbeat intervals (for example 3 minutes);
+- `started_at` is older than `expireInSeconds` of the job (for example 2 hours).
+
+The stale status is computed when the data is read: no process has to set it. This is important, because the worker that must set a status is the one that crashed. When pg-boss retries the job, the new run sets the old row to `interrupted` and starts a new row.
+
+**Endpoint `GET /admin/scrape-status`** (API process, `@Roles('admin')`, read-only, no parameters):
+
+- It reads PostgreSQL only, so it works when the worker is down.
+- It gives one item for each enabled site: the last run of the site in the current or last cycle. The list has 3 items in the MVP, so it needs no pagination (SEC-09.2 is for open lists; a history endpoint with pagination can come later).
+- Each item: `site`, `state` (`idle`, `running`, `stale`, `done`, `failed`, `blocked`), `queriesDone`, `queriesTotal`, `currentQuery` (keyword only), `pages`, `found`, `newCount`, `startedAt`, `heartbeatAt`, `finishedAt`, `durationSeconds`, `errorKind`.
+- The response also gives the cycle: `cycleId`, `startedAt`, `deadline`, and `cycleState` (`running`, `done`, `late`). `late` means the deadline of section 4.5 is past and a site run is not finished.
+- The response has no stack traces, no SQL and no full error text (SEC-05.5 and SEC-10.1 of `docs/security.md`).
+
+Example response:
+
+```json
+{
+  "cycle": { "cycleId": 41, "startedAt": "2026-12-17T08:00:02Z", "deadline": "2026-12-17T08:50:00Z", "cycleState": "running" },
+  "sites": [
+    { "site": "djinni", "state": "running", "queriesDone": 7, "queriesTotal": 12, "currentQuery": "node.js", "heartbeatAt": "2026-12-17T08:21:40Z" },
+    { "site": "dou", "state": "stale", "queriesDone": 3, "queriesTotal": 10, "currentQuery": "react", "heartbeatAt": "2026-12-17T08:09:12Z" },
+    { "site": "happymonday", "state": "done", "queriesDone": 1, "queriesTotal": 1, "finishedAt": "2026-12-17T08:01:30Z" }
+  ]
+}
+```
+
+**Alert for a stale run.** A small pg-boss cron job (for example every 5 minutes, in the worker) runs the same stale check and sends `job.stale` through `AlertPort` (section 8), once for each run. If the whole worker is down, this cron does not run either; the outside check `cycle.missed` (section 8) covers that case.
+
+**Later, not in the MVP:** an admin page in the front app that shows this endpoint, and an action to stop or restart the job of a site.
+
 ## 5. Data flow
 
 1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash of the normalized fields or makes new ones, and links them to the user (MVP-13). The exclusion words and the minimum salary stay in the user request and apply to the feed.
@@ -157,14 +208,15 @@ Read the MVP-02 limit "20 requests to a site for each user" as 20 site queries (
 
 **Main tables** (names are a draft, the spec gives the schema):
 
-| Table                        | Content                                                                                                                                            |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `site_query`                 | Site, normalized keyword, filters, hash (unique), active flag, time of the last scrape                                                             |
-| `user_site_query`            | Link between a user search request and a site query                                                                                                |
-| `scrape_cycle`, `scrape_run` | A scrape cycle and the totals of each job: pages, HTTP requests, retries, found, new, error class                                                  |
-| `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `first_seen_at`, `last_seen_at`, status, canonical vacancy |
-| `vacancy`                    | Canonical vacancy after deduplication: dedup key, "also published on"                                                                              |
-| `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                              |
+| Table                        | Content                                                                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site_query`                 | Site, normalized keyword, filters, hash (unique), active flag, time of the last scrape                                                                               |
+| `user_site_query`            | Link between a user search request and a site query                                                                                                                  |
+| `scrape_cycle`, `scrape_run` | A scrape cycle, and the progress and totals of each site job: status, queries done and total, heartbeat, pages, HTTP requests, found, new, error class (section 4.8) |
+| `scrape_run_query`           | One site query in a site job: status (`done`, `failed`), pages, found, new. The checkpoint of section 4.4                                                            |
+| `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `first_seen_at`, `last_seen_at`, status, canonical vacancy                   |
+| `vacancy`                    | Canonical vacancy after deduplication: dedup key, "also published on"                                                                                                |
+| `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                                                |
 
 Two tables for a vacancy (`vacancy_posting` and `vacancy`) make a merge reversible: when the deduplication is wrong, the link can be changed with no loss of site data.
 
@@ -227,6 +279,7 @@ The admin Telegram channel is a separate work item. The scraper calls only the p
 | Engine, `404` on a result page                                      | `parser.list_not_found`: site, site query                                                                                          | Critical            |
 | End of cycle                                                        | `cycle.degraded`: the success share of a site is below the threshold (for example 80%), or a site that usually has vacancies has 0 | Critical or warning |
 | Queue: a job used all retries                                       | `job.dead`: queue, site query, last error                                                                                          | Critical            |
+| Stale check (pg-boss cron every 5 minutes, section 4.8)             | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                | Critical            |
 | Outside check (cron on the server or a monitoring service)          | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                          | Critical            |
 | Process error handlers (`process-error-handlers.ts`, already there) | `process.crash`: unhandled exception of the worker                                                                                 | Critical            |
 | Ingest                                                              | `ingest.failed`: database write error                                                                                              | Critical            |
