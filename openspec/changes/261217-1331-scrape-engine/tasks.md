@@ -13,7 +13,7 @@ Run `pnpm --filter back test adapter-registry scrape-engine`. Expected failure: 
 ## 2. Code (step 5)
 
 - [ ] NEW `apps/back/src/scrape/engine/site-adapter.ts` — `SiteAdapter<Card>`, `RequestSpec`, `ListPage`, `DetailFields` (EN1, `design.md` §2).
-- [ ] NEW `apps/back/src/scrape/engine/posting-draft.ts` — `PostingDraft` (EN2).
+- [ ] NEW `apps/back/src/scrape/engine/posting-draft.ts` — `PostingDraft` and `postingDraftSchema` with the limits of `design.md` §4; the `url` check takes the adapter host (EN2).
 - [ ] NEW `apps/back/src/scrape/engine/adapter-registry.ts` — `SITE_ADAPTERS`, `AdapterRegistry` with the check in `onApplicationBootstrap()` (EN3).
 - [ ] NEW `apps/back/src/scrape/engine/bot-identity.ts` — the `User-Agent` value from `APP_VERSION` (EN4).
 - [ ] NEW `apps/back/src/scrape/engine/stop-rules.ts` — the rules of EN7; the threshold of 14 days as one exported constant.

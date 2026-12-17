@@ -87,7 +87,7 @@ The engine SHALL stop a site query after a page when one rule of `design.md` EN7
 
 ### Requirement: Card check
 
-The engine SHALL check each card with the schema of the adapter, skip a bad card and count it. It SHALL throw a `ScrapeError` with `kind: 'layout'` and save a snapshot when more than 20% of the cards of a page are bad, or when a page has no list container and no empty-result marker two times in a row. A page with the empty-result marker SHALL end the site query with no error.
+The engine SHALL check each card with the schema of the adapter, and each draft of `toPosting()` with `postingDraftSchema` and the host of the adapter. It SHALL skip a bad card or a bad draft and count it as a bad card. It SHALL throw a `ScrapeError` with `kind: 'layout'` and save a snapshot when more than 20% of the cards of a page are bad, or when a page has no list container and no empty-result marker two times in a row. A page with the empty-result marker SHALL end the site query with no error.
 
 #### Scenario: One bad card is skipped
 
@@ -95,6 +95,13 @@ The engine SHALL check each card with the schema of the adapter, skip a bad card
 - **WHEN** the engine runs `query`
 - **THEN** the sink gets 9 drafts
 - **AND** the result has `found: 9`
+
+#### Scenario: Draft with a link to another host is skipped
+
+- **GIVEN** page 1 has 9 valid fresh cards and `next: null`, and the draft of 1 more fresh card has the URL `https://evil.example/1`
+- **WHEN** the engine runs `query`
+- **THEN** the sink gets 9 drafts
+- **AND** no draft that the sink gets has the host `evil.example`
 
 #### Scenario: Many bad cards are a layout change
 
@@ -161,7 +168,7 @@ The engine SHALL check the run signal before each request. When the signal is ab
 
 ### Requirement: Feed mode
 
-For a `feed` adapter, `prepare()` SHALL read the feed pages with the page loop and the stop rules, and give the drafts to the sink with no site query. It SHALL send `since` = the `started_at` of the last `done` run of the site minus 10 minutes. `run(siteQuery)` SHALL send no request and SHALL return the result of `matchFeed()`.
+For a `feed` adapter, `prepare()` SHALL read the feed pages with the page loop and the stop rules, and give the drafts to the sink with no site query. It SHALL send `since` = the `started_at` of the last `done` run of the site minus 10 minutes. `run(siteQuery)` SHALL send no request and SHALL return the result of `matchFeed()`, with `newSince` = the time when `prepare()` started.
 
 #### Scenario: Prepare reads the feed since the last run
 
@@ -172,7 +179,8 @@ For a `feed` adapter, `prepare()` SHALL read the feed pages with the page loop a
 
 #### Scenario: Feed site query matches locally
 
-- **GIVEN** `matchFeed()` returns `{ found: 4, newCount: 1 }`
+- **GIVEN** `prepare()` of the session started at 2026-12-17T10:00:00Z, and `matchFeed()` returns `{ found: 4, newCount: 1 }`
 - **WHEN** the session runs a site query of the feed adapter
 - **THEN** the fake `safeFetch()` gets no request
+- **AND** `matchFeed()` gets `newSince` 2026-12-17T10:00:00Z
 - **AND** the result is `{ outcome: 'done', totals: { pages: 0, requests: 0, found: 4, newCount: 1 } }`

@@ -12,7 +12,7 @@ Today the scrape jobs call a runner that does nothing, so no vacancy is read.
 
 ## What changes
 
-- NEW interface `SiteAdapter` and NEW type `PostingDraft` (EN1, EN2).
+- NEW interface `SiteAdapter`, NEW type `PostingDraft` and its schema with the size limits and the link check (EN1, EN2).
 - NEW `AdapterRegistry` with a start check of the enabled sites and their hosts (EN3).
 - NEW bot identity in each request, and NEW page `docs/houndex-bot.md` (EN4).
 - NEW `ScrapeEngine` binds `SITE_QUERY_RUNNER`: the page loop, the stop rules, the card check, the vacancy pages, the block and the stop between pages (EN5–EN10).
@@ -33,10 +33,10 @@ Today the scrape jobs call a runner that does nothing, so no vacancy is read.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `scrape-engine` (NEW): 9 ADDED requirements, 19 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `scrape-engine` (NEW): 9 ADDED requirements, 20 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `safeFetch()`, `ALLOWED_HOSTS`, `APP_VERSION` exist. `SITE_QUERY_RUNNER`, `SCRAPER_SITES` (change `261217-1325`), `ScrapeFetcher`, `ScrapeError`, `SnapshotService` (change `261217-1330`) exist in those changes. The engine files, `docs/houndex-bot.md`, `TestAdapter` and the port `VACANCY_SINK` are marked NEW.
 - [x] 3. No conflict — change `261217-1325` SR8 now has the run session that this change implements. No requirement of an earlier change is modified.
-- [x] 4. Decisions — EN1, EN3: "Adapter registry check". EN4: "Bot identity". EN5, EN6, EN13: "Page loop". EN7: "Stop rules". EN8: "Card check". EN9: "Vacancy pages". EN10: "Block ends the site". EN6: "Stop between pages". EN11: "Feed mode". EN12: the fake sink of each scenario and the task of `NoopVacancySink`. EN2, EN14: tasks.
+- [x] 4. Decisions — EN1, EN3: "Adapter registry check". EN4: "Bot identity". EN5, EN6, EN13: "Page loop". EN7: "Stop rules". EN8: "Card check". EN9: "Vacancy pages". EN10: "Block ends the site". EN6: "Stop between pages". EN11: "Feed mode". EN12: the fake sink of each scenario and the task of `NoopVacancySink`. EN2: "Card check" (draft scenario) and tasks. EN14: tasks.
 - [x] 5. Tests — unit tests with `TestAdapter`, fixture pages, a fake `safeFetch()` and a fake sink check each scenario with no network. No `(journey)` mark.
 - [x] 6. Migration — none.
 - [x] 7. Writing rules — no banned word, active voice, present tense. New terms "Site adapter", "Posting draft", "Stop rule", "Vacancy page", "Feed mode" are in the glossary task.
