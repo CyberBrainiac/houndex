@@ -1,0 +1,36 @@
+# Design — 261217-1324 Shared site queries
+
+## 1. Decisions
+
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                       | Reason                                                                                                                                                                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQ1 | NEW Prisma enum `Site` with `djinni`, `dou`, `happymonday`. The TypeScript type `SiteId` and the array `SITE_IDS` come from the generated enum.                                                                                                                                                                                                | A site that is not in the enum cannot get a row. A new site needs an adapter and a migration anyway.                                                                                          |
+| SQ2 | NEW table `site_query` (§2). `filters` is a JSON array of `{ name, value }` pairs. `hash` is the SHA-256 (hex) of the canonical JSON `{"site","keyword","filters"}` of the normalized fields, with a unique index.                                                                                                                             | One fixed hash makes the equality check one index lookup. JSON keeps the filter list open: each adapter declares its own filter names (later changes).                                        |
+| SQ3 | `normalize()`: the keyword gets `trim`, `collapseSpaces()` and lower case. Each filter name and value gets the same steps. The filters are sorted by name, then by value. Two equal pairs become one.                                                                                                                                          | MVP-13: case, extra spaces and the order of the filters do not make two site queries different. The adapter maps a normalized value to the form that the site needs.                          |
+| SQ4 | Input limits: a keyword of 1 to 60 characters after the normalization, with no control characters; at most 10 filters; a filter name `[a-z][a-z0-9_]{0,29}`; a filter value of 1 to 60 characters with no control characters. A wrong draft throws `SiteQueryError` with the name of the wrong field and no value.                             | The limits keep the hash input small and the request URLs short. The MVP-07 endpoint gets the same limits in its DTO. A message with no value keeps outside text out of the logs (SEC-03.10). |
+| SQ5 | `findOrCreate(draft)` normalizes the draft and runs `INSERT … ON CONFLICT (hash) DO NOTHING`, then reads the row by `hash`. It returns `{ siteQuery, created }`.                                                                                                                                                                               | Two parallel calls with equal drafts make one row, with no unique-violation error. `created` tells a later change to start the scrape of a new site query at once.                            |
+| SQ6 | A site query is active when `pinned` is `true`. There is no stored "active" flag. `listActive(site)` returns the active site queries of the site, ordered by `id`. The change for the search requests of users (MVP-07) adds the links and modifies "Active site queries": active is then "pinned, or one or more search requests link to it". | A computed state can never be out of date. MVP-13: a site query that no user needs stops. The fixed order makes the checkpoint of a run easy to read.                                         |
+| SQ7 | NEW `apps/back/prisma/seed.ts` (the `migrations.seed` of `prisma.config.ts`). It pins these test site queries for each site with `findOrCreate()` and `pinned = true`: `node.js`, `react`, `qa`. A second run changes nothing.                                                                                                                 | The scraper needs input before the search requests exist. The research found these keywords on all three sites. Seed data in the database, not keywords in the scraper code.                  |
+| SQ8 | NEW helper `collapseSpaces(text)` in `packages/shared/src/utils/string.ts`: each run of white space becomes one space. It does not trim.                                                                                                                                                                                                       | The normalizers of the titles and company names (change of the ingest) need the same step. A helper that knows no feature goes in `@repo/shared` (`docs/general-utility.md` §2).              |
+
+## 2. Table `site_query`
+
+| Column            | Type                      | Rule                                                         |
+| ----------------- | ------------------------- | ------------------------------------------------------------ |
+| `id`              | `integer`, auto increment | Primary key                                                  |
+| `site`            | enum `Site`               | Not null                                                     |
+| `keyword`         | `varchar(60)`             | Not null, normalized                                         |
+| `filters`         | `jsonb`                   | Not null, default `[]`, normalized and sorted                |
+| `hash`            | `char(64)`                | Not null, unique                                             |
+| `pinned`          | `boolean`                 | Not null, default `false`                                    |
+| `created_at`      | `timestamptz`             | Not null, default `now()`                                    |
+| `last_scraped_at` | `timestamptz`             | Null until the first scrape (change `261217-1325` writes it) |
+
+Index: `(site, id)` for `listActive()`.
+
+## 3. Example
+
+| Draft                                                                              | Normalized                                                                      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `{ site: 'dou', keyword: '  Node.JS ', filters: [{ name: 'Exp', value: '1-3' }] }` | `{ site: 'dou', keyword: 'node.js', filters: [{ name: 'exp', value: '1-3' }] }` |
+| `{ site: 'dou', keyword: 'node.js', filters: [{ name: 'exp', value: '1-3' }] }`    | The same. Same hash, same row.                                                  |
