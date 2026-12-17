@@ -124,7 +124,7 @@ Shared normalizers: relative dates ("2 дні тому", "вчора") and dates
 
 - Cron in the queue: `0 10,18 * * *` with the time zone `Europe/Kyiv` (MVP-04). The cycle job runs as one instance.
 - The cycle job makes a `scrape_cycle` row and adds one job for each enabled site to the queue of the site. Each site job selects the site queries of its site that at least one user needs.
-- Closing check: a pg-boss cron `0 3 * * *` (`Europe/Kyiv`), one instance. It selects the postings that are `active`, have a user status (for example "applied" or "interview", MVP-10) and are not checked in the last 24 hours. For each one it requests the vacancy page through the queue and the rate limit of its site. A `404` or a "closed" marker sets the posting to `closed` (MVP-04, section 7, gap 15). Other answers change nothing. Freshness needs no job (section 5, step 10).
+- Closing check: a pg-boss cron `0 3 * * *` (`Europe/Kyiv`), one instance. It selects the postings that are `active`, have a user status (for example "applied" or "interview", MVP-10) and are not checked in the last 24 hours. For each one it requests the vacancy page through the queue and the rate limit of its site. A `404` or a "closed" marker sets the posting to `closed` (MVP-04, section 7, gap 15). Other answers change nothing. The same job deletes page snapshots older than 30 days (section 6). Freshness needs no job (section 5, step 10).
 - A cycle has a deadline (for example 10:50 and 18:50). An outside check uses it to find a cycle that did not finish (section 8).
 - A new site query that is not in the database yet is scraped soon after it is made, not in the next cycle. Otherwise a user who makes a request at 12:00 sees an empty feed until 18:00. For this, add a small job for this one site query to the queue of its site. With concurrency 1 it waits while the cycle job of the site runs.
 
@@ -279,6 +279,7 @@ journalctl -t houndex-worker --since today -o cat | grep '"runId":412' | jq -c .
 | `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy |
 | `vacancy`                    | Canonical vacancy after deduplication: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings), "also published on"                                                                                                                  |
 | `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                                                                                                                                          |
+| `scrape_snapshot`            | A saved response for debugging: run, site, URL, status, response headers, gzipped body, error class, `created_at`. Section 6                                                                                                                                   |
 
 Two tables for a vacancy (`vacancy_posting` and `vacancy`) make a merge reversible: when the deduplication is wrong, the link can be changed with no loss of site data.
 
@@ -348,6 +349,15 @@ Notes on the plan:
 - Scrape errors need their own type (for example `ScrapeError` with a `kind` field from the table). `CustomException` describes an HTTP response to a client, and a scrape error never goes to a client. `OutboundRequestError` of `safeFetch()` already has a `reason` (`TIMEOUT`, `HOST_NOT_ALLOWED` and others); the classifier maps it to a class.
 - Log: Nest `Logger` in JSON with the site as context, one line for each page (`safeFetch()` already writes it), one line for each site query and one total line for each job (section 4.9). The success rate comes from `scrape_run`, not from the logs.
 
+**Page snapshots.** When a response is classified as "layout changed" or "block", the engine saves it to the table `scrape_snapshot` in PostgreSQL: run, site, URL, status, response headers, gzipped body and error class. Rules:
+
+- At most one snapshot for each site and error class in a cycle, so a broken site does not fill the table.
+- The body is at most 5 MB before gzip (the limit of `safeFetch()`), and usually 20–100 KB after gzip.
+- Headers are saved with no `Set-Cookie` and no `Cookie` values (SEC-10.6).
+- The alert `parser.layout_changed` or `site.blocked` (section 8) gives the snapshot ID.
+- The daily job at 03:00 (section 4.5) deletes snapshots older than 30 days.
+- To read one, export `body` to a file and run `gunzip` (PostgreSQL has no built-in gzip function). A snapshot is also a ready fixture for the adapter tests (section 4.2).
+
 ## 7. Gaps of the plan and fixes
 
 | #   | Plan item                                                   | Gap                                                                                                                                                  | Fix                                                                                                                                                                                                          |
@@ -412,6 +422,8 @@ All questions of this section are decided (2026-12-17):
 - **`User-Agent`:** the honest `HoundexBot/<version> (+<bot page URL>)`. The test of section 12 used it, and Djinni, DOU and Happy Monday answer `200`. The scraper does not try other `User-Agent` values to pass a challenge: a response that needs another `User-Agent` is a block (section 6), and the project position does not allow a bypass.
 - **Request limit:** no hard limit on requests to a site. Soft pacing controls the load (section 4.4, section 4.6).
 - **Happy Monday:** only the official feed (section 2, section 12). The MVP document "Houndex MVP" (Google Drive) is updated: MVP-02, the load constraint and the legal table.
+- **DOU:** the scraper uses the public RSS feeds of DOU with no consent request. The DOU rules (p. 2.5) forbid automated collection with no consent; the developer accepts this risk for a free, open-source project with few users. The honest `User-Agent` points to a page with the contact of the developer, so DOU can ask to stop. On such a request, the DOU adapter is turned off at once and the DOU vacancies are deleted. The MVP legal table records this decision.
+- **Page snapshots:** saved in the table `scrape_snapshot` (section 6).
 
 ## 12. Test parsing results
 
