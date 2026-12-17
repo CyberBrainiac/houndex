@@ -1,0 +1,128 @@
+# Delta for job-worker
+
+Shared data of the examples:
+
+- `env` is a valid env with `DATABASE_URL` of change `261217-1318`.
+- A unit test gives `QueueService` a fake pg-boss through `PG_BOSS_FACTORY`. The fake records each call.
+- `TestJobHandler` (test helper) has the queue `test-job`, the options `{ retryLimit: 1, retryDelay: 0 }` and no schedule. Its `handle()` does what the test sets.
+- A database test starts the worker with `TestJobHandler` on the test database and sends jobs with a second pg-boss object.
+
+## ADDED Requirements
+
+### Requirement: Worker start
+
+`bootstrapWorker()` SHALL check the env, make a NestJS application context of `WorkerModule` with no HTTP server, and log `Worker is running` with the context `Bootstrap`. A wrong env SHALL stop the start before the context exists.
+
+#### Scenario: Worker starts with no HTTP server
+
+- **WHEN** `bootstrapWorker()` runs with `env` and a fake pg-boss
+- **THEN** the result is an application context with no HTTP server
+- **AND** `Logger.log` is called with `Worker is running` and the context `Bootstrap`
+
+#### Scenario: Wrong env stops the worker (SEC-07.3)
+
+- **WHEN** `bootstrapWorker()` runs with an env with no `DATABASE_URL`
+- **THEN** it rejects with an `EnvError`
+- **AND** the fake pg-boss gets no `start()` call
+
+### Requirement: Worker shutdown signals
+
+The worker SHALL turn on the shutdown hooks of NestJS for `SIGTERM` and `SIGINT` only.
+
+#### Scenario: Worker listens to SIGTERM and SIGINT
+
+- **GIVEN** the process has N listeners of `SIGTERM` and N listeners of `SIGINT`
+- **WHEN** `bootstrapWorker()` runs with `env` and a fake pg-boss
+- **THEN** the process has N + 1 listeners of `SIGTERM` and N + 1 listeners of `SIGINT`
+
+### Requirement: Queue connection
+
+`QueueService` SHALL make one pg-boss object with the connection string `DATABASE_URL`, the schema `pgboss`, at most 3 connections and the application name `houndex-worker`. It SHALL start the object when the application starts.
+
+#### Scenario: Queue gets the connection settings
+
+- **WHEN** `QueueService` starts with `env`
+- **THEN** `PG_BOSS_FACTORY` gets `connectionString` equal to `DATABASE_URL`, `schema: 'pgboss'`, `max: 3` and `application_name: 'houndex-worker'`
+- **AND** the fake pg-boss gets one `start()` call
+
+### Requirement: Queues of the handlers
+
+For each job handler, `QueueService` SHALL create the queue with the options of the handler, or update the options of an existing queue. It SHALL then start one worker for the queue with one job at a time. Two handlers with the same queue name SHALL stop the start.
+
+#### Scenario: New queue gets the handler options
+
+- **GIVEN** the fake pg-boss has no queue `test-job`
+- **WHEN** `QueueService` starts with `TestJobHandler`
+- **THEN** the fake gets `createQueue('test-job', { retryLimit: 1, retryDelay: 0 })`
+- **AND** the fake gets `work('test-job', { localConcurrency: 1, batchSize: 1 }, <function>)`
+
+#### Scenario: Existing queue gets new options
+
+- **GIVEN** the fake pg-boss has the queue `test-job`
+- **WHEN** `QueueService` starts with `TestJobHandler`
+- **THEN** the fake gets `updateQueue('test-job', { retryLimit: 1, retryDelay: 0 })`
+- **AND** the fake gets no `createQueue()` call
+
+#### Scenario: Duplicate queue name stops the start
+
+- **WHEN** `QueueService` starts with two handlers that have the queue `test-job`
+- **THEN** the start rejects with an error that has `test-job`
+- **AND** the fake gets no `work()` call
+
+#### Scenario: Job runs in its handler
+
+- **GIVEN** a database test with the worker and `TestJobHandler`
+- **WHEN** the test sends a job with the data `{ n: 1 }` to `test-job`
+- **THEN** `handle()` gets the data `{ n: 1 }` and an `AbortSignal`
+- **AND** the job gets the state `completed`
+
+### Requirement: Schedules in Kyiv time
+
+`QueueService` SHALL set the schedule of each handler that has one, with the time zone `Europe/Kyiv`. It SHALL remove each schedule of a queue that no handler schedules.
+
+#### Scenario: Scheduled handler gets a Kyiv schedule
+
+- **GIVEN** a handler with the queue `test-cron` and the schedule `0 10 * * *`
+- **WHEN** `QueueService` starts with the handler
+- **THEN** the fake gets `schedule('test-cron', '0 10 * * *', {}, { tz: 'Europe/Kyiv' })`
+
+#### Scenario: Schedule with no handler is removed
+
+- **GIVEN** the fake pg-boss has a schedule of the queue `old-job`
+- **WHEN** `QueueService` starts with `TestJobHandler` only
+- **THEN** the fake gets `unschedule('old-job')`
+
+### Requirement: Job errors
+
+When `handle()` throws, `QueueService` SHALL log the error with the source `job` and the queue name as the location. It SHALL then throw the error again, so that the queue retries the job.
+
+#### Scenario: Job error is logged and thrown again
+
+- **GIVEN** `handle()` of `TestJobHandler` throws `new Error('boom')`
+- **WHEN** the fake pg-boss calls the work function of `test-job`
+- **THEN** the error logger gets an `AppError` with `source: 'job'` and `location: 'test-job'`
+- **AND** the work function rejects with the same error
+
+#### Scenario: Failed job runs again
+
+- **GIVEN** a database test with the worker, and `handle()` throws on the first call only
+- **WHEN** the test sends a job to `test-job`
+- **THEN** `handle()` is called 2 times
+- **AND** the job gets the state `completed`
+
+### Requirement: Graceful stop of jobs
+
+When the stop starts, `QueueService` SHALL stop pg-boss with a graceful stop of at most 20 seconds. The worker SHALL take no new job, and it SHALL let each active job end before the database pool closes.
+
+#### Scenario: Stop has the graceful settings
+
+- **WHEN** NestJS calls `beforeApplicationShutdown('SIGTERM')` of `QueueService`
+- **THEN** the fake pg-boss gets `stop({ graceful: true, timeout: 20000, close: true })`
+
+#### Scenario: Stop waits for the active job
+
+- **GIVEN** a database test with the worker, and `handle()` ends 300 ms after it starts
+- **AND** the job of the test is active
+- **WHEN** the test calls `close()` of the worker context
+- **THEN** `close()` resolves after `handle()` ends
+- **AND** the job gets the state `completed`
