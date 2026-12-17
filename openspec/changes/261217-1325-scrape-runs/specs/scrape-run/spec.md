@@ -64,6 +64,13 @@ A cycle job of a site SHALL run each active site query of the site that no run o
 - **AND** the run has `status: 'done'`, `queries_total: 3`, `queries_done: 3`, `pages: 3`, `requests: 6`, `found: 9`, `new_count: 3` and a `finished_at`
 - **AND** each of the 3 site queries has a `last_scraped_at`
 
+#### Scenario: Runner prepare runs once for each run
+
+- **GIVEN** the runner has a `prepare()` that returns `{ outcome: 'done', totals: { pages: 4, requests: 4, found: 40, newCount: 5 } }`
+- **WHEN** the cycle job of `dou` for C runs
+- **THEN** `prepare()` is called one time, before the runner gets the site query 1
+- **AND** the run has `pages: 7` and `new_count: 8` at the end
+
 #### Scenario: Retry skips the done site queries
 
 - **GIVEN** a run R1 of `dou` for the cycle C has `status: 'running'` and `done` rows for the site queries 1 and 2

@@ -36,10 +36,10 @@ Today the worker has no scraper jobs. The developer cannot see which site query 
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `scrape-run` (NEW): 7 ADDED requirements, 16 scenarios. Capability `job-worker`: 1 ADDED requirement, 2 scenarios. Capability `back-config`: 1 ADDED requirement, 3 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `scrape-run` (NEW): 7 ADDED requirements, 17 scenarios. Capability `job-worker`: 1 ADDED requirement, 2 scenarios. Capability `back-config`: 1 ADDED requirement, 3 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — the names of changes `261217-1318`, `261217-1319` and `261217-1324` exist in those changes. The tables, enums, jobs, services, the port, `forApi()` and `SCRAPER_SITES` are marked NEW.
 - [x] 3. No conflict — change `261217-1319` JW2 now allows factory providers; this change uses them. No requirement of an earlier change is modified.
-- [x] 4. Decisions — SR1, SR6, SR7: "Run progress and checkpoint". SR2: "Scraper sites variable". SR3: "Cycle start". SR4, SR5: "Site queues". SR8: tasks and the fake runner of the tests. SR9: "Run end states". SR10: "Run heartbeat". SR11: "New site query job". SR12: "Request of a new site query", "Send-only queue in the API".
+- [x] 4. Decisions — SR1, SR6, SR7: "Run progress and checkpoint". SR2: "Scraper sites variable". SR3: "Cycle start". SR4, SR5: "Site queues". SR8: scenario "Runner prepare runs once for each run" and the fake runner of the tests. SR9: "Run end states". SR10: "Run heartbeat". SR11: "New site query job". SR12: "Request of a new site query", "Send-only queue in the API".
 - [x] 5. Tests — unit tests check the options, the timers and the sent jobs. The database tests check the cycle rows, the checkpoints and the end states. No `(journey)` mark.
 - [x] 6. Migration — one migration with `migration.sql` and `down.sql` (rule DB8 of change `261217-1318`).
 - [x] 7. Writing rules — no banned word, active voice, present tense. New terms "Cycle", "Site job", "Query job", "Run", "Checkpoint" are in the glossary task.
