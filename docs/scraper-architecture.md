@@ -193,6 +193,57 @@ Example response:
 
 **Later, not in the MVP:** an admin page in the front app that shows this endpoint, and an action to stop or restart the job of a site.
 
+### 4.9 Worker logs and their history
+
+The developer follows a running cycle in the live log of the worker container (`docker compose logs -f worker`). After an incident, the developer reads the log history of the worker. The status endpoint of section 4.8 stays for the checks when nobody watches the log.
+
+**Why the Docker log is not enough.** The server keeps the container logs with the `local` log driver, 3 files of 10 MB for each container (`docs/server-setup.md` §4). The json-file driver with `max-size` and `max-file` works the same way. Both have two limits: Docker deletes the log of a container when the container is removed, and a deploy (`docker compose up` with a new image) removes the old container. 30 MB also holds only a few cycles. So the worker also writes its log to files on the host.
+
+**Log format.** The back app already writes JSON lines when `LOG_FORMAT=json` (`createLogger()` in `apps/back/src/common/logging/`, change `261208-1522`): one JSON object for each entry, with level, pid, timestamp, context and message. The worker uses the same logger. Do not add a second logging library. The context is the site, and the message carries the IDs, so `jq` can filter the file:
+
+| Event        | Level   | Fields in the entry                                                          |
+| ------------ | ------- | ---------------------------------------------------------------------------- |
+| Job start    | `log`   | `site`, `cycleId`, `runId`, `queriesTotal`                                   |
+| Query start  | `log`   | `site`, `runId`, `queryId`, `keyword`, `index` (for example 7 of 12)         |
+| Page         | `log`   | `site`, `queryId`, `page`, `status`, `ms`, `cards`, `new`                    |
+| Query end    | `log`   | `site`, `queryId`, `pages`, `found`, `new`, `ms`                             |
+| Retry        | `warn`  | `site`, `queryId`, `errorKind`, `attempt`, `delayMs`                         |
+| Error, block | `error` | `site`, `queryId`, `errorKind`, short message, URL path with no query string |
+| Job end      | `log`   | `site`, `runId`, `status`, `queriesDone`, `pages`, `found`, `new`, `ms`      |
+
+The log has no request bodies, no cookies, no tokens and no HR contacts (SEC-10.6).
+
+**File sink.** One small part of the worker writes each JSON line to two places: stdout (for `docker compose logs -f`) and an append-only file stream (`fs.createWriteStream`, flag `a`). It is a subclass or a wrapper of the existing logger, not a new utility for each call. The spec decides the exact hook into `ConsoleLogger`.
+
+- **Files:** one file for each day, for example `worker-2026-12-17.jsonl`, in `/app/logs` in the container.
+- **Rotation and limits:** the `rotating-file-stream` package (new file each day and at 50 MB, keep 14 days, 500 MB in total). The disk of the server has 30 GB, so the limit keeps the logs below 2% of it. Another way with no new package: one file and `logrotate` on the host with `copytruncate`.
+- **Shutdown:** on `SIGTERM`, the worker ends the stream after the last log line, so the last lines before a restart are in the file.
+- **A write error** of the file stream goes to stdout as a `warn` entry. It does not stop the scrape.
+
+**Volume.** A bind mount from the host keeps the files when the container is removed:
+
+```yaml
+services:
+  worker:
+    environment:
+      LOG_FORMAT: json
+      LOG_DIR: /app/logs
+    volumes:
+      - /srv/houndex/logs/worker:/app/logs
+```
+
+Make the host folder before the first deploy, writable by the `node` user of the image (UID 1000) and with no access for other users: `mkdir -p /srv/houndex/logs/worker && chown 1000:1000 /srv/houndex/logs/worker && chmod 750 /srv/houndex/logs/worker`.
+
+**Reading the history after an incident:**
+
+```bash
+ssh houndex
+cd /srv/houndex/logs/worker
+tail -f worker-2026-12-17.jsonl                                   # live, like the container log
+jq -c 'select(.level == "error")' worker-2026-12-17.jsonl         # errors of the day
+grep '"runId":412' worker-2026-12-17.jsonl | jq -c .              # one run
+```
+
 ## 5. Data flow
 
 1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash of the normalized fields or makes new ones, and links them to the user (MVP-13). The exclusion words and the minimum salary stay in the user request and apply to the feed.
@@ -241,7 +292,7 @@ Notes on the plan:
 - Retries on two levels multiply: 3 request retries in a job and 3 job retries in the queue give up to 9 requests for one page. Set one retry budget for each site in a cycle.
 - Check the cards one by one: one bad card does not fail the page, but count the share of bad cards.
 - Scrape errors need their own type (for example `ScrapeError` with a `kind` field from the table). `CustomException` describes an HTTP response to a client, and a scrape error never goes to a client. `OutboundRequestError` of `safeFetch()` already has a `reason` (`TIMEOUT`, `HOST_NOT_ALLOWED` and others); the classifier maps it to a class.
-- Log: Nest `Logger` with the site as context, one line for each page (`safeFetch()` already writes it) and one total line for each job. The success rate comes from `scrape_run`, not from the logs.
+- Log: Nest `Logger` in JSON with the site as context, one line for each page (`safeFetch()` already writes it), one line for each site query and one total line for each job (section 4.9). The success rate comes from `scrape_run`, not from the logs.
 
 ## 7. Gaps of the plan and fixes
 
