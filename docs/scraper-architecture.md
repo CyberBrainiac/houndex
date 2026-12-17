@@ -9,7 +9,7 @@ Status: research, 2026-12-14; test parsing from the server, 2026-12-15 (section 
 ## 1. Main results
 
 1. **No browser (Playwright) for the MVP.** The three MVP sites give vacancies with no JavaScript: Djinni and DOU render the list on the server and have RSS, Happy Monday has an official JSON feed. An HTTP request through `safeFetch()` and a parse of HTML, XML or JSON is enough. In scraping, a browser is mostly needed to pass anti-bot checks, and the project position forbids to bypass them.
-2. **Elasticsearch is a search engine, not a scraping tool.** For deduplication (MVP-03), a normalized key with a unique index in PostgreSQL is enough. For the feed search, PostgreSQL full-text search and the `pg_trgm` extension are enough. Elasticsearch adds a JVM service (1–2 GB of memory or more) and a sync between two stores.
+2. **Elasticsearch is a search engine, not a scraping tool.** For deduplication (MVP-03), a normalized key with an index and a lock in PostgreSQL is enough (section 5.1). For the feed search, PostgreSQL full-text search and the `pg_trgm` extension are enough. Elasticsearch adds a JVM service (1–2 GB of memory or more) and a sync between two stores.
 3. **Happy Monday has an official feed for aggregators** (JSON and XML, no key, 30 requests per minute for each IP). Use it instead of a page parse. This also changes the legal view: the feed is for aggregators, on the condition that a link goes to the original (`url` field). The feed has no keyword search, so an adapter needs a second mode: sync the feed and find the matches locally.
 4. **Robota.ua and Work.ua send a Cloudflare challenge to the server.** The test run from the server (section 12) got `403` with `cf-mitigated: challenge` on Robota.ua (site and `api.robota.ua`) and on Work.ua. Djinni, DOU and Happy Monday answered `200`. Per the project position, a site with a challenge is not connected. **Decision (2026-12-15): Work.ua and Robota.ua are removed from the MVP.** The MVP sites are Djinni, DOU and Happy Monday.
 5. **Use pg-boss for the job queue.** It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries with backoff, singleton jobs and a dead-letter queue. The rate limit for a site is already in `HostLimiter` and works while there is one worker process. BullMQ with Redis is better when several worker processes need one shared limit.
@@ -37,7 +37,7 @@ The check was done on 2026-12-12 to 2026-12-14 by reading pages, `robots.txt` fi
 | zod (already in the back app)                | Data schemas                                                                      | The check of each vacancy card                      | SEC-08.5: check the response with a schema before you save it.                                                                                                                                                             |
 | Playwright                                   | A real browser that code controls                                                 | The data comes only after JS, a login, clicks       | Do not use. Example from Apify: a move from Playwright to cheerio made a scraper about 10 times faster, and the Docker image went from 2.3 GB to 450 MB. Keep it as a fallback for a site that becomes an SPA with no API. |
 | Crawlee                                      | A scraping framework: queue, retries, sessions, CheerioCrawler, PlaywrightCrawler | A fast start of a stand-alone crawler               | Do not use. It repeats the queue, the retries and the limits of pg-boss and `safeFetch()`, and goes around the SEC-08 checks.                                                                                              |
-| Elasticsearch                                | A search engine                                                                   | Full-text and fuzzy search on millions of documents | Not in the MVP. Use a dedup key with a unique index, PostgreSQL full-text search (`tsvector`) and `pg_trgm` for similar titles. If search becomes slow, look at Meilisearch or Typesense first: they are lighter.          |
+| Elasticsearch                                | A search engine                                                                   | Full-text and fuzzy search on millions of documents | Not in the MVP. Use a dedup key with an index (section 5.1), PostgreSQL full-text search (`tsvector`) and `pg_trgm` for similar titles. If search becomes slow, look at Meilisearch or Typesense first: they are lighter.  |
 
 ## 4. Architecture
 
@@ -124,6 +124,7 @@ Shared normalizers: relative dates ("2 дні тому", "вчора") and dates
 
 - Cron in the queue: `0 10,18 * * *` with the time zone `Europe/Kyiv` (MVP-04). The cycle job runs as one instance.
 - The cycle job makes a `scrape_cycle` row and adds one job for each enabled site to the queue of the site. Each site job selects the site queries of its site that at least one user needs.
+- Closing check: a pg-boss cron `0 3 * * *` (`Europe/Kyiv`), one instance. It selects the postings that are `active`, have a user status (for example "applied" or "interview", MVP-10) and are not checked in the last 24 hours. For each one it requests the vacancy page through the queue and the rate limit of its site. A `404` or a "closed" marker sets the posting to `closed` (MVP-04, section 7, gap 15). Other answers change nothing. Freshness needs no job (section 5, step 10).
 - A cycle has a deadline (for example 10:50 and 18:50). An outside check uses it to find a cycle that did not finish (section 8).
 - A new site query that is not in the database yet is scraped soon after it is made, not in the next cycle. Otherwise a user who makes a request at 12:00 sees an empty feed until 18:00. For this, add a small job for this one site query to the queue of its site. With concurrency 1 it waits while the cycle job of the site runs.
 
@@ -261,23 +262,23 @@ journalctl -t houndex-worker --since today -o cat | grep '"runId":412' | jq -c .
 3. The site job takes the active site queries of its site one after another. For each site query: the adapter builds the request of a result page, `safeFetch()` sends it within the host limit, the classifier checks the response, the adapter parses the cards, zod checks each card, the adapter converts it to the common shape.
 4. Stop rules: no next page; the page has only vacancies older than the relevance threshold (2 weeks); the whole page has only known vacancies with no update (after the first scrape); the request budget is used.
 5. For a new `externalId` that is not in the database, the engine requests the vacancy page when the list has no full text and no HR email. The Happy Monday feed and maybe RSS do not need this.
-6. Ingest in one transaction: write the site vacancy by the key (`site`, `externalId`) with `INSERT … ON CONFLICT`. For a known record, update `last_seen_at` and the changed fields. Write the link "vacancy found by site query": the filter "keywords that found it" (MVP-09) and the digests need it.
+6. Ingest in one transaction: write the site vacancy by the key (`site`, `externalId`) with `INSERT … ON CONFLICT`. For a known record, see section 5.1, level 1. Write the link "vacancy found by site query": the filter "keywords that found it" (MVP-09) and the digests need it.
 7. Deduplication: for a new record, make the key and find the canonical vacancy, or make a new one (MVP-03). Section 5.1 gives the stages and checks.
 8. Write the job totals to `scrape_run`.
 9. A separate job builds the notification digest on its own schedule (MVP-11, MVP-12): it selects the new canonical vacancies that the site queries of the user found after the last digest, applies the exclusion words and the minimum salary, and sends them. The scraper sends nothing.
-10. Once a day, the relevance job hides vacancies older than 2 weeks and checks the closing of vacancies that have a user status (section 7, gap 15).
+10. Freshness is computed when the feed is read, not stored: a vacancy is fresh when `coalesce(site_updated_at, published_at) > now() - interval '14 days'` (MVP-04). No job writes a "hidden" flag, so the flag can never be out of date. An index on `coalesce(site_updated_at, published_at)` keeps the feed query fast. The closing check of section 4.5 sets `closed` for vacancies with a user status. Old vacancies are never deleted (MVP-05).
 
 **Main tables** (names are a draft, the spec gives the schema):
 
-| Table                        | Content                                                                                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `site_query`                 | Site, normalized keyword, filters, hash (unique), active flag, time of the last scrape                                                                               |
-| `user_site_query`            | Link between a user search request and a site query                                                                                                                  |
-| `scrape_cycle`, `scrape_run` | A scrape cycle, and the progress and totals of each site job: status, queries done and total, heartbeat, pages, HTTP requests, found, new, error class (section 4.8) |
-| `scrape_run_query`           | One site query in a site job: status (`done`, `failed`), pages, found, new. The checkpoint of section 4.4                                                            |
-| `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `first_seen_at`, `last_seen_at`, status, canonical vacancy                   |
-| `vacancy`                    | Canonical vacancy after deduplication: dedup key, "also published on"                                                                                                |
-| `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                                                |
+| Table                        | Content                                                                                                                                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site_query`                 | Site, normalized keyword, filters, hash (unique), active flag, time of the last scrape                                                                                                                                                                         |
+| `user_site_query`            | Link between a user search request and a site query                                                                                                                                                                                                            |
+| `scrape_cycle`, `scrape_run` | A scrape cycle, and the progress and totals of each site job: status, queries done and total, heartbeat, pages, HTTP requests, found, new, error class (section 4.8)                                                                                           |
+| `scrape_run_query`           | One site query in a site job: status (`done`, `failed`), pages, found, new. The checkpoint of section 4.4                                                                                                                                                      |
+| `vacancy_posting`            | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields, `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy |
+| `vacancy`                    | Canonical vacancy after deduplication: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings), "also published on"                                                                                                                  |
+| `posting_match`              | Link between `vacancy_posting` and `site_query`: which query found it                                                                                                                                                                                          |
 
 Two tables for a vacancy (`vacancy_posting` and `vacancy`) make a merge reversible: when the deduplication is wrong, the link can be changed with no loss of site data.
 
@@ -290,7 +291,11 @@ Deduplication has two levels. Both run in ingest (section 5, steps 6 and 7).
 1. Make the `externalId` stable: for example, remove the query string of a DOU "hot" link (`?from=list_hot`).
 2. Write the posting with `INSERT … ON CONFLICT (site, external_id)`. A unique index holds the key.
    - New key: insert the posting and go to level 2.
-   - Known key: update `last_seen_at` and the changed fields. Level 2 does not run.
+   - Known key: the vacancy is seen again. Level 2 does not run. Then:
+     - Set `last_seen_at` of the posting and of its canonical vacancy to now. Fix 1 below needs the canonical `last_seen_at`.
+     - Compare `content_hash` (a hash of the normalized scraped fields: title, company, salary, cities, description). When it is different, the site changed the vacancy: overwrite all scraped fields and `raw` with the new version and set `content_changed_at`. The latest version wins, so the user never sees an old description. Houndex does not keep old versions; when they are needed later, a history table can be added.
+     - When the posting is `closed` and the site shows it again, set it back to `active`.
+     - Fields of the user (statuses of MVP-10) are in other tables, so the overwrite does not touch them.
 3. Write a `posting_match` row (posting and site query). Two keywords that find the same vacancy give one posting and two match rows.
 
 **Level 2: the same vacancy on different sites** (`vacancy`, the canonical vacancy). It runs only for a new posting.
@@ -312,7 +317,7 @@ Deduplication has two levels. Both run in ingest (section 5, steps 6 and 7).
 
 Example: the Djinni job takes the lock on `named:softserve|node.js developer` and makes the canonical vacancy. The DOU job asks for the same lock and waits a few milliseconds. When it gets the lock, the Djinni commit is done, so step 3 finds the new canonical vacancy and links the DOU posting to it.
 
-A unique index alone cannot do this. A named key could have a unique index, but an anonymous key cannot: two canonical vacancies with the same anonymous key are allowed (same title and day on one site). The advisory lock works for both kinds of key, and nothing has to unlock it by hand: PostgreSQL frees it at commit, at rollback and when the connection drops. With Prisma, run the lock and the steps in one interactive `prisma.$transaction` with `$executeRaw` for the lock (SEC-10.4).
+**The dedup key has a normal index, not a unique index.** Two canonical vacancies with the same key are allowed: an old vacancy and a repost of it months later (fix 1), and two anonymous vacancies with the same title on the same day on one site. A unique index would refuse these valid rows with an error. The advisory lock prevents the real duplicates instead. The advisory lock works for both kinds of key, and nothing has to unlock it by hand: PostgreSQL frees it at commit, at rollback and when the connection drops. With Prisma, run the lock and the steps in one interactive `prisma.$transaction` with `$executeRaw` for the lock (SEC-10.4).
 
 **Accepted limits of the MVP:**
 
