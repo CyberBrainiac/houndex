@@ -4,12 +4,12 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW fixtures in `apps/back/src/scrape/sites/dou/fixtures/` (DO12). Take the items from a real RSS response; replace the company names and texts; keep the title form.
-- [ ] NEW `packages/shared/src/utils/salary.spec.ts` — "Salary text", and each row of `design.md` §4.
-- [ ] NEW `apps/back/src/scrape/sites/dou/dou.adapter.spec.ts` — "Search request of DOU", "RSS page of DOU", "Card of DOU", "DOU pace", and each row of `design.md` §3.
-- [ ] NEW `apps/back/test/delete-site-data.db-spec.ts` — "Deletion of the data of a site".
+- [x] NEW fixtures in `apps/back/src/scrape/sites/dou/fixtures/` (DO12). Take the items from a real RSS response; replace the company names and texts; keep the title form. The form comes from the RSS of 2026-12-07 for `node.js`: the channel title `Вакансії за запитом «node.js» на DOU.ua`, the link with `?utm_source=jobsrss`, `pubDate` with `+0200`, a `guid` that is the link with another query string, and the description as HTML with escaped characters (the RSS of Django).
+- [x] NEW `packages/shared/src/utils/salary.spec.ts` — "Salary text", and each row of `design.md` §4.
+- [x] NEW `apps/back/src/scrape/sites/dou/dou.adapter.spec.ts` — "Search request of DOU", "RSS page of DOU", "Card of DOU", "DOU pace", and each row of `design.md` §3.
+- [x] NEW `apps/back/test/delete-site-data.db-spec.ts` — "Deletion of the data of a site". The test calls `deleteSiteCommand(args, prisma)`, the function of the command, and checks its exit code.
 
-Run `pnpm --filter @repo/shared test salary`, `pnpm --filter back test dou` and `pnpm --filter back test:db delete-site-data`. Expected failure: the files do not exist.
+Run `pnpm --filter @repo/shared test salary`, `pnpm --filter back test dou` and `pnpm --filter back test:db delete-site-data`. Expected failure: the files do not exist. Result: the three files fail with `Cannot find module` (`salary.js`, `dou.adapter.js`, `delete-site-data.js`).
 
 ## 2. Code (step 5)
 

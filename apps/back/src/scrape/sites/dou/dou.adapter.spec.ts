@@ -1,0 +1,253 @@
+import { readFileSync } from 'node:fs';
+import { ALLOWED_HOSTS } from '../../../common/outbound/allowed-hosts.js';
+import { HostLimiter } from '../../../common/outbound/host-limiter.js';
+import type { SiteQuery } from '../../../site-query/site-query.types.js';
+import { postingDraftSchema } from '../../engine/posting-draft.js';
+import { ScrapeError } from '../../errors/scrape.error.js';
+import { res } from '../../test-utils.js';
+import { DouAdapter } from './dou.adapter.js';
+
+// Unit tests of change 261217-1343. Names come from
+// openspec/changes/261217-1343-dou-adapter/specs/dou-adapter/spec.md; the title rows come from
+// design.md §3 of that change.
+
+const FEED = 'https://jobs.dou.ua/vacancies/feeds/';
+
+const adapter = new DouAdapter();
+
+function fixture(name: string): string {
+  return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+}
+
+/** An RSS response with the fixture as the body. */
+function rssRes(name: string) {
+  const type = name.endsWith('.xml')
+    ? 'application/rss+xml; charset=utf-8'
+    : 'text/html';
+  return res(200, { 'content-type': type }, fixture(name), `${FEED}?search=x`);
+}
+
+/** The `dou` site query with the keyword and the filters. */
+function query(keyword = 'node.js', filters: object[] = []): SiteQuery {
+  return {
+    id: 1,
+    site: 'dou',
+    keyword,
+    filters,
+    hash: '0'.repeat(64),
+    pinned: true,
+    createdAt: new Date('2026-12-17T10:00:00Z'),
+    lastScrapedAt: null,
+  } as SiteQuery;
+}
+
+/** `item1` of search-node-js.xml, with the changes of the scenario. */
+function item1(changes: Record<string, string> = {}): Record<string, string> {
+  const card = adapter.parseList(rssRes('search-node-js.xml')).cards[0];
+  return { ...(card as Record<string, string>), ...changes };
+}
+
+/** The draft of a raw card: the card schema of the adapter, then `toPosting()`. */
+function draftOf(card: Record<string, string>) {
+  return adapter.toPosting(adapter.cardSchema.parse(card));
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('Search request of DOU', () => {
+  it('Keyword goes to the search parameter', () => {
+    expect(adapter.listRequest(query(), null).url).toBe(
+      `${FEED}?search=node.js`,
+    );
+  });
+
+  it('Keyword with special characters is encoded', () => {
+    expect(adapter.listRequest(query('c# & .net'), null).url).toBe(
+      `${FEED}?search=c%23+%26+.net`,
+    );
+  });
+
+  it('Filter is refused', () => {
+    const run = () =>
+      adapter.listRequest(
+        query('node.js', [{ name: 'exp', value: '1-3' }]),
+        null,
+      );
+
+    expect(run).toThrow(ScrapeError);
+    expect(run).toThrow(/exp/);
+    try {
+      run();
+    } catch (error) {
+      expect((error as ScrapeError).kind).toBe('internal');
+    }
+  });
+});
+
+describe('RSS page of DOU', () => {
+  it('RSS with items', () => {
+    const page = adapter.parseList(rssRes('search-node-js.xml'));
+
+    expect(page.cards).toHaveLength(3);
+    expect(page).toMatchObject({
+      listFound: true,
+      empty: false,
+      nextCursor: null,
+    });
+  });
+
+  it('RSS with no items', () => {
+    const page = adapter.parseList(rssRes('empty.xml'));
+
+    expect(page.cards).toHaveLength(0);
+    expect(page.empty).toBe(true);
+  });
+
+  it('HTML page is not a list', () => {
+    const page = adapter.parseList(rssRes('challenge.html'));
+
+    expect(page.listFound).toBe(false);
+    expect(page.cards).toHaveLength(0);
+  });
+});
+
+describe('Card of DOU', () => {
+  it('Full title is split', () => {
+    const draft = draftOf(item1());
+
+    expect(draft).toMatchObject({
+      site: 'dou',
+      externalId: '377053',
+      url: 'https://jobs.dou.ua/companies/acme/vacancies/377053/',
+      title: 'Senior Backend Engineer',
+      companyName: 'Acme',
+      salary: { min: 3000, max: 4500, currency: 'USD', period: 'month' },
+      cities: ['Київ', 'Львів'],
+      categories: [],
+      remote: null,
+      experienceYears: null,
+      englishLevel: null,
+      description: 'Text',
+      hrEmail: null,
+      publishedAt: new Date('2026-12-07T14:21:58Z'),
+      updatedAt: null,
+      promoted: false,
+    });
+    expect(postingDraftSchema('jobs.dou.ua').safeParse(draft).success).toBe(
+      true,
+    );
+    // Only the declared fields go to raw (SEC-08.5).
+    expect(Object.keys(draft.raw).sort()).toEqual([
+      'description',
+      'link',
+      'pubDate',
+      'title',
+    ]);
+  });
+
+  it('Remote vacancy with a minimum salary', () => {
+    const draft = draftOf(
+      item1({
+        title: 'Менеджер в команду продажу в Acme, від $1200, віддалено',
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      title: 'Менеджер в команду продажу',
+      companyName: 'Acme',
+      remote: true,
+      cities: [],
+      salary: { min: 1200, max: null, currency: 'USD', period: 'month' },
+    });
+  });
+
+  it('Hot link has the same ID', () => {
+    const draft = draftOf(
+      item1({
+        link: 'https://jobs.dou.ua/companies/acme/vacancies/377053/?from=list_hot',
+      }),
+    );
+
+    expect(draft.externalId).toBe('377053');
+    expect(draft.url).toBe(
+      'https://jobs.dou.ua/companies/acme/vacancies/377053/',
+    );
+  });
+
+  it.each([
+    [
+      'Software Engineer (Node.js + React) в Seedium.io, віддалено',
+      'Software Engineer (Node.js + React)',
+      'Seedium.io',
+      null,
+      [],
+      true,
+    ],
+    [
+      'Senior Backend Engineer в Acme, $3000–4500, Київ, Львів',
+      'Senior Backend Engineer',
+      'Acme',
+      { min: 3000, max: 4500, currency: 'USD', period: 'month' },
+      ['Київ', 'Львів'],
+      null,
+    ],
+    [
+      'Менеджер в команду продажу в Acme, від $1200, віддалено',
+      'Менеджер в команду продажу',
+      'Acme',
+      { min: 1200, max: null, currency: 'USD', period: 'month' },
+      [],
+      true,
+    ],
+    ['Node.js Developer', 'Node.js Developer', null, null, [], null],
+  ])(
+    'Title row %s',
+    (title, position, companyName, salary, cities, remote) => {
+      const draft = draftOf(item1({ title }));
+
+      expect(draft).toMatchObject({
+        title: position,
+        companyName,
+        salary,
+        cities,
+        remote,
+      });
+    },
+  );
+
+  it('Link of another form is a bad card', () => {
+    const card = item1({ link: 'https://jobs.dou.ua/vacancies/377053/' });
+
+    expect(adapter.cardSchema.safeParse(card).success).toBe(false);
+  });
+});
+
+describe('DOU pace', () => {
+  it('Two DOU requests keep the interval', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const host = ALLOWED_HOSTS.find((h) => h.host === 'jobs.dou.ua');
+    expect(host).toEqual({
+      host: 'jobs.dou.ua',
+      maxConcurrent: 1,
+      minIntervalMs: 3000,
+    });
+    expect(adapter.host).toEqual(host);
+    const limiter = new HostLimiter();
+    const starts: number[] = [];
+    const request = async () => {
+      starts.push(Date.now());
+    };
+
+    const both = Promise.all([
+      limiter.run(adapter.host, request),
+      limiter.run(adapter.host, request),
+    ]);
+    await vi.advanceTimersByTimeAsync(3500);
+    await both;
+
+    expect(starts).toHaveLength(2);
+    expect(starts[1]! - starts[0]!).toBe(3000);
+  });
+});
