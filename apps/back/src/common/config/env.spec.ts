@@ -42,7 +42,9 @@ describe('Env check at startup', () => {
   });
 
   it('Error message has no values (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ ...base, CORS_ORIGIN: 'secret-value-123' }));
+    const error = thrown(() =>
+      parseEnv({ ...base, CORS_ORIGIN: 'secret-value-123' }),
+    );
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).not.toContain('secret-value-123');
@@ -55,7 +57,9 @@ describe('App version variable', () => {
   });
 
   it('Wrong version stops the start (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ ...base, APP_VERSION: 'v1 <script>' }));
+    const error = thrown(() =>
+      parseEnv({ ...base, APP_VERSION: 'v1 <script>' }),
+    );
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('APP_VERSION');

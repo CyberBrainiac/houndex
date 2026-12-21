@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Job Search Automation Tool keeps people informed about the latest vacancies on job aggregator platforms, saves company information and HR contacts, and helps to find people on LinkedIn. It is a pnpm + Turborepo monorepo with two apps: `apps/back` (NestJS 12, port 3000) and `apps/front` (Next.js 16 App Router + Tailwind CSS 4, port 3001). Types and error codes used by both apps live in `packages/shared` (`@repo/shared`). There is no database yet.
+Job Search Automation Tool keeps people informed about the latest vacancies on job aggregator platforms, saves company information and HR contacts, and helps to find people on LinkedIn. It is a pnpm + Turborepo monorepo with two apps: `apps/back` (NestJS 12, port 3000) and `apps/front` (Next.js 16 App Router + Tailwind CSS 4, port 3001). Types and error codes used by both apps live in `packages/shared` (`@repo/shared`). The back app uses PostgreSQL 18 through Prisma 7 (`PrismaService`, README "Database").
 
 ## Read these first
 
@@ -55,6 +55,9 @@ pnpm format:md                        # Prettier on all .md files (root .prettie
 pnpm --filter back test               # Vitest unit tests (*.spec.ts)
 pnpm --filter back test app.controller    # one spec file (Vitest name filter)
 pnpm --filter back test:e2e           # Vitest + supertest (test/*.e2e-spec.ts)
+pnpm --filter back test:db            # database tests (test/*.db-spec.ts), need DATABASE_URL of houndex_test
+pnpm --filter back db:migrate --name <slug>   # new Prisma migration on the development database (+ down.sql, README "Database")
+pnpm --filter back db:deploy          # apply the migrations
 pnpm --filter front test              # Vitest unit tests of the front app (*.spec.ts)
 pnpm --filter front test:journey      # Playwright journey tests (journey/*.journey.ts)
 pnpm security:check                   # static and config security checks (docs/security.md §11)

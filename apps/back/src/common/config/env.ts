@@ -13,8 +13,30 @@ function isHttpOrigin(value: string): boolean {
   }
 }
 
+/** True when the text is a PostgreSQL URL with a host, for example `postgresql://u:p@db:5432/app`. */
+function isPostgresUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return /^postgres(ql)?:$/.test(url.protocol) && url.hostname !== '';
+  } catch {
+    return false;
+  }
+}
+
 // Fixed messages: zod must never put the value of a variable into the error (SEC-10.6).
 const envSchema = z.object({
+  // The database of PrismaService and pg-boss. No default (openspec change 261217-1318, DB4).
+  DATABASE_URL: z
+    .string({ error: 'must be a postgresql:// or postgres:// URL with a host' })
+    .refine(isPostgresUrl, {
+      error: 'must be a postgresql:// or postgres:// URL with a host',
+    }),
+  DATABASE_POOL_MAX: z.coerce
+    .number({ error: 'must be an integer from 1 to 20' })
+    .int({ error: 'must be an integer from 1 to 20' })
+    .min(1, { error: 'must be an integer from 1 to 20' })
+    .max(20, { error: 'must be an integer from 1 to 20' })
+    .default(5),
   PORT: z.coerce
     .number({ error: 'must be an integer from 1 to 65535' })
     .int({ error: 'must be an integer from 1 to 65535' })

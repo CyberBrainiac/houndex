@@ -10,6 +10,7 @@ It saves information about companies and HR contacts, and it helps to find peopl
 - **[Next.js](https://nextjs.org/) 16 + [React](https://react.dev/) 19** — front app (App Router).
 - **[Tailwind CSS](https://tailwindcss.com/) 4** — styles of the front app.
 - **[NestJS](https://docs.nestjs.com/) 12** — back app (API).
+- **[PostgreSQL](https://www.postgresql.org/) 18 + [Prisma](https://www.prisma.io/) 7** — database and database client of the back app.
 - **[Vitest](https://vitest.dev/) + [supertest](https://github.com/ladjs/supertest)** — unit and end-to-end tests of the back app.
 - **[oxlint](https://oxc.rs/docs/guide/usage/linter.html), [ESLint](https://eslint.org/), [Prettier](https://prettier.io/)** — lint and format.
 
@@ -109,13 +110,16 @@ Requirements:
   fnm env --use-on-cd --version-file-strategy=recursive --shell powershell | Out-String | Invoke-Expression
   ```
 
-- pnpm 10 (the standalone installer of https://pnpm.io/installation, or `npm install -g pnpm@10`). Node.js 26 does not include Corepack, so `corepack enable` does not work.
+- pnpm 12 (the standalone installer of https://pnpm.io/installation, or `npm install -g pnpm@12`). Node.js 26 does not include Corepack, so `corepack enable` does not work.
+- PostgreSQL 18 (section "Database").
 
 Install the dependencies of all apps (run from the repository root):
 
 ```bash
 pnpm install
 ```
+
+`pnpm install` also makes the Prisma client of the back app in `apps/back/src/generated/` (not in Git).
 
 Copy `apps/front/.env.example` to `apps/front/.env.local`. `pnpm build` stops when `NEXT_PUBLIC_API_URL` is missing, because Next.js puts its value into the browser code at build time.
 
@@ -126,6 +130,58 @@ CI (`.github/workflows/ci.yml`) runs the security check, the lint, the tests, th
 This repository is a template, so it has no branch rules. In a real app made from it, set the GitHub branch rules of `main` and `development`: a pull request and the passing CI jobs `checks`, `journey`, `docker` and `secrets` (SEC-06.9 in `docs/security.md`).
 
 Dependabot (`.github/dependabot.yml`) opens update pull requests to `development` each Monday: one group for the minor and patch versions of npm, one pull request for each major version, one group for the GitHub Actions and one group for the base images of the Dockerfiles. CI checks each pull request. Read the changelog of a major version and the lockfile diff before the merge (SEC-06.11).
+
+---
+
+## 🗄 Database
+
+The back app and the worker use PostgreSQL 18 through Prisma 7. Each database has the built-in locale `C.UTF-8`, so the text order is the same on Windows and Linux.
+
+1. Install PostgreSQL 18 on the PC (the Windows installer of https://www.postgresql.org/download/windows/). Keep the port 5432 and the access from `localhost` only.
+2. Make the role `houndex` and the databases `houndex` (development) and `houndex_test` (database tests). Run from the repository root, with a password of your choice:
+
+   ```bash
+   psql -U postgres -v pw=<password> -f scripts/dev-db/create-databases.sql
+   ```
+
+3. Copy `apps/back/.env.example` to `apps/back/.env` and set `DATABASE_URL=postgresql://houndex:<password>@localhost:5432/houndex`. The Prisma CLI reads this file. Set the same variable in the shell that starts the back app.
+4. Apply the migrations:
+
+   ```bash
+   pnpm --filter back db:deploy
+   ```
+
+The database tests (`*.db-spec.ts`) use the test database. Apply the migrations to it, then run the tests (PowerShell):
+
+```powershell
+$env:DATABASE_URL = "postgresql://houndex:<password>@localhost:5432/houndex_test"
+pnpm --filter back db:deploy
+pnpm --filter back test:db
+```
+
+### Migrations
+
+Each migration folder in `apps/back/prisma/migrations/` has `migration.sql` (up) and `down.sql` (rollback). `down.sql` undoes the change and deletes the row of the migration from `_prisma_migrations`, so that `db:deploy` can apply the migration again.
+
+1. Change `apps/back/prisma/schema.prisma`.
+2. Make and apply the migration on the development database: `pnpm --filter back db:migrate --name <slug>`.
+3. Make the rollback file from the new schema to the schema of the last commit (Git Bash, from the repository root):
+
+   ```bash
+   git show HEAD:apps/back/prisma/schema.prisma > old-schema.prisma
+   pnpm --filter back exec prisma migrate diff --from-schema prisma/schema.prisma --to-schema ../../old-schema.prisma --script --output prisma/migrations/<folder>/down.sql
+   rm old-schema.prisma
+   ```
+
+4. Add this line at the end of `down.sql`:
+
+   ```sql
+   DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<folder>';
+   ```
+
+5. Check the rollback on the test database: run `pnpm --filter back exec prisma db execute --file prisma/migrations/<folder>/down.sql`, then apply the migration again with `pnpm --filter back db:deploy`.
+
+In production, the image target `migrate` (section "Docker") runs `prisma migrate deploy` before the new containers start. To roll back the last migration, run its `down.sql` with `prisma db execute --file`, then deploy the code of the commit before the migration.
 
 ---
 
@@ -177,6 +233,12 @@ pnpm --filter back test
 pnpm --filter back test:e2e
 ```
 
+- Test the back app with the test database (section "Database"):
+
+```bash
+pnpm --filter back test:db
+```
+
 ---
 
 ## 🐳 Docker
@@ -194,7 +256,17 @@ docker build -f apps/front/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://ap
 Run the images. Give the env variables of `apps/back/.env.example` with `-e`. The front image enforces the CSP (`CSP_MODE=enforce`).
 
 ```bash
-docker run --rm -p 3000:3000 -e CORS_ORIGIN=https://app.example.com -e APP_VERSION=1.0.0 template-back
+docker run --rm -p 3000:3000 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/houndex -e CORS_ORIGIN=https://app.example.com -e APP_VERSION=1.0.0 template-back
+```
+
+The target `migrate` of the back image applies the migrations. Run it before a new back image starts:
+
+```bash
+docker build -f apps/back/Dockerfile --target migrate -t template-back-migrate .
+```
+
+```bash
+docker run --rm -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/houndex template-back-migrate
 ```
 
 ```bash

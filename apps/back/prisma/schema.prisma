@@ -1,0 +1,14 @@
+// The database schema of the back app (openspec change 261217-1318, DB2, DB3).
+// prisma.config.ts gives the URL. Each migration has migration.sql and down.sql (DB8).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  runtime             = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}

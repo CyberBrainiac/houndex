@@ -8,14 +8,14 @@ For the Claude tools of this repository, read [`../docs/claude-code-tools-setup.
 Job Search Automation Tool keeps a person informed about the latest vacancies on different job aggregator platforms.
 It saves information about companies and HR contacts. It also helps to find people on LinkedIn.
 
-The code is a starting skeleton: no feature of the product exists yet.
+The code is a starting skeleton: no feature of the product exists yet. The back app has the database client (change `261217-1318`).
 
 ## 2. Stack
 
 | Part                  | Technology                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------- |
 | Runtime               | Node.js 26 LTS, exact version in `.nvmrc` (CI reads it), `engines.node` `>=26 <27`                       |
-| Monorepo              | pnpm 10 workspaces + Turborepo 2                                                                         |
+| Monorepo              | pnpm 12 workspaces + Turborepo 2                                                                         |
 | Back app              | NestJS 12 on Express, ES modules (`"type": "module"`), port 3000 (`PORT`)                                |
 | Front app             | Next.js 16 (App Router) + React 19 + Tailwind CSS 4, port 3001                                           |
 | Language              | TypeScript, `strict` (`tsconfig.base.json`)                                                              |
@@ -28,7 +28,7 @@ The code is a starting skeleton: no feature of the product exists yet.
 | Format                | Prettier (back: single quotes, trailing commas)                                                          |
 | Shared types          | `@repo/shared` in `packages/shared`, built with `tsc` to `dist/`                                         |
 | Shared unit tests     | Vitest 4 (`packages/shared/vitest.config.ts`, environment `node`)                                        |
-| Database              | None yet                                                                                                 |
+| Database              | PostgreSQL 18 (built-in locale `C.UTF-8`) with Prisma 7 and the driver adapter `@prisma/adapter-pg`      |
 
 ## 3. Repository map
 
@@ -41,7 +41,11 @@ The code is a starting skeleton: no feature of the product exists yet.
 | `apps/back/src/common/`                         | Code that all back modules use: errors, filters, interceptors, pipes, DTOs, auth guards                                                                                                                         |
 | `apps/back/src/common/config/`                  | The env variables of the back app: `parseEnv()`                                                                                                                                                                 |
 | `apps/back/src/common/outbound/`                | Outbound requests to job platforms: `safeFetch()`, `fetchJson()`, `ALLOWED_HOSTS`                                                                                                                               |
-| `apps/back/test/`                               | End-to-end tests (`*.e2e-spec.ts`)                                                                                                                                                                              |
+| `apps/back/src/common/database/`                | `DatabaseModule` (global) and `PrismaService`: the database client (change `261217-1318`)                                                                                                                       |
+| `apps/back/prisma/`                             | `schema.prisma` and `migrations/` (each with `migration.sql` and `down.sql`). `apps/back/prisma.config.ts` gives the paths and `DATABASE_URL`                                                                   |
+| `apps/back/src/generated/prisma/`               | The Prisma client that `prisma generate` makes at each install. Not in Git, no lint                                                                                                                             |
+| `scripts/dev-db/`                               | `create-databases.sql`: the role and the databases of the developer PC (README "Database")                                                                                                                      |
+| `apps/back/test/`                               | End-to-end tests (`*.e2e-spec.ts`) and database tests (`*.db-spec.ts`)                                                                                                                                          |
 | `apps/back/test/helpers/`                       | Shared helpers of the `http` tests: `createTestApp()`, `expectSafeError()`, `expectNoSecretKeys()`                                                                                                              |
 | `apps/front/src/app/`                           | App Router: `layout.tsx`, `page.tsx`, `globals.css`, one folder for each route                                                                                                                                  |
 | `apps/front/src/lib/api/`                       | The API layer: `api`, `ApiError` ([`docs/api-layer-client.md`](/docs/api-layer-client.md))                                                                                                                      |
@@ -86,14 +90,15 @@ The code is a starting skeleton: no feature of the product exists yet.
 
 The back app has no feature module yet. The first change that adds one follows this table. Update this section when a change adds a new kind of part (for example an entity or a DTO).
 
-| Part       | Location                                                                   | Notes                                                                                                               |
-| ---------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Module     | `apps/back/src/<name>/<name>.module.ts`                                    | Declares the controller and the service.                                                                            |
-| Controller | `apps/back/src/<name>/<name>.controller.ts`                                | The routes of the module.                                                                                           |
-| Service    | `apps/back/src/<name>/<name>.service.ts`                                   | The logic. The controller calls it.                                                                                 |
-| Unit tests | `apps/back/src/<name>/<name>.service.spec.ts`, `<name>.controller.spec.ts` | Next to the code (§7).                                                                                              |
-| DTO        | `apps/back/src/<name>/dto/<action>-<name>.dto.ts`                          | The fields of a body, a query or route parameters. Each field has a type decorator and a length or range decorator. |
-| Page query | Extend `PageQueryDto` of `apps/back/src/common/dto/`                       | `take` 1–100 (default 20), `skip` 0 or more.                                                                        |
+| Part            | Location                                                                   | Notes                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Module          | `apps/back/src/<name>/<name>.module.ts`                                    | Declares the controller and the service.                                                                                                                                                               |
+| Controller      | `apps/back/src/<name>/<name>.controller.ts`                                | The routes of the module.                                                                                                                                                                              |
+| Service         | `apps/back/src/<name>/<name>.service.ts`                                   | The logic. The controller calls it.                                                                                                                                                                    |
+| Unit tests      | `apps/back/src/<name>/<name>.service.spec.ts`, `<name>.controller.spec.ts` | Next to the code (§7).                                                                                                                                                                                 |
+| DTO             | `apps/back/src/<name>/dto/<action>-<name>.dto.ts`                          | The fields of a body, a query or route parameters. Each field has a type decorator and a length or range decorator.                                                                                    |
+| Page query      | Extend `PageQueryDto` of `apps/back/src/common/dto/`                       | `take` 1–100 (default 20), `skip` 0 or more.                                                                                                                                                           |
+| Database access | Inject `PrismaService` of `apps/back/src/common/database/`                 | `DatabaseModule` is global: a module needs no import. A table goes in `apps/back/prisma/schema.prisma`, with a migration (README "Database"). Test SQL behavior in `apps/back/test/<name>.db-spec.ts`. |
 
 Body to Prisma and raw SQL: follow `261207-1136-back-input-validation/design.md` §3.
 
@@ -198,6 +203,22 @@ pnpm --filter back test:e2e
 ```
 
 ```bash
+pnpm --filter back test:db
+```
+
+```bash
+pnpm --filter back db:migrate --name <slug>
+```
+
+```bash
+pnpm --filter back db:deploy
+```
+
+```bash
+pnpm --filter back db:generate
+```
+
+```bash
 pnpm --filter front test
 ```
 
@@ -225,7 +246,9 @@ pnpm --filter @repo/shared test
 pnpm test:docker
 ```
 
-CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the lint, the tests, the build, `pnpm audit` and `gitleaks` for each pull request to `development` and `main`, and for each push to `main`. The job `docker` builds both images and runs `pnpm test:docker`. `strictDepBuilds` stops `pnpm install` when a new package has an install script that `pnpm-workspace.yaml` does not list.
+CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the lint, the tests (the database tests with a `postgres:18` service), the build, `pnpm audit` and `gitleaks` for each pull request to `development` and `main`, and for each push to `main`. The job `docker` builds both images and runs `pnpm test:docker`. `strictDepBuilds` stops `pnpm install` when a new package has an install script that `pnpm-workspace.yaml` does not list.
+
+`test:db` runs the database tests against `DATABASE_URL` (the test database `houndex_test`) and stops when the variable is missing. `db:migrate` makes and applies a migration on the development database, `db:deploy` applies the migrations, `db:generate` makes the Prisma client again. The Prisma CLI reads `apps/back/.env` (README "Database").
 
 `helpers:check` compares `docs/general-utility.md` with the code. `security:check` runs the static and config checks of `docs/security.md` §11. `pnpm install` takes only package versions that are one day old or more (`minimumReleaseAge`, SEC-06.3).
 
@@ -238,6 +261,8 @@ CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the l
 | Variable              | App   | Default                 | Use                                                                                                        |
 | --------------------- | ----- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `PORT`                | back  | `3000`                  | The port of the back app.                                                                                  |
+| `DATABASE_URL`        | back  | no default              | The PostgreSQL URL (`postgresql://` or `postgres://`). The back app does not start with no value.          |
+| `DATABASE_POOL_MAX`   | back  | `5`                     | The most connections of the Prisma pool of one process, 1–20.                                              |
 | `CORS_ORIGIN`         | back  | `http://localhost:3001` | The origin that CORS allows.                                                                               |
 | `APP_VERSION`         | back  | `unknown`               | The version of the deploy in `GET /health`, for example the git commit.                                    |
 | `LOG_FORMAT`          | back  | `text`                  | `json` writes each log entry as one JSON line for a log service.                                           |

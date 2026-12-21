@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -46,7 +47,8 @@ describe('Pool closes at the stop', () => {
     );
     const closing = await createTestApp({ controllers: [ProbeController] });
     await closing.listen(0, '127.0.0.1');
-    const { port } = closing.getHttpServer().address() as AddressInfo;
+    const server = closing.getHttpServer() as unknown as Server;
+    const { port } = server.address() as AddressInfo;
     let respondedAt = 0;
     const response = fetch(`http://127.0.0.1:${port}/probe/slow`).then(
       (res) => {

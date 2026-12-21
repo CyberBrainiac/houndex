@@ -4,6 +4,8 @@
 **/.next
 **/dist
 **/.turbo
+# The generated Prisma client: the build makes it again (openspec change 261217-1318, DB3).
+apps/back/src/generated
 **/coverage
 .git
 **/.env

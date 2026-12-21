@@ -8,9 +8,20 @@ minimumReleaseAge: 1440
 # pnpm install fails when a new package has an install script that is in no list below (SEC-06.4) (openspec change 261207-1145, CI6).
 strictDepBuilds: true
 
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+# The install scripts that pnpm runs (true) or skips (false). pnpm 12 reads `allowBuilds`.
+# @prisma/engines downloads the schema engine of `prisma migrate`. The `preinstall` of prisma
+# only checks the Node.js version (openspec change 261217-1318, DB11).
+allowBuilds:
+  "@prisma/engines": true
+  prisma: false
+  sharp: false
+  unrs-resolver: false
 
 # Runs the package scripts in the pnpm shell, so `NAME=value command` works on Windows too (openspec change 261126-1154, EF9).
 shellEmulator: true
+
+# @prisma/config 7.10.1 pins effect 3.20.0, which has a high ReDoS hole (GHSA-7589-6fvf-x4pw).
+# 3.22.6 is a patch-compatible fix. Remove this line when Prisma takes a fixed version
+# (SEC-06.6) (openspec change 261217-1318).
+overrides:
+  "@prisma/config>effect": 3.22.6

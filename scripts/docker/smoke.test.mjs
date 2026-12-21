@@ -15,6 +15,10 @@ const hasDocker = await docker('version')
   .catch(() => false);
 const skip = hasDocker ? false : 'docker is not installed';
 
+// The back app needs DATABASE_URL. Port 1 is closed: the app starts with no database
+// (openspec change 261217-1318, DB6).
+const BACK_ENV = { DATABASE_URL: 'postgresql://smoke:smoke@127.0.0.1:1/smoke' };
+
 const containers = [];
 after(async () => {
   for (const id of containers) await docker('rm', '-f', id).catch(() => {});
@@ -53,7 +57,7 @@ async function getWhenReady(url) {
 
 describe('Back image', { skip }, () => {
   it('Back image answers the health route', async () => {
-    const { url } = await start('template-back', 3000);
+    const { url } = await start('template-back', 3000, BACK_ENV);
 
     const res = await getWhenReady(`${url}/health`);
 
@@ -106,7 +110,7 @@ describe('Front image', { skip }, () => {
 
 describe('Stop of a container', { skip }, () => {
   it('Back container stops cleanly', async () => {
-    const { id, url } = await start('template-back', 3000);
+    const { id, url } = await start('template-back', 3000, BACK_ENV);
     await getWhenReady(`${url}/health`);
 
     const begin = Date.now();

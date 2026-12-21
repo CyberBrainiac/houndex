@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 .next/
+# The generated Prisma client: `prisma generate` makes it at each install (openspec change 261217-1318, DB3).
+apps/back/src/generated/
 next-env.d.ts
 dist/
 *.tsbuildinfo

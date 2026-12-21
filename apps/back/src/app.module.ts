@@ -18,6 +18,7 @@ import { AppValidationPipe } from './common/pipes/app-validation.pipe.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { ShutdownLog } from './common/lifecycle/shutdown-log.js';
+import { DatabaseModule } from './common/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 
 @Module({
@@ -26,6 +27,8 @@ import { HealthModule } from './health/health.module.js';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
     // GET /health (openspec change 261208-1519, HR1).
     HealthModule,
+    // PrismaService for all modules (openspec change 261217-1318).
+    DatabaseModule,
   ],
   controllers: [AppController],
   providers: [

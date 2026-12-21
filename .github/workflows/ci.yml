@@ -1,4 +1,4 @@
-# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526).
+# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526; test database: 261217-1318).
 # Each `uses:` is pinned to a commit SHA, with the version as a comment (SEC-06.8).
 name: CI
 
@@ -21,9 +21,29 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # The test database of `test:db`: PostgreSQL 18 with the built-in locale C.UTF-8,
+    # as on the developer PC and the server (openspec change 261217-1318, DB10).
+    services:
+      postgres:
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_USER: houndex
+          # No password: only the job reaches the service.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: houndex_test
+          POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U houndex -d houndex_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     # `next build` needs the API URL (openspec change 261208-1523, FE5).
     env:
       NEXT_PUBLIC_API_URL: http://localhost:3000
+      # The CI service database, with no password (openspec change 261217-1318, DB10).
+      DATABASE_URL: postgresql://houndex@localhost:5432/houndex_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -41,6 +61,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter back test
       - run: pnpm --filter back test:e2e
+      # The migrations, then the tests with a real PostgreSQL (openspec change 261217-1318, DB9).
+      - run: pnpm --filter back db:deploy
+      - run: pnpm --filter back test:db
       - run: pnpm --filter front test
       - run: pnpm build
       # A high or critical hole in a package stops the merge (SEC-06.6).

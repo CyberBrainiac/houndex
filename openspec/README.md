@@ -297,7 +297,7 @@ Do this pass at the end of step 2. Write the result in the `Validation` section 
 3. No two changes modify the same requirement in conflicting ways.
 4. Each decision of `design.md` §1 is in one or more requirements or tasks.
 5. A unit test can check each scenario, or the scenario has the `(journey)` mark.
-6. Each migration has `up` and `down`. `up` can run two times with no error (idempotent). A change with no database change has no migration.
+6. Each migration folder has `migration.sql` (up) of `prisma migrate dev` and `down.sql` (rollback) of `prisma migrate diff`. The last line of `down.sql` deletes the row of the migration from `_prisma_migrations`. The table `_prisma_migrations` makes sure that Prisma applies a migration one time only. A change with no database change has no migration (change `261217-1318`, DB8).
 7. The text follows the writing rules in section 6.
 8. The description follows the description rules in section 3: a feature explanation, a bug report, or both, with no history of the work.
 9. The change ID is unique in `changes/` and `changes/archive/` (section 2). Check it again after a merge of two branches.
@@ -380,3 +380,6 @@ Add a term here when a change uses it for the first time. Write `(NEW in change 
 | **Log format**              | `text` or `json`: the form of each log entry of the back app. `LOG_FORMAT` sets it. (NEW in change `261208-1522`)                                                                                                 |
 | **Update pull request**     | A pull request of Dependabot with new versions of packages, actions or base images. (NEW in change `261208-1524`)                                                                                                 |
 | **Container image**         | A file system and a start command that Docker builds from a Dockerfile and runs as a container. (NEW in change `261208-1526`)                                                                                     |
+| **Database client**         | `PrismaService`: the one Prisma client of a process. It sends the queries of the back app and the worker to PostgreSQL. (NEW in change `261217-1318`)                                                             |
+| **Migration**               | A folder in `apps/back/prisma/migrations/` with `migration.sql` (up) and `down.sql` (rollback). It changes the tables of the database. (NEW in change `261217-1318`)                                              |
+| **Database test**           | A test in `apps/back/test/*.db-spec.ts` that sends queries to a real PostgreSQL: the test database `houndex_test`. `test:db` runs it. (NEW in change `261217-1318`)                                               |
