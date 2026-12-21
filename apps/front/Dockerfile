@@ -7,7 +7,7 @@
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 WORKDIR /app
 # The pnpm version of packageManager. Node.js 26 has no Corepack (DI6).
-RUN npm install -g pnpm@10.28.0
+RUN npm install -g pnpm@12.29.0
 
 # Only the packages of the front app (DI2).
 FROM base AS prune
