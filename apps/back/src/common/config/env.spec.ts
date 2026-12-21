@@ -129,3 +129,29 @@ describe('Pool size variable', () => {
     expect((error as EnvError).message).toContain('DATABASE_POOL_MAX');
   });
 });
+
+// Change 261217-1325. Names come from
+// openspec/changes/261217-1325-scrape-runs/specs/back-config/spec.md.
+describe('Scraper sites variable', () => {
+  it('Missing scraper sites are all sites (SEC-07.3)', () => {
+    expect(parseEnv(base)).toMatchObject({
+      SCRAPER_SITES: ['djinni', 'dou', 'happymonday'],
+    });
+  });
+
+  it('Empty scraper sites turn all sites off (SEC-07.3)', () => {
+    expect(parseEnv({ ...base, SCRAPER_SITES: '' })).toMatchObject({
+      SCRAPER_SITES: [],
+    });
+  });
+
+  it('Unknown site stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ ...base, SCRAPER_SITES: 'dou,workua' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('SCRAPER_SITES');
+    expect((error as EnvError).message).not.toContain('workua');
+  });
+});

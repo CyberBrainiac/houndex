@@ -109,7 +109,7 @@ A run SHALL end with `blocked` when the runner returns `blocked`, and the job SH
 
 ### Requirement: Run heartbeat
 
-`progress(totals)` SHALL write the totals of the run and set `heartbeat_at` to the current time. While a site query runs, the job SHALL also set `heartbeat_at` every 60 seconds.
+`progress(totals)` SHALL write the totals of the run and set `heartbeat_at` to the current time. The totals of the run are the totals of `prepare()` and of the done site queries, plus the given totals of the current site query. While a site query or `prepare()` runs, the job SHALL also set `heartbeat_at` every 60 seconds.
 
 #### Scenario: Progress writes the heartbeat
 
@@ -126,7 +126,7 @@ A run SHALL end with `blocked` when the runner returns `blocked`, and the job SH
 
 ### Requirement: New site query job
 
-A query job SHALL run one site query in a run with `kind: 'query'` and no cycle. It SHALL skip a site query that is not active, or that has a `last_scraped_at` less than 60 minutes old.
+A query job SHALL run one site query in a run with `kind: 'query'` and no cycle. It SHALL skip a site query that is not active, or that has a `last_scraped_at` less than 60 minutes old. Before it starts, it SHALL set each `running` run of the same job to `interrupted`.
 
 #### Scenario: Query job runs one site query
 
@@ -139,6 +139,13 @@ A query job SHALL run one site query in a run with `kind: 'query'` and no cycle.
 - **WHEN** a query job of `dou` for the site query 1 runs
 - **THEN** the runner gets no call and `scrape_run` gets no row
 - **AND** the log has `Site query 1 skipped`
+
+#### Scenario: Retry of a query job interrupts its old run
+
+- **GIVEN** a run R1 of the query job J has `status: 'running'`
+- **WHEN** the query job J of `dou` for the site query 1 runs again
+- **THEN** R1 has `status: 'interrupted'`
+- **AND** the new run has `status: 'done'`
 
 ### Requirement: Request of a new site query
 

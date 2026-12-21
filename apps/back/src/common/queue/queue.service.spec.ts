@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { AppError } from '@repo/shared';
 import type { PgBoss } from 'pg-boss';
 import { TestJobHandler } from '../../../test/helpers/test-job.handler.js';
-import type { JobHandler } from './job-handler.js';
+import type { JobHandler, QueueDefinition } from './job-handler.js';
 import { QueueService } from './queue.service.js';
 
 // Unit tests of change 261217-1319. Names come from
@@ -31,6 +31,12 @@ class FakeBoss extends EventEmitter {
   schedule = vi.fn(async () => {});
   unschedule = vi.fn(async () => {});
   getSchedules = vi.fn(async () => this.schedules);
+  send = vi.fn(async (_name: string, _data?: object, _options?: object) => {
+    this.calls.push('send');
+    return 'job-1';
+  });
+  /** The order of the createQueue() and send() calls of the API queue. */
+  readonly calls: string[] = [];
 }
 
 let boss: FakeBoss;
@@ -208,5 +214,80 @@ describe('Graceful stop of jobs', () => {
       timeout: 20000,
       close: true,
     });
+  });
+});
+
+// Change 261217-1325. Names come from
+// openspec/changes/261217-1325-scrape-runs/specs/job-worker/spec.md.
+describe('Send-only queue in the API', () => {
+  const options = {
+    policy: 'stately',
+    retryLimit: 2,
+    retryDelay: 120,
+    expireInSeconds: 7200,
+    heartbeatSeconds: 60,
+  } as const;
+  const queues: QueueDefinition[] = [
+    { queue: 'scrape-site-djinni', queueOptions: options },
+    { queue: 'scrape-site-dou', queueOptions: options },
+  ];
+
+  /** Makes the QueueService of the API and starts it, as NestJS does. */
+  async function startApi(): Promise<QueueService> {
+    const service = new QueueService(factory, [], log, {
+      role: 'api',
+      queues,
+    });
+    await service.onApplicationBootstrap();
+    return service;
+  }
+
+  it('API queue settings', async () => {
+    await startApi();
+
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(factory.mock.calls[0][0]).toMatchObject({
+      connectionString: process.env.DATABASE_URL,
+      schema: 'pgboss',
+      max: 2,
+      application_name: 'houndex-api',
+      supervise: false,
+      schedule: false,
+    });
+    expect(boss.start).not.toHaveBeenCalled();
+    expect(boss.work).not.toHaveBeenCalled();
+  });
+
+  it('Missing queue is created in the API', async () => {
+    boss.queues.set('scrape-site-dou', {
+      name: 'scrape-site-dou',
+      policy: 'stately',
+    });
+    boss.createQueue.mockImplementation(async (name: string) => {
+      boss.calls.push(`createQueue ${name}`);
+    });
+    const service = await startApi();
+
+    await service.send('scrape-site-dou', { n: 1 });
+
+    expect(boss.createQueue).toHaveBeenCalledTimes(1);
+    expect(boss.createQueue).toHaveBeenCalledWith(
+      'scrape-site-djinni',
+      options,
+    );
+    expect(boss.calls).toEqual(['createQueue scrape-site-djinni', 'send']);
+    expect(boss.updateQueue).not.toHaveBeenCalled();
+  });
+
+  it('Failed start is tried again', async () => {
+    boss.start.mockRejectedValueOnce(new Error('database is down'));
+    const service = await startApi();
+
+    const first = service.send('scrape-site-dou', { n: 1 });
+    await expect(first).rejects.toThrow('database is down');
+    await service.send('scrape-site-dou', { n: 2 });
+
+    expect(boss.start).toHaveBeenCalledTimes(2);
+    expect(boss.send).toHaveBeenCalledTimes(1);
   });
 });

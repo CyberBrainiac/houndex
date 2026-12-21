@@ -6,11 +6,16 @@ import { bootstrapWorker } from './worker-bootstrap.js';
 // Unit tests of change 261217-1319. Names come from
 // openspec/changes/261217-1319-job-worker/specs/job-worker/spec.md.
 
-// A fake pg-boss: the worker starts with no database.
+// A fake pg-boss: the worker starts with no database. It has no queue, so the worker
+// creates the queues of its handlers (openspec change 261217-1325).
 const fakeBoss = vi.hoisted(() => ({
   on: vi.fn(),
   start: vi.fn(async () => undefined),
   stop: vi.fn(async () => undefined),
+  getQueue: vi.fn(async () => null),
+  createQueue: vi.fn(async () => undefined),
+  work: vi.fn(async () => 'worker-1'),
+  schedule: vi.fn(async () => undefined),
   getSchedules: vi.fn(async () => []),
 }));
 
