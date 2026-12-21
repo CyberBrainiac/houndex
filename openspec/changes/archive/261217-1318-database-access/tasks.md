@@ -37,9 +37,9 @@ Run `pnpm --filter back test env prisma.service`, `pnpm --filter back test:e2e d
 - [x] `openspec/README.md` §8 item 6 — the migration rule of DB8. §10 — the terms "Database client", "Migration", "Database test" with `(NEW in change 261217-1318)`.
 - [x] `openspec/project.md` — §2 row "Database" (PostgreSQL 18, Prisma 7), §3 rows `apps/back/prisma/` and `apps/back/src/common/database/`, §4 row "Database access": inject `PrismaService`, §8 commands `db:*` and `test:db`, environment variables `DATABASE_URL` and `DATABASE_POOL_MAX`.
 - [x] README — section "Database": install PostgreSQL 18 on the PC, run `create-databases.sql`, write `DATABASE_URL` into `apps/back/.env`, the migration procedure of `design.md` §2.
-- [ ] Server (only after the developer agrees): check the locale of the production database `houndex` and make it again if needed (`design.md` §4). Update `docs/server-setup.md` §5.
+- [ ] Server (only after the developer agrees): check the locale of the production database `houndex` and make it again if needed (`design.md` §4). Update `docs/server-setup.md` §5. Open at the archive: the item is in `docs/server-setup.md` §7 "Open items".
 - [x] `CLAUDE.md` — remove "There is no database yet"; add the commands `db:migrate` and `test:db`.
-- [ ] At the archive (README §9): make `openspec/specs/database/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/database/spec.md`.
 
 ## 3. Checks
 

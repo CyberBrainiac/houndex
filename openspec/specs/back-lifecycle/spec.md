@@ -11,6 +11,7 @@ For the requirements "Shutdown signals", "Running requests end before the stop",
 - The e2e test builds the app with `createTestApp({ controllers: [ProbeController] })` and starts it with `app.listen(0)` on a free port.
 - `GET /probe/slow` answers `200` with `{ ok: true }` 200 ms after the request.
 - The unit test of `ShutdownLog` watches `Logger.prototype.log` with `vi.spyOn()`.
+- The token `PROCESS_NAME` is `Back` in `AppModule` and `Worker` in `WorkerModule`.
 
 ## Requirements
 
@@ -50,17 +51,31 @@ When the stop starts, the back app SHALL refuse new connections. It SHALL send t
 
 ### Requirement: Shutdown log
 
-`ShutdownLog` SHALL log `Back is stopping (<signal>)` with the context `Shutdown` when the stop starts. With no signal, the text SHALL be `Back is stopping (app.close)`. It SHALL log `Back stopped` with the context `Shutdown` when the stop ends.
+`ShutdownLog` SHALL log `<name> is stopping (<signal>)` with the context `Shutdown` when the stop starts, where `<name>` is the value of `PROCESS_NAME`. With no signal, the text SHALL be `<name> is stopping (app.close)`. It SHALL log `<name> stopped` with the context `Shutdown` when the stop ends.
 
 #### Scenario: Start of a stop with a signal is logged
 
+- **GIVEN** `PROCESS_NAME` is `Back`
 - **WHEN** NestJS calls `beforeApplicationShutdown('SIGTERM')` of `ShutdownLog`
 - **THEN** `Logger.log` is called one time with `Back is stopping (SIGTERM)` and the context `Shutdown`
 
 #### Scenario: End of a stop is logged
 
+- **GIVEN** `PROCESS_NAME` is `Back`
 - **WHEN** NestJS calls `onApplicationShutdown('SIGTERM')` of `ShutdownLog`
 - **THEN** `Logger.log` is called one time with `Back stopped` and the context `Shutdown`
+
+#### Scenario: Start of a worker stop is logged
+
+- **GIVEN** `PROCESS_NAME` is `Worker`
+- **WHEN** NestJS calls `beforeApplicationShutdown('SIGTERM')` of `ShutdownLog`
+- **THEN** `Logger.log` is called one time with `Worker is stopping (SIGTERM)` and the context `Shutdown`
+
+#### Scenario: End of a worker stop is logged
+
+- **GIVEN** `PROCESS_NAME` is `Worker`
+- **WHEN** NestJS calls `onApplicationShutdown('SIGTERM')` of `ShutdownLog`
+- **THEN** `Logger.log` is called one time with `Worker stopped` and the context `Shutdown`
 
 ### Requirement: Order of the shutdown hooks
 

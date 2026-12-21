@@ -111,6 +111,7 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 - SSH password login off (key login only), after the developer agrees.
 - Domain, DNS and the reverse proxy with HTTPS (ports 80 and 443).
 - GitHub Actions deployment as the `deploy` user (new key pair, §3).
+- Locale of the production database `houndex`: check it, and make the empty database again when it is not the built-in `C.UTF-8`, before the first migration (change `261217-1318`, `design.md` §4). Do it after the developer agrees.
 - PostgreSQL backups (for example a daily `pg_dump` to off-server storage).
 - Monitoring of disk, memory and the containers.
 - journald retention for the worker log: `/etc/systemd/journald.conf.d/houndex.conf` (`docs/scraper-architecture.md` §5.5).

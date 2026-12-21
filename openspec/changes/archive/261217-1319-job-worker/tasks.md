@@ -30,7 +30,7 @@ Run `pnpm --filter back test worker-bootstrap queue.service shutdown-log` and `p
 - [x] `openspec/project.md` — §3 rows `apps/back/src/worker.ts` and `apps/back/src/common/queue/`; §4 row "Job handler": a class that implements `JobHandler`, added to the array of `worker.module.ts`; §8 commands `dev:worker`, `start:worker`.
 - [x] `openspec/README.md` §10 — the terms "Worker", "Job", "Queue", "Job handler" with `(NEW in change 261217-1319)`.
 - [x] `docs/scraper-architecture.md` §5.2 — link the worker parts to `worker.ts` and `QueueService`.
-- [ ] At the archive (README §9): make `openspec/specs/job-worker/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/job-worker/spec.md`.
 
 ## 3. Checks
 

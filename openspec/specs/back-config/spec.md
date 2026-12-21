@@ -7,6 +7,7 @@ The back app checks its env variables when it starts.
 Shared data of the examples:
 
 - The unit test calls `parseEnv(source)` with a plain object as `source`.
+- `base` is `{ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/db' }`: the smallest source that `parseEnv()` accepts (change `261217-1318`).
 
 ## Requirements
 
@@ -17,24 +18,24 @@ The defaults of `PORT` and `CORS_ORIGIN` SHALL be 3000 and `http://localhost:300
 
 #### Scenario: Missing values get defaults (SEC-07.3)
 
-- **WHEN** `parseEnv({})` runs
+- **WHEN** `parseEnv(base)` runs
 - **THEN** the result has `PORT: 3000` and `CORS_ORIGIN: 'http://localhost:3001'`
 
 #### Scenario: Wrong port stops the start (SEC-07.3)
 
-- **WHEN** `parseEnv({ PORT: 'abc' })` runs
+- **WHEN** `parseEnv({ ...base, PORT: 'abc' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message has `PORT`
 
 #### Scenario: Wrong origin stops the start (SEC-07.3)
 
-- **WHEN** `parseEnv({ CORS_ORIGIN: 'https://app.example/path' })` runs
+- **WHEN** `parseEnv({ ...base, CORS_ORIGIN: 'https://app.example/path' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message has `CORS_ORIGIN`
 
 #### Scenario: Error message has no values (SEC-07.3)
 
-- **WHEN** `parseEnv({ CORS_ORIGIN: 'secret-value-123' })` runs
+- **WHEN** `parseEnv({ ...base, CORS_ORIGIN: 'secret-value-123' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message does not have `secret-value-123`
 
@@ -44,12 +45,12 @@ The defaults of `PORT` and `CORS_ORIGIN` SHALL be 3000 and `http://localhost:300
 
 #### Scenario: Missing version is unknown (SEC-07.3)
 
-- **WHEN** `parseEnv({})` runs
+- **WHEN** `parseEnv(base)` runs
 - **THEN** the result has `APP_VERSION: 'unknown'`
 
 #### Scenario: Wrong version stops the start (SEC-07.3)
 
-- **WHEN** `parseEnv({ APP_VERSION: 'v1 <script>' })` runs
+- **WHEN** `parseEnv({ ...base, APP_VERSION: 'v1 <script>' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message has `APP_VERSION`
 
@@ -59,12 +60,12 @@ The defaults of `PORT` and `CORS_ORIGIN` SHALL be 3000 and `http://localhost:300
 
 #### Scenario: Missing proxy count is 0 (SEC-07.3)
 
-- **WHEN** `parseEnv({})` runs
+- **WHEN** `parseEnv(base)` runs
 - **THEN** the result has `TRUST_PROXY: 0`
 
 #### Scenario: Wrong proxy count stops the start (SEC-07.3)
 
-- **WHEN** `parseEnv({ TRUST_PROXY: 'true' })` runs
+- **WHEN** `parseEnv({ ...base, TRUST_PROXY: 'true' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message has `TRUST_PROXY`
 
@@ -74,11 +75,48 @@ The defaults of `PORT` and `CORS_ORIGIN` SHALL be 3000 and `http://localhost:300
 
 #### Scenario: Missing log format is text (SEC-07.3)
 
-- **WHEN** `parseEnv({})` runs
+- **WHEN** `parseEnv(base)` runs
 - **THEN** the result has `LOG_FORMAT: 'text'`
 
 #### Scenario: Wrong log format stops the start (SEC-07.3)
 
-- **WHEN** `parseEnv({ LOG_FORMAT: 'xml' })` runs
+- **WHEN** `parseEnv({ ...base, LOG_FORMAT: 'xml' })` runs
 - **THEN** it throws an `EnvError`
 - **AND** the message has `LOG_FORMAT`
+
+### Requirement: Database URL variable
+
+`parseEnv()` SHALL require `DATABASE_URL`: a URL with the protocol `postgresql:` or `postgres:` and a host. It SHALL have no default.
+
+#### Scenario: Missing database URL stops the start (SEC-07.3)
+
+- **WHEN** `parseEnv({})` runs
+- **THEN** it throws an `EnvError`
+- **AND** the message has `DATABASE_URL`
+
+#### Scenario: Wrong database protocol stops the start (SEC-07.3)
+
+- **WHEN** `parseEnv({ DATABASE_URL: 'mysql://u:p@127.0.0.1/db' })` runs
+- **THEN** it throws an `EnvError`
+- **AND** the message has `DATABASE_URL`
+- **AND** the message does not have `u:p`
+
+#### Scenario: Postgres URL is accepted (SEC-07.3)
+
+- **WHEN** `parseEnv({ DATABASE_URL: 'postgres://u:p@db.example:5432/app' })` runs
+- **THEN** the result has `DATABASE_URL: 'postgres://u:p@db.example:5432/app'`
+
+### Requirement: Pool size variable
+
+`parseEnv()` SHALL accept `DATABASE_POOL_MAX` as an integer from 1 to 20. The default SHALL be 5.
+
+#### Scenario: Missing pool size is 5 (SEC-07.3)
+
+- **WHEN** `parseEnv(base)` runs
+- **THEN** the result has `DATABASE_POOL_MAX: 5`
+
+#### Scenario: Wrong pool size stops the start (SEC-07.3)
+
+- **WHEN** `parseEnv({ ...base, DATABASE_POOL_MAX: '50' })` runs
+- **THEN** it throws an `EnvError`
+- **AND** the message has `DATABASE_POOL_MAX`
