@@ -35,5 +35,5 @@ export interface VacancySink {
   ): Promise<FeedMatch>;
 }
 
-/** The token of the VacancySink. The change of the vacancy ingest binds the real sink. */
+/** The token of the VacancySink: `IngestService` (openspec change 261217-1337, VI2). */
 export const VACANCY_SINK = Symbol('VACANCY_SINK');

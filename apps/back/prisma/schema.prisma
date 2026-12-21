@@ -37,6 +37,8 @@ model SiteQuery {
   // The run log (openspec change 261217-1325).
   currentRuns ScrapeRun[]
   runQueries  ScrapeRunQuery[]
+  // The postings that the site query found (openspec change 261217-1337).
+  matches     PostingMatch[]
 
   @@index([site, id])
   @@map("site_query")
@@ -145,4 +147,80 @@ model ScrapeSnapshot {
 
   @@index([createdAt])
   @@map("scrape_snapshot")
+}
+
+// The vacancies of the sites (openspec change 261217-1337, VI1, design.md §2).
+enum PostingStatus {
+  active
+  closed
+}
+
+// The canonical vacancy: one or more postings of the sites link to it.
+model Vacancy {
+  id         Int              @id @default(autoincrement())
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  // The latest last_seen_at of its postings.
+  lastSeenAt DateTime         @map("last_seen_at") @db.Timestamptz
+  postings   VacancyPosting[]
+
+  @@map("vacancy")
+}
+
+// One vacancy of one site. A known posting gets the latest text: no history (VI5).
+model VacancyPosting {
+  id               Int            @id @default(autoincrement())
+  site             Site
+  externalId       String         @map("external_id") @db.VarChar(100)
+  vacancyId        Int            @map("vacancy_id")
+  vacancy          Vacancy        @relation(fields: [vacancyId], references: [id])
+  url              String         @db.VarChar(500)
+  title            String         @db.VarChar(300)
+  // Null for an anonymous vacancy.
+  companyName      String?        @map("company_name") @db.VarChar(200)
+  salaryMin        Int?           @map("salary_min")
+  salaryMax        Int?           @map("salary_max")
+  salaryCurrency   String?        @map("salary_currency") @db.Char(3)
+  salaryPeriod     String?        @map("salary_period") @db.VarChar(10)
+  cities           String[]       @default([])
+  // Lower case: the feed match reads them (VI10).
+  categories       String[]       @default([])
+  remote           Boolean?
+  experienceYears  Int?           @map("experience_years") @db.SmallInt
+  englishLevel     String?        @map("english_level") @db.VarChar(30)
+  // Plain text, no HTML.
+  description      String
+  hrEmail          String?        @map("hr_email") @db.VarChar(254)
+  raw              Json
+  // SHA-256 (hex) of the fields that a user reads (VI6).
+  contentHash      String         @map("content_hash") @db.Char(64)
+  publishedAt      DateTime       @map("published_at") @db.Timestamptz
+  siteUpdatedAt    DateTime?      @map("site_updated_at") @db.Timestamptz
+  firstSeenAt      DateTime       @map("first_seen_at") @db.Timestamptz
+  lastSeenAt       DateTime       @map("last_seen_at") @db.Timestamptz
+  contentChangedAt DateTime       @map("content_changed_at") @db.Timestamptz
+  // Null until the closing check of a later change.
+  checkedAt        DateTime?      @map("checked_at") @db.Timestamptz
+  status           PostingStatus  @default(active)
+  matches          PostingMatch[]
+
+  // The last guard against a second row of one posting (VI3).
+  @@unique([site, externalId])
+  @@index([vacancyId])
+  // For matchFeed() (VI9).
+  @@index([site, status])
+  @@map("vacancy_posting")
+}
+
+// A site query found the posting (VI7).
+model PostingMatch {
+  siteQueryId Int            @map("site_query_id")
+  siteQuery   SiteQuery      @relation(fields: [siteQueryId], references: [id], onDelete: Cascade)
+  postingId   Int            @map("posting_id")
+  posting     VacancyPosting @relation(fields: [postingId], references: [id], onDelete: Cascade)
+  // The first time that the site query found the posting.
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([siteQueryId, postingId])
+  @@index([postingId])
+  @@map("posting_match")
 }

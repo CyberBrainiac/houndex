@@ -1,6 +1,6 @@
 # 261217-1337 — Vacancy ingest
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261217-1324 (`site_query`, enum `Site`), 261217-1331 (`VACANCY_SINK`, `PostingDraft`)
 Decisions: VI1–VI11 (`design.md` §1)

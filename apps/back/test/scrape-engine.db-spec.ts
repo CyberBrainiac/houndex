@@ -3,7 +3,6 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import type { RunStatus } from '../src/generated/prisma/client.js';
 import { AdapterRegistry } from '../src/scrape/engine/adapter-registry.js';
-import { NoopVacancySink } from '../src/scrape/engine/noop-vacancy-sink.js';
 import { ScrapeEngine } from '../src/scrape/engine/scrape-engine.js';
 import {
   feedUrl,
@@ -11,6 +10,7 @@ import {
   jsonRes,
   testFeedAdapter,
 } from '../src/scrape/engine/test-adapter.js';
+import type { VacancySink } from '../src/scrape/engine/vacancy-sink.js';
 import { RunLogService } from '../src/scrape/run-log.service.js';
 import type { SafeFetchFn } from '../src/scrape/scrape-fetcher.js';
 import { SnapshotService } from '../src/scrape/snapshot.service.js';
@@ -64,8 +64,15 @@ describe('Feed mode', () => {
     const fetch = vi.fn<SafeFetchFn>(async () =>
       jsonRes(fixture('feed-1.json'), url),
     );
-    const sink = new NoopVacancySink();
-    const save = vi.spyOn(sink, 'save');
+    // A fake sink: this test checks only the feed request.
+    const save = vi.fn<VacancySink['save']>(async (_site, _query, drafts) =>
+      drafts.map(() => 'new' as const),
+    );
+    const sink: VacancySink = {
+      needDetail: async () => new Set(),
+      save,
+      matchFeed: async () => ({ found: 0, newCount: 0 }),
+    };
     const engine = new ScrapeEngine(
       new AdapterRegistry([testFeedAdapter()]),
       sink,

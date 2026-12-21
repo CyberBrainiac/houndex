@@ -7,8 +7,14 @@ import { Site } from '../../generated/prisma/enums.js';
 
 const DESCRIPTION_MAX = 50_000;
 
-/** A whole number of 0 or more, or null. */
-const amount = z.number().int().min(0).nullable();
+/** The largest value of a PostgreSQL `integer` column. */
+const INTEGER_MAX = 2_147_483_647;
+
+/**
+ * A whole number of 0 or more, or null. The maximum fits the salary columns, so a wrong
+ * amount makes a bad card, not a failed write (openspec change 261217-1337).
+ */
+const amount = z.number().int().min(0).max(INTEGER_MAX).nullable();
 
 const salarySchema = z
   .object({

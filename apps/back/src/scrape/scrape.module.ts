@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { safeFetch } from '../common/outbound/index.js';
 import { SiteQueryModule } from '../site-query/site-query.module.js';
+import { IngestService } from '../vacancy/ingest.service.js';
+import { VacancyModule } from '../vacancy/vacancy.module.js';
 import { AdapterRegistry, SITE_ADAPTERS } from './engine/adapter-registry.js';
-import { NoopVacancySink } from './engine/noop-vacancy-sink.js';
 import { ScrapeEngine } from './engine/scrape-engine.js';
 import type { SiteAdapter } from './engine/site-adapter.js';
 import { VACANCY_SINK } from './engine/vacancy-sink.js';
@@ -22,7 +23,7 @@ const siteAdapters: SiteAdapter[] = [];
  * SR8). The scrape engine is the runner of the site queries (openspec change 261217-1331, EN5).
  */
 @Module({
-  imports: [SiteQueryModule],
+  imports: [SiteQueryModule, VacancyModule],
   providers: [
     RunLogService,
     // The snapshots of a block or a layout change (openspec change 261217-1330, SE7).
@@ -30,8 +31,8 @@ const siteAdapters: SiteAdapter[] = [];
     { provide: SITE_ADAPTERS, useValue: siteAdapters },
     // The start check of the adapters of the enabled sites (EN3).
     AdapterRegistry,
-    // The vacancy ingest change binds the real sink (EN12).
-    { provide: VACANCY_SINK, useClass: NoopVacancySink },
+    // The vacancy ingest saves the drafts of the engine (openspec change 261217-1337, VI2).
+    { provide: VACANCY_SINK, useExisting: IngestService },
     { provide: SAFE_FETCH, useValue: safeFetch },
     ScrapeEngine,
     { provide: SITE_QUERY_RUNNER, useExisting: ScrapeEngine },
