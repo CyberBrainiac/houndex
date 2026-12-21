@@ -1,6 +1,6 @@
 # 261217-1355 — Scrape alerts
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261217-1319 (`JobHandler`, `deadLetter` option), 261217-1325 (`ScrapeSiteJob`, run end states), 261217-1330 (`ScrapeError` kinds)
 Decisions: AL1–AL8 (`design.md` §1)
@@ -30,7 +30,7 @@ Today these problems show only as failed runs in the run log.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `scrape-alerts` (NEW): 4 ADDED requirements, 16 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `scrape-alerts` (NEW): 4 ADDED requirements, 17 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `JobHandler` (change `261217-1319`), `ScrapeSiteJob`, the job data with `site` (change `261217-1325`), `ScrapeError` (change `261217-1330`) exist in those changes. The port, the service, the table and `ScrapeDeadJob` are marked NEW.
 - [x] 3. No conflict — this change adds the option `deadLetter` to the site queues; "Site queues" of change `261217-1325` lists the other options and stays true. The cut of `error_message` (SR9) also removes the query strings of URLs: SR9 stays true. No requirement is modified.
 - [x] 4. Decisions — AL1–AL4 (with `jobKey`): "Alert outbox". AL5 (with the sums of the cycle and the failed send): "Alerts at the end of a run". AL6: "Dead site job alert". AL8: "No private data in alerts". AL7: the doc update.

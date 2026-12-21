@@ -4,11 +4,11 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/alert-outbox.db-spec.ts` — "Alert outbox".
-- [ ] `apps/back/test/scrape-run.db-spec.ts` — "Alerts at the end of a run", "No private data in alerts", and the scenario "Job that ends the retries goes to the dead-letter queue".
-- [ ] NEW `apps/back/src/scrape/scrape-dead.job.spec.ts` — the other scenarios of "Dead site job alert". The site jobs are in `apps/back/src/scrape/`, not in `scrape/jobs/`.
-- [ ] `apps/back/src/scrape/scrape-queues.spec.ts` — "Enabled sites get their queues" checks the options of SR4 with `toMatchObject`: the site queues now also have `deadLetter`.
-- [ ] `apps/back/src/scrape/scrape-site.job.spec.ts` — the fake `ALERT_PORT` and the new methods of the run log mock.
+- [x] NEW `apps/back/test/alert-outbox.db-spec.ts` — "Alert outbox".
+- [x] `apps/back/test/scrape-run.db-spec.ts` — "Alerts at the end of a run", "No private data in alerts", and the scenario "Job that ends the retries goes to the dead-letter queue".
+- [x] NEW `apps/back/src/scrape/scrape-dead.job.spec.ts` — the other scenarios of "Dead site job alert". The site jobs are in `apps/back/src/scrape/`, not in `scrape/jobs/`.
+- [x] `apps/back/src/scrape/scrape-queues.spec.ts` — "Enabled sites get their queues" checks the options of SR4 with `toMatchObject`: the site queues now also have `deadLetter`.
+- [x] `apps/back/src/scrape/scrape-site.job.spec.ts` — the fake `ALERT_PORT` and the new methods of the run log mock.
 
 Run `pnpm --filter back test scrape-dead` and `pnpm --filter back test:db alert-outbox scrape-run`. Expected failure: the files of `apps/back/src/alerts/` and the table `alert_event` do not exist.
 

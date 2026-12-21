@@ -3,12 +3,17 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
 import { PgBoss } from 'pg-boss';
+import type { AlertEvent, AlertPort } from '../src/alerts/alert-port.js';
+import { DatabaseModule } from '../src/common/database/database.module.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { QueueModule } from '../src/common/queue/queue.module.js';
 import { QueueSender } from '../src/common/queue/queue-sender.js';
+import { ScrapeError } from '../src/scrape/errors/scrape.error.js';
 import { RunLogService } from '../src/scrape/run-log.service.js';
 import { ScrapeCycleJob } from '../src/scrape/scrape-cycle.job.js';
+import { ScrapeDeadJob } from '../src/scrape/scrape-dead.job.js';
 import {
+  SCRAPE_DEAD_QUEUE,
   siteQueueDefinitions,
   siteQueueName,
 } from '../src/scrape/scrape-queues.js';
@@ -23,8 +28,9 @@ import { SiteQueryService } from '../src/site-query/site-query.service.js';
 import { SITE_IDS } from '../src/site-query/site-query.types.js';
 import type { SiteId, SiteQuery } from '../src/site-query/site-query.types.js';
 
-// Database test of change 261217-1325. Names come from
-// openspec/changes/261217-1325-scrape-runs/specs/scrape-run/spec.md.
+// Database test of changes 261217-1325 and 261217-1355. Names come from
+// openspec/changes/261217-1325-scrape-runs/specs/scrape-run/spec.md and
+// openspec/changes/261217-1355-scrape-alerts/specs/scrape-alerts/spec.md.
 // The handlers run with a fake pg-boss job { id, data, signal }. The site jobs that the
 // cycle job sends go to the queues of the test database through the queue of the API.
 
@@ -40,6 +46,15 @@ let api: TestingModule;
 let sender: QueueSender;
 /** Reads and deletes the jobs of the site queues. */
 let boss: PgBoss;
+/** The events of the fake ALERT_PORT of the site jobs. */
+let events: AlertEvent[];
+const alerts: AlertPort = {
+  send: async (event) => {
+    events.push(event);
+  },
+};
+/** The worker of the dead-letter test. */
+let worker: TestingModule | undefined;
 
 beforeAll(async () => {
   prisma = new PrismaService();
@@ -66,13 +81,16 @@ beforeAll(async () => {
 beforeEach(async () => {
   await prisma.$executeRaw`TRUNCATE site_query, scrape_cycle RESTART IDENTITY CASCADE`;
   await deleteSiteJobs();
+  events = [];
   // The pinned dou site queries 1, 2 and 3.
   for (const keyword of ['node.js', 'react', 'qa']) {
     await siteQueries.pin({ site: 'dou', keyword, filters: [] });
   }
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await worker?.close();
+  worker = undefined;
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -85,13 +103,14 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-/** Deletes the jobs of each site queue that exists. */
+/** Deletes the jobs of each site queue and of the dead-letter queue that exists. */
 async function deleteSiteJobs(): Promise<void> {
-  for (const site of SITE_IDS) {
-    const queue = siteQueueName(site);
+  for (const queue of [SCRAPE_DEAD_QUEUE, ...SITE_IDS.map(siteQueueName)]) {
     if (await boss.getQueue(queue)) await boss.deleteAllJobs(queue);
   }
 }
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The jobs of the queue of the site. */
 function jobsOf(site: SiteId) {
@@ -131,13 +150,47 @@ function makeCycle() {
   });
 }
 
+/** Makes the cycle before C with a `done` cycle run of dou that found `found` (change 261217-1355). */
+async function makeEarlierCycle(found: number) {
+  const cycle = await prisma.scrapeCycle.create({
+    data: {
+      slot: new Date('2026-12-16T16:00:00Z'),
+      deadlineAt: new Date('2026-12-16T16:50:00Z'),
+    },
+  });
+  return prisma.scrapeRun.create({
+    data: {
+      site: 'dou',
+      kind: 'cycle',
+      cycleId: cycle.id,
+      jobId: randomUUID(),
+      status: 'done',
+      queriesTotal: 3,
+      queriesDone: 3,
+      found,
+    },
+  });
+}
+
+/** The totals of a `done` site query that found nothing. */
+const empty: RunResult = {
+  outcome: 'done',
+  totals: { pages: 1, requests: 1, found: 0, newCount: 0 },
+};
+
 /** Runs the dou site job with a fake pg-boss job. */
 function runSiteJob(
   runner: SiteQueryRunner,
   data: SiteJobData,
-  options: { id?: string; signal?: AbortSignal } = {},
+  options: { id?: string; signal?: AbortSignal; alerts?: AlertPort } = {},
 ): Promise<void> {
-  const job = new ScrapeSiteJob('dou', runLog, siteQueries, runner);
+  const job = new ScrapeSiteJob(
+    'dou',
+    runLog,
+    siteQueries,
+    runner,
+    options.alerts ?? alerts,
+  );
   return job.handle({
     id: options.id ?? randomUUID(),
     data,
@@ -448,5 +501,256 @@ describe('New site query job', () => {
     });
     expect(old.status).toBe('interrupted');
     expect(await newRun([r1.id])).toMatchObject({ status: 'done' });
+  });
+});
+
+describe('Alerts at the end of a run', () => {
+  it('Blocked run sends site.blocked', async () => {
+    const cycle = await makeCycle();
+    const { runner } = fakeRunner(async (siteQuery) =>
+      siteQuery.id === 2
+        ? {
+            outcome: 'blocked',
+            totals: { pages: 0, requests: 1, found: 0, newCount: 0 },
+            errorKind: 'block',
+          }
+        : done,
+    );
+
+    await runSiteJob(runner, { kind: 'cycle', site: 'dou', cycleId: cycle.id });
+
+    const run = await newRun();
+    expect(events).toEqual([
+      {
+        type: 'site.blocked',
+        level: 'critical',
+        site: 'dou',
+        cycleId: cycle.id,
+        runId: run.id,
+        details: { errorKind: 'block' },
+      },
+    ]);
+  });
+
+  it('Layout error sends parser.layout_changed', async () => {
+    const cycle = await makeCycle();
+    const error = new ScrapeError(
+      'layout',
+      'No vacancy list on jobs.dou.ua/vacancies/feeds/',
+    );
+    const { runner } = fakeRunner(async (siteQuery) => {
+      if (siteQuery.id === 2) throw error;
+      return done;
+    });
+
+    const result = runSiteJob(runner, {
+      kind: 'cycle',
+      site: 'dou',
+      cycleId: cycle.id,
+    });
+
+    await expect(result).rejects.toBe(error);
+    const run = await newRun();
+    expect(events).toEqual([
+      {
+        type: 'parser.layout_changed',
+        level: 'critical',
+        site: 'dou',
+        cycleId: cycle.id,
+        runId: run.id,
+        details: {
+          siteQueryId: 2,
+          message: 'No vacancy list on jobs.dou.ua/vacancies/feeds/',
+        },
+      },
+    ]);
+  });
+
+  it('Network error sends no alert', async () => {
+    const cycle = await makeCycle();
+    const error = new ScrapeError('network', 'Connection reset');
+    const { runner } = fakeRunner(async () => {
+      throw error;
+    });
+
+    const result = runSiteJob(runner, {
+      kind: 'cycle',
+      site: 'dou',
+      cycleId: cycle.id,
+    });
+
+    await expect(result).rejects.toBe(error);
+    expect(events).toEqual([]);
+  });
+
+  it('Empty cycle after a good one sends cycle.degraded', async () => {
+    const earlier = await makeEarlierCycle(40);
+    const cycle = await makeCycle();
+    const { runner } = fakeRunner(async () => empty);
+
+    await runSiteJob(runner, { kind: 'cycle', site: 'dou', cycleId: cycle.id });
+
+    const run = await newRun([earlier.id]);
+    expect(events).toEqual([
+      {
+        type: 'cycle.degraded',
+        level: 'warning',
+        site: 'dou',
+        cycleId: cycle.id,
+        runId: run.id,
+        details: { queriesDone: 3, previousFound: 40 },
+      },
+    ]);
+  });
+
+  it('Empty retry run of a good cycle sends nothing', async () => {
+    const earlier = await makeEarlierCycle(40);
+    const cycle = await makeCycle();
+    const started = new Date();
+    const failed = await prisma.scrapeRun.create({
+      data: {
+        site: 'dou',
+        kind: 'cycle',
+        cycleId: cycle.id,
+        jobId: randomUUID(),
+        status: 'failed',
+        queriesTotal: 3,
+        queriesDone: 2,
+        found: 12,
+        queries: {
+          create: [1, 2].map((siteQueryId) => ({
+            siteQueryId,
+            status: 'done' as const,
+            found: 6,
+            startedAt: started,
+            finishedAt: started,
+          })),
+        },
+      },
+    });
+    const { runner, calls } = fakeRunner(async () => empty);
+
+    await runSiteJob(runner, { kind: 'cycle', site: 'dou', cycleId: cycle.id });
+
+    expect(calls).toEqual([3]);
+    expect(await newRun([earlier.id, failed.id])).toMatchObject({
+      status: 'done',
+      found: 0,
+    });
+    expect(events).toEqual([]);
+  });
+
+  it('Failed alert does not fail the job', async () => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    const cycle = await makeCycle();
+    const rejecting: AlertPort = {
+      send: async () => {
+        throw new Error('alert_event is not there');
+      },
+    };
+    const { runner } = fakeRunner(async (siteQuery) =>
+      siteQuery.id === 2
+        ? {
+            outcome: 'blocked',
+            totals: { pages: 0, requests: 1, found: 0, newCount: 0 },
+            errorKind: 'block',
+          }
+        : done,
+    );
+
+    const result = runSiteJob(
+      runner,
+      { kind: 'cycle', site: 'dou', cycleId: cycle.id },
+      { alerts: rejecting },
+    );
+
+    await expect(result).resolves.toBeUndefined();
+    expect(await newRun()).toMatchObject({ status: 'blocked' });
+  });
+
+  it('First empty cycle sends nothing', async () => {
+    const cycle = await makeCycle();
+    const { runner } = fakeRunner(async () => empty);
+
+    await runSiteJob(runner, { kind: 'cycle', site: 'dou', cycleId: cycle.id });
+
+    expect(await newRun()).toMatchObject({ status: 'done', found: 0 });
+    expect(events).toEqual([]);
+  });
+});
+
+describe('No private data in alerts', () => {
+  it('Message of a layout error is cut', async () => {
+    const cycle = await makeCycle();
+    // 300 characters with a line break and a URL with a query string near the start.
+    const text = `Layout changed at https://jobs.dou.ua/vacancies/feeds/?search=node.js\nNo items${' x'.repeat(150)}`;
+    const error = new ScrapeError('layout', text.slice(0, 300));
+    expect(error.message).toHaveLength(300);
+    const { runner } = fakeRunner(async () => {
+      throw error;
+    });
+
+    const result = runSiteJob(runner, {
+      kind: 'cycle',
+      site: 'dou',
+      cycleId: cycle.id,
+    });
+
+    await expect(result).rejects.toBe(error);
+    expect(events).toHaveLength(1);
+    const message = String(events[0].details.message);
+    expect(message.length).toBeLessThanOrEqual(200);
+    expect(message).not.toMatch(/[\r\n]/);
+    expect(message).toContain('https://jobs.dou.ua/vacancies/feeds/');
+    for (const value of Object.values(events[0].details)) {
+      expect(String(value)).not.toContain('search=');
+    }
+    const run = await newRun();
+    expect(run.errorMessage).not.toContain('search=');
+  });
+});
+
+describe('Dead site job alert', () => {
+  it('Job that ends the retries goes to the dead-letter queue', async () => {
+    // The worker logs the error of the job.
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    const cycle = await makeCycle();
+    const { runner } = fakeRunner(async () => {
+      throw new Error('fails each attempt');
+    });
+    const siteJob = new ScrapeSiteJob(
+      'dou',
+      runLog,
+      siteQueries,
+      runner,
+      alerts,
+    );
+    const deadJob = new ScrapeDeadJob(alerts);
+    worker = await Test.createTestingModule({
+      imports: [
+        DatabaseModule,
+        QueueModule.forWorker([
+          { provide: siteJob.queue, useFactory: () => siteJob },
+          { provide: ScrapeDeadJob, useFactory: () => deadJob },
+        ]),
+      ],
+    }).compile();
+    await worker.init();
+    const data: SiteJobData = { kind: 'cycle', site: 'dou', cycleId: cycle.id };
+
+    await boss.send(siteQueueName('dou'), data, {
+      retryLimit: 0,
+      singletonKey: `cycle-${cycle.id}`,
+    });
+
+    let dead = await boss.findJobs<SiteJobData>(SCRAPE_DEAD_QUEUE);
+    const end = Date.now() + 15_000;
+    while ((dead.length === 0 || events.length === 0) && Date.now() < end) {
+      await wait(200);
+      dead = await boss.findJobs<SiteJobData>(SCRAPE_DEAD_QUEUE);
+    }
+    expect(dead).toHaveLength(1);
+    expect(dead[0].data).toEqual(data);
+    expect(events.map((event) => event.type)).toEqual(['job.dead']);
   });
 });

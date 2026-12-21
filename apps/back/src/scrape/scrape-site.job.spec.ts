@@ -1,3 +1,4 @@
+import type { AlertPort } from '../alerts/alert-port.js';
 import type { SiteQueryService } from '../site-query/site-query.service.js';
 import type { SiteQuery } from '../site-query/site-query.types.js';
 import type { RunLogService } from './run-log.service.js';
@@ -24,8 +25,14 @@ function mockRunLog() {
     heartbeat: vi.fn(async () => undefined),
     checkpoint: vi.fn(async () => undefined),
     endRun: vi.fn(async () => undefined),
+    // The found sums of the cycle.degraded check (openspec change 261217-1355, AL5).
+    cycleFound: vi.fn(async () => 3),
+    previousCycleFound: vi.fn(async () => null),
   };
 }
+
+/** A fake ALERT_PORT (openspec change 261217-1355). */
+const alerts: AlertPort = { send: vi.fn(async () => undefined) };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -53,6 +60,7 @@ describe('Run heartbeat', () => {
       runLog as unknown as RunLogService,
       siteQueries as unknown as SiteQueryService,
       runner,
+      alerts,
     );
 
     const result = job.handle({
@@ -67,5 +75,6 @@ describe('Run heartbeat', () => {
     expect(runLog.heartbeat).toHaveBeenCalledWith(10);
     expect(runLog.checkpoint).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
+    expect(alerts.send).not.toHaveBeenCalled();
   });
 });

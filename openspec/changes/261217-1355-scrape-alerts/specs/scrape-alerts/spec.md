@@ -107,6 +107,11 @@ Each site queue SHALL have the option `deadLetter: 'scrape-dead'`. `ScrapeDeadJo
 - **WHEN** `ScrapeDeadJob` handles a job with the data `{ kind: 'cycle', site: 'dou', cycleId: 5 }`
 - **THEN** the fake `ALERT_PORT` gets 1 event with `type` `job.dead`, `level` `critical`, `site` `dou`, `jobKey` `cycle-5` and `details` `{ kind: 'cycle', cycleId: 5 }`
 
+#### Scenario: Dead query job sends job.dead
+
+- **WHEN** `ScrapeDeadJob` handles a job with the data `{ kind: 'query', site: 'djinni', siteQueryId: 7 }`
+- **THEN** the fake `ALERT_PORT` gets 1 event with `type` `job.dead`, `site` `djinni`, `cycleId` `null`, `jobKey` `query-7` and `details` `{ kind: 'query', siteQueryId: 7 }`
+
 #### Scenario: Job that ends the retries goes to the dead-letter queue
 
 - **GIVEN** a database test with the worker, and the fake runner throws for each attempt

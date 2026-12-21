@@ -60,8 +60,9 @@ describe('Site queues', () => {
       'scrape-site-dou',
       'scrape-site-happymonday',
     ]);
+    // The site queues also have `deadLetter` (openspec change 261217-1355, AL6).
     for (const handler of queues) {
-      expect(handler.queueOptions).toEqual({
+      expect(handler.queueOptions).toMatchObject({
         policy: 'stately',
         retryLimit: 2,
         retryDelay: 120,
