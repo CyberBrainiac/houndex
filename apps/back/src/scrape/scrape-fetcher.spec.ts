@@ -8,7 +8,10 @@ import { nodeError, res } from './test-utils.js';
 // openspec/changes/261217-1330-scrape-errors/specs/scrape-errors/spec.md.
 // The fetcher gets a fake safeFetch(), the fake timers of Vitest and a jitter factor of 1.
 
-const list: ResponseExpectation = { kind: 'list', contentTypes: ['text/html'] };
+const list: ResponseExpectation & { kind: 'list' } = {
+  kind: 'list',
+  contentTypes: ['text/html'],
+};
 const request = { url: 'https://jobs.example/list' };
 
 /**

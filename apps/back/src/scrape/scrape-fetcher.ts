@@ -18,6 +18,9 @@ export type SafeFetchFn = (
   options?: SafeFetchOptions,
 ) => Promise<SafeResponse>;
 
+/** The token of the SafeFetchFn of the engine (openspec change 261217-1331, EN5). */
+export const SAFE_FETCH = Symbol('SAFE_FETCH');
+
 /** One request to a site: a GET of the URL. */
 export interface ScrapeRequest {
   readonly url: string;

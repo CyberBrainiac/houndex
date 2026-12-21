@@ -396,7 +396,7 @@ A crashed worker cannot report itself, and the stale check runs in the same work
 
 **To connect a new site:** add the adapter file, the saved pages of the site as test fixtures, the host in the allowlist, the filter table of the site, and the site ID in `SCRAPER_SITES`. The rest of the code is shared.
 
-**Adapter contract (summary).** An adapter has:
+**Adapter contract (summary).** The code is `SiteAdapter` in [`apps/back/src/scrape/engine/site-adapter.ts`](../apps/back/src/scrape/engine/site-adapter.ts) (change `261217-1331`); the engine is `scrape-engine.ts` next to it. An adapter has:
 
 | Member                  | Purpose                                                                  |
 | ----------------------- | ------------------------------------------------------------------------ |

@@ -77,6 +77,19 @@ export class RunLogService {
     return new Set(rows.map((row) => row.siteQueryId));
   }
 
+  /**
+   * The start of the last `done` run of the site, or `null`. A feed site reads its feed since
+   * this time (openspec change 261217-1331, EN11).
+   */
+  async lastDoneStartedAt(site: SiteId): Promise<Date | null> {
+    const run = await this.prisma.scrapeRun.findFirst({
+      where: { site, status: 'done' },
+      orderBy: { startedAt: 'desc' },
+      select: { startedAt: true },
+    });
+    return run?.startedAt ?? null;
+  }
+
   /** A new `running` run. */
   startRun(run: NewRun): Promise<ScrapeRun> {
     const now = new Date();

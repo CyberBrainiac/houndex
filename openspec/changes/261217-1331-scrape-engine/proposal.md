@@ -1,6 +1,6 @@
 # 261217-1331 — Scrape engine and adapter contract
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261217-1325 (`SITE_QUERY_RUNNER`, `SCRAPER_SITES`, `last_scraped_at`), 261217-1330 (`ScrapeFetcher`, `ScrapeError`, `SnapshotService`)
 Decisions: EN1–EN14 (`design.md` §1)

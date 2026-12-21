@@ -97,6 +97,7 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 | [`docs/security.md`](docs/security.md)                               | The security rules of this repository: what each rule asks, why, and how it is checked. Start here for security.                                              |
 | [`docs/claude-code-tools-setup.md`](docs/claude-code-tools-setup.md) | The Claude Code tools of this repository.                                                                                                                     |
 | [`docs/scraper-architecture.md`](docs/scraper-architecture.md)       | Architecture of the vacancy scrapers: terms, rules, decisions, sites, worker and jobs, tables, deduplication, errors, alerts, integration rules, future work. |
+| [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                |
 
 ---
 

@@ -83,10 +83,11 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     ),
   };
   const controller = new AbortController();
+  const progress = vi.fn(async () => {});
   const context: RunContext = {
     run: { id: 7, cycleId: 3, site: 'dou' },
     signal: controller.signal,
-    progress: vi.fn(async () => {}),
+    progress,
   };
   const engine = new ScrapeEngine(
     new AdapterRegistry([adapter]),
@@ -107,6 +108,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     runLog,
     controller,
     context,
+    progress,
     session,
     urls,
     saved,
@@ -149,7 +151,7 @@ describe('Bot identity', () => {
 
 describe('Page loop', () => {
   it('Engine follows the next cursor', async () => {
-    const { session, urls, context } = setup(testAdapter(), {
+    const { session, urls, progress } = setup(testAdapter(), {
       [P1]: page(P1, fixture('page-1.json')),
       [P2]: page(P2, fixture('page-2.json')),
     });
@@ -161,7 +163,7 @@ describe('Page loop', () => {
       outcome: 'done',
       totals: { pages: 2, requests: 2, found: 3, newCount: 3 },
     });
-    expect(context.progress).toHaveBeenCalledTimes(2);
+    expect(progress).toHaveBeenCalledTimes(2);
   });
 });
 
