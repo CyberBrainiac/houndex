@@ -4,12 +4,16 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/scrape/errors/classify-response.spec.ts` — "Block response", "Status classes", "Content type check".
-- [ ] NEW `apps/back/src/scrape/errors/to-scrape-error.spec.ts` — "Errors of the request".
-- [ ] NEW `apps/back/src/scrape/scrape-fetcher.spec.ts` — "Request retries", "Retry budget", "Pace after an overload".
-- [ ] NEW `apps/back/test/snapshot.db-spec.ts` — "Snapshot of a bad response".
+- [x] NEW `apps/back/src/scrape/errors/classify-response.spec.ts` — "Block response", "Status classes", "Content type check".
+- [x] NEW `apps/back/src/scrape/errors/to-scrape-error.spec.ts` — "Errors of the request".
+- [x] NEW `apps/back/src/scrape/scrape-fetcher.spec.ts` — "Request retries", "Retry budget", "Pace after an overload".
+- [x] NEW `apps/back/test/snapshot.db-spec.ts` — "Snapshot of a bad response".
 
 Run `pnpm --filter back test classify-response to-scrape-error scrape-fetcher` and `pnpm --filter back test:db snapshot`. Expected failure: the files do not exist.
+
+The helper `res()` of the tests is in NEW `apps/back/src/scrape/test-utils.ts` (the build skips it).
+
+Result (2026-12-21): the 4 files fail for the expected reason: `Cannot find module` for `classify-response.js`, `scrape.error.js`, `scrape-fetcher.js` and `snapshot.service.js`.
 
 ## 2. Code (step 5)
 
