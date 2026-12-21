@@ -4,11 +4,15 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/scrape/engine/test-adapter.ts` and NEW JSON fixtures in `apps/back/src/scrape/engine/fixtures/` — `TestAdapter` in `search` mode, a `feed` variant and an optional `detail`.
-- [ ] NEW `apps/back/src/scrape/engine/adapter-registry.spec.ts` — "Adapter registry check".
-- [ ] NEW `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Bot identity", "Page loop", "Stop rules", "Card check", "Vacancy pages", "Block ends the site", "Stop between pages", "Feed mode". Set the date with `vi.setSystemTime()`.
+- [x] NEW `apps/back/src/scrape/engine/test-adapter.ts` and NEW JSON fixtures in `apps/back/src/scrape/engine/fixtures/` — `TestAdapter` in `search` mode, a `feed` variant and an optional `detail`.
+- [x] NEW `apps/back/src/scrape/engine/adapter-registry.spec.ts` — "Adapter registry check".
+- [x] NEW `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Bot identity", "Page loop", "Stop rules", "Card check", "Vacancy pages", "Block ends the site", "Stop between pages", "Feed mode". Set the date with `vi.setSystemTime()`.
+- [x] NEW `apps/back/test/scrape-engine.db-spec.ts` — "Feed mode" (scenario "Prepare reads the feed since the last run") with the real `RunLogService`: `since` comes from the last `done` run of the site.
+- [x] `apps/back/src/worker-bootstrap.spec.ts` — `SCRAPER_SITES` is empty: no site has an adapter yet, and the start check refuses an enabled site with no adapter (EN3).
 
-Run `pnpm --filter back test adapter-registry scrape-engine`. Expected failure: the engine files do not exist.
+Run `pnpm --filter back test adapter-registry scrape-engine` and `pnpm --filter back test:db scrape-engine`. Expected failure: the engine files do not exist.
+
+Result (2026-12-21): the 3 files fail for the expected reason: `Cannot find module` for `adapter-registry.js`. The 3 tests of `worker-bootstrap.spec.ts` pass.
 
 ## 2. Code (step 5)
 

@@ -1,0 +1,12 @@
+{
+  "items": [
+    { "id": "a", "title": "Node.js Developer", "date": "2026-12-15T09:00:00Z" },
+    {
+      "id": "b",
+      "title": "Senior Node.js Engineer",
+      "date": "2026-12-15T10:30:00Z"
+    }
+  ],
+  "next": "p2",
+  "empty": false
+}

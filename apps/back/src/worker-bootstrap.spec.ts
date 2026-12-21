@@ -29,6 +29,9 @@ let app: INestApplicationContext | undefined;
 let logSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  // The start check of the adapters needs an adapter for each enabled site, and no site has
+  // one yet: the adapter changes add them (openspec change 261217-1331, EN3).
+  vi.stubEnv('SCRAPER_SITES', '');
   logSpy = vi.spyOn(Logger, 'log').mockImplementation(() => {});
   vi.spyOn(ConsoleLogger.prototype, 'log').mockImplementation(() => {});
 });
