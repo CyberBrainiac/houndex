@@ -1,6 +1,6 @@
 # 261217-1344 — Djinni adapter
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261217-1331 (`SiteAdapter`, `PostingDraft`), 261217-1337 (vacancy tables), 261217-1338 (cheerio)
 Decisions: DJ1–DJ9 (`design.md` §1)
@@ -20,14 +20,14 @@ Today the scrape jobs read no Djinni vacancy.
 
 ## Impact
 
-| Area      | Items                                                                                                                                                                                                                                                               |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoints | No change                                                                                                                                                                                                                                                           |
-| Files     | NEW `apps/back/src/scrape/sites/djinni/` (`djinni.adapter.ts`, `djinni.schema.ts`, `fixtures/`), NEW `packages/shared/src/utils/date.ts`, `packages/shared/src/index.ts`, `apps/back/src/common/outbound/allowed-hosts.ts`, `apps/back/src/scrape/scrape.module.ts` |
-| Tests     | NEW `apps/back/src/scrape/sites/djinni/djinni.adapter.spec.ts`, NEW `packages/shared/src/utils/date.spec.ts`                                                                                                                                                        |
-| Docs      | `docs/general-utility.md` §4.3, `docs/houndex-bot.md` (site list), `docs/scraper-architecture.md` §4                                                                                                                                                                |
-| Database  | No change                                                                                                                                                                                                                                                           |
-| Front app | No change                                                                                                                                                                                                                                                           |
+| Area      | Items                                                                                                                                                                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoints | No change                                                                                                                                                                                                                                                                                     |
+| Files     | NEW `apps/back/src/scrape/sites/djinni/` (`djinni.adapter.ts`, `djinni.schema.ts`, `fixtures/`), NEW `packages/shared/src/utils/date.ts`, `packages/shared/src/index.ts`, `apps/back/src/common/outbound/allowed-hosts.ts`, `apps/back/src/scrape/scrape.module.ts`, `apps/back/.env.example` |
+| Tests     | NEW `apps/back/src/scrape/sites/djinni/djinni.adapter.spec.ts`, NEW `packages/shared/src/utils/date.spec.ts`, `apps/back/src/worker-bootstrap.spec.ts`                                                                                                                                        |
+| Docs      | `docs/general-utility.md` §4.3, `docs/houndex-bot.md` (site list), `docs/scraper-architecture.md` §4 and §13                                                                                                                                                                                  |
+| Database  | No change                                                                                                                                                                                                                                                                                     |
+| Front app | No change                                                                                                                                                                                                                                                                                     |
 
 ## Validation
 

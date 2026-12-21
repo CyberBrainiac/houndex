@@ -29,10 +29,10 @@ let app: INestApplicationContext | undefined;
 let logSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  // The start check of the adapters needs an adapter for each enabled site. Happy Monday and
-  // DOU have one: the adapter change of Djinni adds its own (openspec change 261217-1331, EN3;
-  // 261217-1338; 261217-1343).
-  vi.stubEnv('SCRAPER_SITES', 'happymonday,dou');
+  // The start check of the adapters needs an adapter for each enabled site: the default
+  // (no variable) enables all sites, and each site has one (openspec change 261217-1331, EN3;
+  // 261217-1338; 261217-1343; 261217-1344).
+  vi.stubEnv('SCRAPER_SITES', undefined);
   logSpy = vi.spyOn(Logger, 'log').mockImplementation(() => {});
   vi.spyOn(ConsoleLogger.prototype, 'log').mockImplementation(() => {});
 });

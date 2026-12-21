@@ -10,6 +10,7 @@ import { VACANCY_SINK } from './engine/vacancy-sink.js';
 import { RunLogService } from './run-log.service.js';
 import { SAFE_FETCH } from './scrape-fetcher.js';
 import { SITE_QUERY_RUNNER } from './site-query-runner.js';
+import { DjinniAdapter } from './sites/djinni/djinni.adapter.js';
 import { DouAdapter } from './sites/dou/dou.adapter.js';
 import { HappyMondayAdapter } from './sites/happymonday/happymonday.adapter.js';
 import { SnapshotService } from './snapshot.service.js';
@@ -21,6 +22,7 @@ import { SnapshotService } from './snapshot.service.js';
 const siteAdapters: SiteAdapter[] = [
   new HappyMondayAdapter(),
   new DouAdapter(),
+  new DjinniAdapter(),
 ];
 
 /**

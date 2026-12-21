@@ -18,7 +18,7 @@ The sites:
 
 - [Happy Monday](https://happymonday.ua): only its official feed for aggregators (`/jobs-feed.json`), the jobs changed since the last run. One request every 2.5 seconds or more.
 - [DOU](https://jobs.dou.ua): only its public RSS search (`/vacancies/feeds/?search=<keyword>`), one request for each search. One request every 3 seconds or more.
-- [Djinni](https://djinni.co): planned.
+- [Djinni](https://djinni.co): only its public search pages (`/jobs/?all_keywords=<keyword>`), page by page, until the vacancies are older than 14 days. One request every 3 seconds or more.
 
 ## How fast
 

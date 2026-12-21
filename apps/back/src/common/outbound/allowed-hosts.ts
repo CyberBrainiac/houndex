@@ -16,4 +16,6 @@ export const ALLOWED_HOSTS: readonly AllowedHost[] = [
   { host: 'happymonday.ua', maxConcurrent: 1, minIntervalMs: 2500 },
   // The RSS search of DOU: one request every 3 s (openspec change 261217-1343, DO1).
   { host: 'jobs.dou.ua', maxConcurrent: 1, minIntervalMs: 3000 },
+  // The search pages of Djinni: one request every 3 s (openspec change 261217-1344, DJ1).
+  { host: 'djinni.co', maxConcurrent: 1, minIntervalMs: 3000 },
 ];
