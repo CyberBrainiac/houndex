@@ -1,6 +1,6 @@
 # 261217-1344 — Djinni adapter
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261217-1331 (`SiteAdapter`, `PostingDraft`), 261217-1337 (vacancy tables), 261217-1338 (cheerio)
 Decisions: DJ1–DJ9 (`design.md` §1)
@@ -31,7 +31,7 @@ Today the scrape jobs read no Djinni vacancy.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `djinni-adapter` (NEW): 4 ADDED requirements, 10 scenarios. Capability `shared-helpers`: 1 ADDED requirement, 3 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `djinni-adapter` (NEW): 4 ADDED requirements, 11 scenarios. Capability `shared-helpers`: 1 ADDED requirement, 3 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `ALLOWED_HOSTS`, `HostLimiter`, `collapseSpaces()` (change `261217-1324`), `SiteAdapter`, `ScrapeError` (changes `261217-1331`, `261217-1330`) and cheerio (change `261217-1338`) exist. The adapter, its files and the helper are marked NEW.
 - [x] 3. No conflict — this change adds an entry to `SITE_ADAPTERS` and a host to `ALLOWED_HOSTS`. Change `261217-1343` adds another requirement to `shared-helpers` with another name.
 - [x] 4. Decisions — DJ1: "Djinni pace". DJ2, DJ3: "Search request of Djinni". DJ4: "Result page of Djinni". DJ5–DJ7: "Card of Djinni". DJ6: "Kyiv local time". DJ8, DJ9: tasks and the doc update.

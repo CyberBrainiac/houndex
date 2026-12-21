@@ -3,6 +3,7 @@
 Shared data of the examples:
 
 - The fixtures of `design.md` DJ9. `job1` of `search-page-1.html` has `identifier` 862777, the title `Senior  Back-end Developer`, the URL `https://djinni.co/jobs/862777-senior-back-end-developer/`, the company `Acme`, the category `Node.js`, `jobLocationType` `TELECOMMUTE`, `monthsOfExperience` 60, `datePosted` `2026-12-16T16:22:17.562600` and `baseSalary` `{ currency: 'USD', value: { minValue: 6500, maxValue: 7500, unitText: 'MONTH' } }`.
+- `job2` of `search-page-1.html` has no `hiringOrganization`, no `baseSalary` and no `jobLocationType`, and one `jobLocation` with `addressLocality` `['Kyiv', 'Lviv']`.
 - `query` is the `djinni` site query with the keyword `node.js` and no filters.
 
 ## ADDED Requirements
@@ -28,16 +29,16 @@ Shared data of the examples:
 
 ### Requirement: Result page of Djinni
 
-`parseList()` SHALL give each `JobPosting` of the JSON-LD array as a card, and `nextCursor` = the page of `<link rel="next">` or `null`. A page with no JSON-LD array and the text `No jobs found` SHALL give `empty: true`. A page with no JSON-LD array and no such text SHALL give `listFound: false`.
+`parseList()` SHALL give each `JobPosting` of the JSON-LD array as a card. `nextCursor` SHALL be the page after the current page when a link of the pagination goes to it, else `null`. The current page is the `page` parameter of the response URL, or 1. A page with no JSON-LD array and the text `No jobs found` SHALL give `empty: true`. A page with no JSON-LD array and no such text SHALL give `listFound: false`.
 
 #### Scenario: Page with a next page
 
-- **WHEN** `parseList()` runs with `search-page-1.html`
+- **WHEN** `parseList()` runs with `search-page-1.html` and the URL of the first page
 - **THEN** the result has 3 cards, `listFound: true`, `empty: false` and `nextCursor: 2`
 
 #### Scenario: Last page of Djinni
 
-- **WHEN** `parseList()` runs with `search-last.html`
+- **WHEN** `parseList()` runs with `search-last.html` and the URL of page 3
 - **THEN** the result has `nextCursor: null`
 
 #### Scenario: Search with no results
@@ -66,6 +67,11 @@ Shared data of the examples:
 
 - **WHEN** `toPosting()` runs with `job1` with no `baseSalary` and no `jobLocationType`
 - **THEN** the draft has `salary: null` and `remote: null`
+
+#### Scenario: Anonymous card with cities
+
+- **WHEN** `toPosting(job2)` runs
+- **THEN** the draft has `companyName: null`, the cities `['Kyiv', 'Lviv']`, `salary: null` and `remote: null`
 
 ### Requirement: Djinni pace
 
