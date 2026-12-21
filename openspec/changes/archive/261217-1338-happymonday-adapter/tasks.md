@@ -22,7 +22,7 @@ Run `pnpm --filter back test html happymonday`. Expected failure: `html.ts` and 
 - [x] `docs/houndex-bot.md` — Happy Monday in the site list: the official feed, one request every 2.5 s or more.
 - [x] `docs/scraper-architecture.md` §4 — the feed request uses the group `it`; each run reads the changes since the last run.
 - [x] Run the engine, the adapter and the ingest together on the test database (a temporary test, not kept), with the fixtures as the feed: `prepare()` reads 2 pages (2 requests, 5 new postings); the site queries `c++`, `automation` and `it` find 1, 1 and 2 postings (the categories `Інші / IT / …` have `it` as a word). A second `prepare()` gives 5 found and 0 new. The built worker with `SCRAPER_SITES=happymonday` starts, and `SIGTERM` logs `Worker stopped`.
-- [ ] At the archive (README §9): make `openspec/specs/happymonday-adapter/spec.md` and `openspec/specs/back-helpers/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/happymonday-adapter/spec.md` and `openspec/specs/back-helpers/spec.md`.
 
 ## 3. Checks
 

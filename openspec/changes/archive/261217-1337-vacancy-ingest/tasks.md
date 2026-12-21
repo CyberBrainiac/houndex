@@ -22,7 +22,7 @@ Run `pnpm --filter back test content-hash` and `pnpm --filter back test:db vacan
 - [x] `openspec/README.md` §10 — the terms "Posting", "Canonical vacancy", "Posting match", "Content hash" with `(NEW in change 261217-1337)`.
 - [x] `docs/scraper-architecture.md` §6.1 — `posting_match` has `created_at`, `vacancy_posting` has `categories`. §7 level 1 — the read with `FOR UPDATE` and the unique index as the guard.
 - [x] `apps/back/src/scrape/engine/posting-draft.ts` — the salary `min` and `max` get the maximum of a PostgreSQL `integer` (2,147,483,647). Without it a wrong amount fails the write of the whole page; with it the card is bad (EN8 of change `261217-1331`).
-- [ ] At the archive (README §9): make `openspec/specs/vacancy-ingest/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/vacancy-ingest/spec.md`.
 
 ## 3. Checks
 
