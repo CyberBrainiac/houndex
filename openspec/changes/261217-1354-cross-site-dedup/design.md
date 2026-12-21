@@ -13,11 +13,12 @@
 
 ## 2. Normalization of the key
 
-| Part        | Steps                                                                                                                                                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Company     | Lower case. Remove the quotes `« » " ' ’ “ ” \``. Change `.`and`,`to a space. Remove the legal forms as whole words:`тов`, `тзов`, `фоп`, `пп`, `прат`, `пат`, `llc`, `inc`, `ltd`, `gmbh`, `corp`, `llp`. `collapseSpaces()`and`trim`. |
-| Title       | Lower case. Change `–` and `—` to `-`. `collapseSpaces()` and `trim`.                                                                                                                                                                   |
-| Date (anon) | `publishedAt` as a date in `Europe/Kyiv`, `YYYY-MM-DD`.                                                                                                                                                                                 |
+| Part        | Steps                                                                                                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Company     | Lower case. Remove the quotes and apostrophes `` « » " ' ’ ‘ “ ” „ ʼ ` ``. Change `.` and `,` to a space. Remove the legal forms as whole words: `тов`, `тзов`, `фоп`, `пп`, `прат`, `пат`, `llc`, `inc`, `ltd`, `gmbh`, `corp`, `llp`. `collapseSpaces()` and `trim`. |
+| Title       | Lower case. Change `–` and `—` to `-`. `collapseSpaces()` and `trim`.                                                                                                                                                                                                  |
+| Date (anon) | `publishedAt` as a date in `Europe/Kyiv`, `YYYY-MM-DD`.                                                                                                                                                                                                                |
+| Length      | The key is cut to 520 characters, the size of the column. Lower case can make a letter longer (`İ` gives two characters), so a title of 300 characters can give a longer key.                                                                                          |
 
 | Draft                                                                  | Key                                    |
 | ---------------------------------------------------------------------- | -------------------------------------- |

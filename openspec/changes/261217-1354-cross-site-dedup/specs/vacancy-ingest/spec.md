@@ -23,12 +23,17 @@ Shared data of the examples:
 
 ### Requirement: Dedup key
 
-`dedupKey(draft)` SHALL give `named:<company>|<title>` for a draft with a company, and `anon:<title>|<Kyiv date>` for a draft with no company, with the steps of change `261217-1354` `design.md` §2. A company that is empty after the steps SHALL count as no company.
+`dedupKey(draft)` SHALL give `named:<company>|<title>` for a draft with a company, and `anon:<title>|<Kyiv date>` for a draft with no company, with the steps of change `261217-1354` `design.md` §2. A company that is empty after the steps SHALL count as no company. The key SHALL have at most 520 characters.
 
 #### Scenario: Legal form and quotes do not change the key
 
 - **WHEN** `dedupKey()` runs with the company `ТОВ «Acme»` and with the company `Acme, LLC`, both with the title `Senior Node.js Developer`
 - **THEN** both keys are `named:acme|senior node.js developer`
+
+#### Scenario: Ukrainian quotes do not change the key
+
+- **WHEN** `dedupKey()` runs with the company `ТОВ „Acme“` and the title `Senior Node.js Developer`
+- **THEN** the key is `named:acme|senior node.js developer`
 
 #### Scenario: Anonymous key has the Kyiv date
 
@@ -39,6 +44,11 @@ Shared data of the examples:
 
 - **WHEN** `dedupKey()` runs with the company `LLC`, the title `QA Engineer` and `publishedAt` 2026-12-16T10:00:00Z
 - **THEN** the key is `anon:qa engineer|2026-12-16`
+
+#### Scenario: Long key is cut to the column size
+
+- **WHEN** `dedupKey()` runs with the company `Acme` and a title of 300 letters `İ`
+- **THEN** the key has 520 characters
 
 ### Requirement: Same vacancy on two sites
 
