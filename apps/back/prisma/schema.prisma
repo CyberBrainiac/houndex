@@ -161,8 +161,13 @@ model Vacancy {
   createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
   // The latest last_seen_at of its postings.
   lastSeenAt DateTime         @map("last_seen_at") @db.Timestamptz
+  // The key of its first posting; it does not change. The rows of before the key have
+  // `legacy:<id>` (openspec change 261217-1354, CD1, CD5).
+  dedupKey   String           @map("dedup_key") @db.VarChar(520)
   postings   VacancyPosting[]
 
+  // Not unique: a repost after months and two anonymous employers have the same key (CD1).
+  @@index([dedupKey])
   @@map("vacancy")
 }
 

@@ -25,7 +25,9 @@ beforeEach(async () => {
   await addSiteQuery('dou');
   await addSiteQuery('happymonday');
   for (let i = 0; i < 3; i++) {
-    await prisma.vacancy.create({ data: { lastSeenAt: NOW } });
+    await prisma.vacancy.create({
+      data: { lastSeenAt: NOW, dedupKey: `legacy:${i + 1}` },
+    });
   }
   await addPosting('dou', 'd1', 1);
   await addPosting('happymonday', 'h1', 2);

@@ -301,12 +301,16 @@ flowchart TD
 
 **Level 2: the same vacancy on different sites.** It runs only for a new posting.
 
-1. Make the dedup key from the normalized company and title:
+1. Make the dedup key from the normalized company and title (`dedupKey()` in `apps/back/src/vacancy/dedup-key.ts`, change `261217-1354`):
    - with a company: `named:<company>|<title>`;
-   - with no company: `anon:<title>|<publication date, Kyiv time>`.
+   - with no company: `anon:<title>|<publication date, Kyiv time>`;
+   - company: lower case, no quotes and apostrophes, `.` and `,` become spaces, no legal forms as whole words (`тов`, `тзов`, `фоп`, `пп`, `прат`, `пат`, `llc`, `inc`, `ltd`, `gmbh`, `corp`, `llp`). A company of only a legal form is no company;
+   - title: lower case, `–` and `—` become `-`;
+   - both: one space between words, no spaces at the edges. The key has at most 520 characters.
 2. Find a candidate: a canonical vacancy with the same key and `last_seen_at` in the last 14 days. An older vacancy is not a candidate: a repost after months is a new vacancy.
 3. Anonymous key only: the candidate must have no posting from the same site. Two anonymous vacancies with the same title on the same day on one site are most likely two employers.
-4. Candidate found: link the posting to it. No candidate: make a new canonical vacancy.
+4. Candidate found: link the posting to it and set its `last_seen_at` to now. No candidate: make a new canonical vacancy with the key.
+5. A later change of the title or the company does not move a posting to another vacancy: the key of a vacancy does not change. The rows of before the key have `legacy:<id>`.
 
 **Parallel site jobs.** Two site jobs can find the same vacancy in the same second. Steps 2 to 4 run in one interactive `prisma.$transaction` after a transaction lock on the key: `pg_advisory_xact_lock(hashtextextended(<dedup key>, 0))`. Jobs with other keys do not wait. PostgreSQL frees the lock at commit, at rollback and when the connection drops. The dedup key has a normal index, not a unique index, because two canonical vacancies with the same key are valid (a repost, two anonymous employers).
 

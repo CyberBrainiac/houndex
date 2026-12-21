@@ -10,12 +10,21 @@ import type {
 } from '../scrape/engine/vacancy-sink.js';
 import type { SiteId, SiteQuery } from '../site-query/site-query.types.js';
 import { contentHash } from './content-hash.js';
+import { dedupKey, isAnonymousKey } from './dedup-key.js';
 import { keywordPattern } from './keyword-pattern.js';
 
 // The vacancy ingest: the postings of the sites and their matches
-// (openspec change 261217-1337, VI2–VI11, design.md §3).
+// (openspec change 261217-1337, VI2–VI11, design.md §3), and the link of a new posting to the
+// vacancy of the same key on another site (openspec change 261217-1354, CD3–CD6).
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The result of the transaction of one draft. */
+interface SavedDraft {
+  readonly state: DraftState;
+  /** The candidate vacancy that a new posting links to (CD4). */
+  readonly linkedTo?: number;
+}
 
 /** The row of a known posting, locked for the transaction. */
 interface KnownPosting {
@@ -133,7 +142,7 @@ export class IngestService implements VacancySink {
   }
 
   /** One draft: read with a lock, then insert or update, then the match row (design.md §3). */
-  private saveOne(
+  private async saveOne(
     site: SiteId,
     siteQueryId: number | null,
     draft: PostingDraft,
@@ -142,49 +151,80 @@ export class IngestService implements VacancySink {
     const hash = contentHash(draft);
     // One site job at a time gives one writer for each site. The unique index on
     // (site, external_id) is the last guard: a violation fails the transaction (VI3).
-    return this.prisma.$transaction(async (tx) => {
-      const [known] = await tx.$queryRaw<KnownPosting[]>`
-        SELECT id, vacancy_id AS "vacancyId", content_hash AS "contentHash",
-          status::text AS status
-        FROM vacancy_posting
-        WHERE site = ${site}::"Site" AND external_id = ${draft.externalId}
-        FOR UPDATE`;
-      let postingId: number;
-      let state: DraftState;
-      if (known) {
-        postingId = known.id;
-        state = await this.updateKnown(tx, known, draft, hash, now);
-      } else {
-        postingId = await this.insertNew(tx, site, draft, hash, now);
-        state = 'new';
-      }
-      if (siteQueryId !== null) {
-        await tx.postingMatch.createMany({
-          data: [{ siteQueryId, postingId, createdAt: now }],
-          skipDuplicates: true,
-        });
-      }
-      return state;
-    });
+    const saved = await this.prisma.$transaction(
+      async (tx): Promise<SavedDraft> => {
+        const [known] = await tx.$queryRaw<KnownPosting[]>`
+          SELECT id, vacancy_id AS "vacancyId", content_hash AS "contentHash",
+            status::text AS status
+          FROM vacancy_posting
+          WHERE site = ${site}::"Site" AND external_id = ${draft.externalId}
+          FOR UPDATE`;
+        let postingId: number;
+        let result: SavedDraft;
+        if (known) {
+          postingId = known.id;
+          result = {
+            state: await this.updateKnown(tx, known, draft, hash, now),
+          };
+        } else {
+          const added = await this.insertNew(tx, site, draft, hash, now);
+          postingId = added.postingId;
+          result = { state: 'new', linkedTo: added.linkedTo };
+        }
+        if (siteQueryId !== null) {
+          await tx.postingMatch.createMany({
+            data: [{ siteQueryId, postingId, createdAt: now }],
+            skipDuplicates: true,
+          });
+        }
+        return result;
+      },
+    );
+    if (saved.linkedTo !== undefined) {
+      // After the commit: the IDs only, no title and no company (CD6, SEC-10.6).
+      this.logger.debug({
+        event: 'dedup',
+        message: `Posting ${site}/${draft.externalId} linked to vacancy ${saved.linkedTo}`,
+      });
+    }
+    return saved.state;
   }
 
-  /** A new posting with its own vacancy (VI4). */
+  /**
+   * A new posting: it links to the candidate vacancy of its dedup key, or to a new vacancy
+   * with the key (VI4, CD3, CD4).
+   */
   private async insertNew(
     tx: Prisma.TransactionClient,
     site: SiteId,
     draft: PostingDraft,
     hash: string,
     now: Date,
-  ): Promise<number> {
-    const vacancy = await tx.vacancy.create({
-      data: { lastSeenAt: now },
-      select: { id: true },
-    });
+  ): Promise<{ postingId: number; linkedTo?: number }> {
+    const key = dedupKey(draft);
+    // The search and the insert of one key run one at a time; other keys do not wait.
+    // PostgreSQL frees the lock at the end of the transaction (CD3).
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`;
+    const candidate = await this.findCandidate(tx, site, key, now);
+    let vacancyId: number;
+    if (candidate) {
+      vacancyId = candidate.id;
+      await tx.vacancy.update({
+        where: { id: vacancyId },
+        data: { lastSeenAt: now },
+      });
+    } else {
+      const vacancy = await tx.vacancy.create({
+        data: { lastSeenAt: now, dedupKey: key },
+        select: { id: true },
+      });
+      vacancyId = vacancy.id;
+    }
     const posting = await tx.vacancyPosting.create({
       data: {
         site,
         externalId: draft.externalId,
-        vacancyId: vacancy.id,
+        vacancyId,
         ...scrapedFields(draft, hash),
         publishedAt: draft.publishedAt,
         siteUpdatedAt: draft.updatedAt,
@@ -194,7 +234,32 @@ export class IngestService implements VacancySink {
       },
       select: { id: true },
     });
-    return posting.id;
+    return {
+      postingId: posting.id,
+      ...(candidate && { linkedTo: candidate.id }),
+    };
+  }
+
+  /**
+   * The vacancy of the key that someone saw in the last 14 days, the latest first. A repost
+   * after months is a new vacancy. For an anonymous key, a vacancy with a posting of the same
+   * site is another employer (CD4).
+   */
+  private findCandidate(
+    tx: Prisma.TransactionClient,
+    site: SiteId,
+    key: string,
+    now: Date,
+  ): Promise<{ id: number } | null> {
+    return tx.vacancy.findFirst({
+      where: {
+        dedupKey: key,
+        lastSeenAt: { gt: new Date(now.getTime() - FRESH_DAYS * DAY_MS) },
+        ...(isAnonymousKey(key) && { postings: { none: { site } } }),
+      },
+      orderBy: [{ lastSeenAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
   }
 
   /** New dates always; new fields only for a new hash or a closed posting (VI5). */
