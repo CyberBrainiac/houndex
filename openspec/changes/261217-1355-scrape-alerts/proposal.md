@@ -1,6 +1,6 @@
 # 261217-1355 — Scrape alerts
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261217-1319 (`JobHandler`, `deadLetter` option), 261217-1325 (`ScrapeSiteJob`, run end states), 261217-1330 (`ScrapeError` kinds)
 Decisions: AL1–AL8 (`design.md` §1)

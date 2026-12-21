@@ -1,6 +1,6 @@
 # 261217-1338 — Happy Monday adapter
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261217-1331 (`SiteAdapter`, `PostingDraft`, feed mode), 261217-1337 (`matchFeed()`)
 Decisions: HM1–HM8 (`design.md` §1)

@@ -1,6 +1,6 @@
 # 261217-1318 — Database access with Prisma
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: none
 Decisions: DB1–DB11 (`design.md` §1)

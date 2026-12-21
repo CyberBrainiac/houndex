@@ -1,6 +1,6 @@
 # 261217-1357 — Scrape status endpoint and stale check
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261217-1325 (run log, `SCRAPER_SITES`), 261217-1355 (`ALERT_PORT`)
 Decisions: ST1–ST7 (`design.md` §1)

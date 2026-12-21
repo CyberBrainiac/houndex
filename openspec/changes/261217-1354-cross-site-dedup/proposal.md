@@ -1,6 +1,6 @@
 # 261217-1354 — Cross-site deduplication
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261217-1337 (`vacancy`, `IngestService.save()`)
 Decisions: CD1–CD6 (`design.md` §1)

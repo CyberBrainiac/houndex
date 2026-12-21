@@ -1,6 +1,6 @@
 # 261217-1358 — Vacancy freshness and daily maintenance
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261217-1330 (`scrape_snapshot`), 261217-1337 (`vacancy_posting`), 261217-1354 (candidate window)
 Decisions: FM1–FM4 (`design.md` §1)
