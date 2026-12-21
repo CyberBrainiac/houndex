@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
+import { AlertsModule } from './alerts/alerts.module.js';
 import type { Env } from './common/config/env.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { QueueModule } from './common/queue/queue.module.js';
 import type { JobHandlerProvider } from './common/queue/queue.module.js';
 import { ScrapeCycleJob } from './scrape/scrape-cycle.job.js';
+import { ScrapeDeadJob } from './scrape/scrape-dead.job.js';
 import { siteJobProvider } from './scrape/scrape-site.job.js';
 import { ScrapeModule } from './scrape/scrape.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
@@ -13,14 +15,22 @@ import { SiteQueryModule } from './site-query/site-query.module.js';
 /**
  * The one list of the job handlers of the worker. A feature that adds a job adds its handler
  * here (openspec change 261217-1319, JW2). The site jobs depend on SCRAPER_SITES
- * (openspec change 261217-1325, SR5).
+ * (openspec change 261217-1325, SR5). The dead-letter job of the site queues
+ * (openspec change 261217-1355, AL6).
  */
 export function workerHandlers(env: Env): JobHandlerProvider[] {
-  return [ScrapeCycleJob, ...env.SCRAPER_SITES.map(siteJobProvider)];
+  return [
+    ScrapeCycleJob,
+    ScrapeDeadJob,
+    ...env.SCRAPER_SITES.map(siteJobProvider),
+  ];
 }
 
-/** The modules whose providers the job handlers inject (openspec change 261217-1325, SR5). */
-const handlerModules = [ScrapeModule];
+/**
+ * The modules whose providers the job handlers inject (openspec change 261217-1325, SR5).
+ * AlertsModule gives ALERT_PORT (openspec change 261217-1355, AL1).
+ */
+const handlerModules = [ScrapeModule, AlertsModule];
 
 /** The root module of the worker process: no HTTP server (openspec change 261217-1319, JW1). */
 @Module({})

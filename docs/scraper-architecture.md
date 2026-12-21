@@ -104,7 +104,7 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - **Ingest.** Normalization, the write by the posting key, deduplication, and the link between a posting and the site queries that found it.
 - **Scheduler and queue.** pg-boss: the cycle schedule, one queue for each site, the job retries.
 - **Run log.** Tables `scrape_cycle`, `scrape_run` and `scrape_run_query`: the progress, the checkpoints and the totals.
-- **Alert port.** `AlertPort.critical(event)`. The admin Telegram channel connects to it later (section 9).
+- **Alert port.** `ALERT_PORT.send(event)`. The admin Telegram channel connects to it later (section 9).
 
 ```mermaid
 flowchart LR
@@ -117,7 +117,7 @@ flowchart LR
   ENG --> AD["site adapter<br/>parse, schema, convert"]
   AD -- "PostingDraft" --> ING["ingest<br/>upsert, dedup"]
   ING --> DB
-  ENG -- "block, layout change" --> AL["AlertPort"]
+  ENG -- "block, layout change" --> AL["ALERT_PORT"]
   DB -- "new vacancies" --> NOT["digest job<br/>(own schedule)"]
 ```
 
@@ -233,19 +233,19 @@ erDiagram
   scrape_run ||--o{ scrape_snapshot : "saves"
 ```
 
-| Table                      | Content                                                                                                                                                                                                                                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_request`           | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
-| `site_query`               | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
-| `user_site_query`          | Link between a search request and a site query.                                                                                                                                                                                                                                                            |
-| `scrape_cycle`             | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
-| `scrape_run`               | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
-| `scrape_run_query`         | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
-| `vacancy_posting`          | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
-| `vacancy`                  | Canonical vacancy: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings).                                                                                                                                                                                                      |
-| `posting_match`            | Which site query found which posting, and `created_at`: when it found the posting first. The filter "keywords that found it" (MVP-09) and the digest use it.                                                                                                                                               |
-| `scrape_snapshot`          | A saved response: run, site, URL, status, headers, gzipped body, error class, `created_at` (section 8.2).                                                                                                                                                                                                  |
-| Alert event table (outbox) | Critical events, so an event is not lost when the process crashes (section 9).                                                                                                                                                                                                                             |
+| Table                  | Content                                                                                                                                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_request`       | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
+| `site_query`           | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
+| `user_site_query`      | Link between a search request and a site query.                                                                                                                                                                                                                                                            |
+| `scrape_cycle`         | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
+| `scrape_run`           | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
+| `scrape_run_query`     | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
+| `vacancy_posting`      | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
+| `vacancy`              | Canonical vacancy: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings).                                                                                                                                                                                                      |
+| `posting_match`        | Which site query found which posting, and `created_at`: when it found the posting first. The filter "keywords that found it" (MVP-09) and the digest use it.                                                                                                                                               |
+| `scrape_snapshot`      | A saved response: run, site, URL, status, headers, gzipped body, error class, `created_at` (section 8.2).                                                                                                                                                                                                  |
+| `alert_event` (outbox) | The alert events, so an event is not lost when the process crashes. `sent_at` is `null` until the alert channel sends the row (section 9).                                                                                                                                                                 |
 
 ### 6.2 Common vacancy shape
 
@@ -320,16 +320,16 @@ flowchart TD
 
 | Class                      | Signs                                                                                                    | Retry                                             | Action                                                 | Alert                                   |
 | -------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------ | --------------------------------------- |
-| Network and timeout        | Connection reset, DNS error, `TIMEOUT` from `safeFetch()`                                                | 2–3 times, growing delay with jitter (2, 8, 30 s) | Then the job fails, and the queue retries it once      | When the error share of a site is high  |
-| Overload                   | `429`, `503`, `Retry-After`                                                                              | After `Retry-After`                               | Lower the rate of the site until the end of the cycle  | When it repeats for the whole cycle     |
+| Network and timeout        | Connection reset, DNS error, `TIMEOUT` from `safeFetch()`                                                | 2–3 times, growing delay with jitter (2, 8, 30 s) | Then the job fails, and the queue retries it once      | `job.dead` when the retries do not help |
+| Overload                   | `429`, `503`, `Retry-After`                                                                              | After `Retry-After`                               | Lower the rate of the site until the end of the cycle  | None yet: future work (section 9)       |
 | Site server error          | `500`, `502`, `504`                                                                                      | As network                                        | As network                                             | As network                              |
 | Block                      | `403`, a captcha or "Just a moment" page, `cf-mitigated` header, redirect to login                       | No                                                | Stop the site until the end of the cycle. Never bypass | Critical, at once                       |
 | Result page not found      | `404` for a result page                                                                                  | No                                                | A request build bug, or the site changed its URLs      | Critical                                |
 | Vacancy not found          | `404` or a "вакансія закрита" marker on the vacancy page                                                 | No                                                | Not an error: the "closed" signal                      | No                                      |
 | Layout changed             | `200` with no list container, or more than 20% of cards fail the schema, or 0 cards with no empty marker | Once (for a cut response)                         | The job fails, a snapshot is saved                     | Critical, once for each site in a cycle |
 | Empty result               | `200` with a "nothing found" marker                                                                      | No                                                | A normal result                                        | No                                      |
-| Wrong type or too large    | `RESPONSE_TOO_LARGE`, unexpected `Content-Type`                                                          | No                                                | The job fails                                          | Warning                                 |
-| Our code or database error | Exception in the parse or the write                                                                      | No, at request level                              | The job fails, the queue retries it                    | Critical when the retries do not help   |
+| Wrong type or too large    | `RESPONSE_TOO_LARGE`, unexpected `Content-Type`                                                          | No                                                | The job fails                                          | `job.dead` when the retries do not help |
+| Our code or database error | Exception in the parse or the write                                                                      | No, at request level                              | The job fails, the queue retries it                    | `job.dead` when the retries do not help |
 
 Rules:
 
@@ -379,21 +379,20 @@ When a response is classified as "layout changed" or "block", the engine saves i
 
 ## 9. Alerts
 
-The scraper calls only `AlertPort.critical(event)`. Until the admin Telegram channel exists, the port writes the event to the log and to the alert event table (an outbox). A second event of the same type for the same site in one cycle is not sent.
+The scraper calls only `ALERT_PORT.send(event)` (`apps/back/src/alerts/`, change `261217-1355`). An event has a type, a level (`critical` or `warning`), the site, the cycle, the run and flat `details`. Until the admin Telegram channel exists, `OutboxAlertService` writes the event to the table `alert_event` (an outbox) and one log line: `error` for a critical event, `warn` for a warning. The dedup key of the row gives one event of a type for a site in a cycle, in a query run or for a job: a second one writes no row and no log line. `sent_at` stays `null` until the channel sends the row. A failed send of a site job is logged and does not change the end of the run.
 
-| Source                                    | Event                                                                                                                            | Level               |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Response classifier, class "block"        | `site.blocked`: site, status, cycle                                                                                              | Critical            |
-| Engine, class "layout changed"            | `parser.layout_changed`: site, URL, snapshot                                                                                     | Critical            |
-| Engine, `404` on a result page            | `parser.list_not_found`: site, site query                                                                                        | Critical            |
-| End of cycle                              | `cycle.degraded`: the success share of a site is below a threshold (for example 80%), or a site that usually has vacancies has 0 | Critical or warning |
-| Queue, a job used all retries             | `job.dead`: queue, site, last error                                                                                              | Critical            |
-| Stale check (every 5 minutes)             | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                              | Critical            |
-| Outside check (server cron or monitoring) | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                        | Critical            |
-| Process error handlers (already there)    | `process.crash`: unhandled exception of the worker                                                                               | Critical            |
-| Ingest                                    | `ingest.failed`: database write error                                                                                            | Critical            |
+| Source                                                       | Event                                                                                                                                                        | Level    | Change                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------------------------ |
+| Site job, a run ends `blocked`                               | `site.blocked`: site, cycle, run, error kind                                                                                                                 | Critical | `261217-1355`            |
+| Site job, a run fails with the kind `layout`                 | `parser.layout_changed`: site, site query, message. The snapshot has the same run                                                                            | Critical | `261217-1355`            |
+| Site job, a run fails with the kind `list-not-found`         | `parser.list_not_found`: site, site query, message                                                                                                           | Critical | `261217-1355`            |
+| Site job, a cycle run ends `done`                            | `cycle.degraded`: the runs of the site in the cycle found 0 vacancies, and the runs of the last earlier cycle with a `done` run found some (`previousFound`) | Warning  | `261217-1355`            |
+| Dead-letter queue `scrape-dead`, a site job used all retries | `job.dead`: site, kind of the job, cycle or site query. It also covers a database write error of the ingest (`ingest.failed`) that the retries do not fix    | Critical | `261217-1355`            |
+| Stale check (every 5 minutes)                                | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                                          | Critical | `261217-1357`            |
+| Outside check (server cron or monitoring)                    | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                                                    | Critical | The alert channel change |
+| Process error handlers (already there)                       | `process.crash`: unhandled exception of the worker                                                                                                           | Critical | The alert channel change |
 
-A crashed worker cannot report itself, and the stale check runs in the same worker. Only the outside check `cycle.missed` covers a worker that is down.
+The message of an event has no line breaks, at most 200 characters, and no query string of a URL. `details` never has a request body, a cookie, a vacancy text or an HR contact (SEC-10.6, SEC-03.10). A crashed worker cannot report itself, and the stale check runs in the same worker. Only the outside check `cycle.missed` covers a worker that is down. An alert for a high error share or for the overloads of a whole cycle is future work (section 13).
 
 ## 10. Integration rules
 
@@ -461,4 +460,5 @@ These numbers are an estimate. Measure the real numbers in the first test run.
 - Worker threads (for example piscina) for the parse, only when the event loop lag of the worker grows.
 - Meilisearch or Typesense, only when PostgreSQL search becomes slow.
 - Work.ua and Robota.ua, only through a legal way (section 2).
-- The admin Telegram channel behind `AlertPort`.
+- The admin Telegram channel behind `ALERT_PORT`: it sends the `alert_event` rows with `sent_at` `null`, and adds `cycle.missed` and `process.crash`.
+- An alert for a high error share of a site, or for the overloads of a whole cycle.

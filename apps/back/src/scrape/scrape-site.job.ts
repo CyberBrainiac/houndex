@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 import type { FactoryProvider } from '@nestjs/common';
 import { collapseSpaces } from '@repo/shared';
+import { ALERT_PORT } from '../alerts/alert-port.js';
+import type { AlertEvent, AlertPort, AlertType } from '../alerts/alert-port.js';
 import type { ErrorLogger } from '../common/errors/error-logger.js';
 import { logError } from '../common/errors/error-logger.js';
 import { toAppError } from '../common/errors/to-app-error.js';
@@ -26,6 +28,15 @@ const HEARTBEAT_MS = 60_000;
 const RECENT_MS = 60 * 60_000;
 const ERROR_KIND = /^[a-z][a-z0-9_.-]{0,39}$/;
 const ERROR_MESSAGE_MAX = 200;
+/** The regular expression below reads at most this part of a long message. */
+const ERROR_TEXT_MAX = 2000;
+/** A URL with a query string or a fragment: group 1 is the part before them (AL8). */
+const URL_WITH_QUERY = /(https?:\/\/[^\s?#]*)[?#]\S*/gi;
+/** The failed runs that need a person (openspec change 261217-1355, AL5). */
+const FAILED_ALERTS: Readonly<Record<string, AlertType>> = {
+  layout: 'parser.layout_changed',
+  'list-not-found': 'parser.list_not_found',
+};
 
 function addTotals(a: RunTotals, b: RunTotals): RunTotals {
   return {
@@ -42,17 +53,22 @@ function errorKindOf(error: unknown): string {
   return typeof kind === 'string' && ERROR_KIND.test(kind) ? kind : 'internal';
 }
 
-/** The message with no line breaks, at most 200 characters (SR9, SEC-03.10). */
+/**
+ * The message with no line breaks, at most 200 characters (SR9, SEC-03.10), and with no query
+ * string or fragment of a URL (openspec change 261217-1355, AL8, SEC-10.6).
+ */
 function errorMessageOf(error: unknown): string {
   const message = error instanceof Error ? error.message : 'Unknown error';
-  return Array.from(collapseSpaces(message).trim())
-    .slice(0, ERROR_MESSAGE_MAX)
-    .join('');
+  const text = collapseSpaces(message.slice(0, ERROR_TEXT_MAX))
+    .replace(URL_WITH_QUERY, '$1')
+    .trim();
+  return Array.from(text).slice(0, ERROR_MESSAGE_MAX).join('');
 }
 
 /**
  * The job of one site queue: a cycle job runs the active site queries of the site, a query
- * job runs one new site query (openspec change 261217-1325, SR5–SR11).
+ * job runs one new site query (openspec change 261217-1325, SR5–SR11). At the end of a run
+ * that needs a person, it sends an alert (openspec change 261217-1355, AL5).
  */
 export class ScrapeSiteJob implements JobHandler<SiteJobData> {
   readonly queue: string;
@@ -64,6 +80,7 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
     private readonly runLog: RunLogService,
     private readonly siteQueries: SiteQueryService,
     private readonly runner: SiteQueryRunner,
+    private readonly alerts: AlertPort,
     private readonly log: ErrorLogger = logError,
   ) {
     this.queue = siteQueueName(site);
@@ -141,6 +158,8 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
     /** The last totals that progress() gave for the current step. */
     let current = ZERO_TOTALS;
     let step: { siteQuery: SiteQuery; startedAt: Date } | undefined;
+    /** The done site queries of the cycle, with the ones of the earlier runs. */
+    let queriesDone = run.queriesDone;
     const context: RunContext = {
       run: { id: run.id, cycleId: run.cycleId, site: this.site },
       signal,
@@ -158,7 +177,7 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
         base = addTotals(base, result.totals);
         current = ZERO_TOTALS;
         if (result.outcome === 'blocked') {
-          return await this.end(run.id, this.blocked(result, base));
+          return await this.end(run, this.blocked(result, base), queriesDone);
         }
         await this.runLog.progress(run.id, base);
       }
@@ -173,8 +192,9 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
         if (result.outcome === 'blocked') {
           // No checkpoint: the next cycle runs the site query again (SR9).
           return await this.end(
-            run.id,
+            run,
             this.blocked(result, addTotals(base, result.totals)),
+            queriesDone,
           );
         }
         base = addTotals(base, result.totals);
@@ -184,11 +204,12 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
           totals: result.totals,
         };
         await this.runLog.checkpoint(run.id, done, base);
+        queriesDone += 1;
         step = undefined;
       }
-      await this.end(run.id, { status: 'done' });
+      await this.end(run, { status: 'done' }, queriesDone);
     } catch (error) {
-      await this.endAfterError(run.id, error, signal, step, current);
+      await this.endAfterError(run, error, signal, step, current, queriesDone);
       throw error;
     }
   }
@@ -197,18 +218,88 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
     return { status: 'blocked', errorKind: result.errorKind ?? null, totals };
   }
 
-  private async end(runId: number, end: RunEnd): Promise<void> {
-    await this.runLog.endRun(runId, end);
-    this.logger.log(`Run ${runId} ended: ${end.status}`);
+  private async end(
+    run: ScrapeRun,
+    end: RunEnd,
+    queriesDone: number,
+  ): Promise<void> {
+    await this.runLog.endRun(run.id, end);
+    this.logger.log(`Run ${run.id} ended: ${end.status}`);
+    await this.sendAlert(run, end, queriesDone);
+  }
+
+  /** The alert of the run end. A failed send does not change the end of the run (AL5). */
+  private async sendAlert(
+    run: ScrapeRun,
+    end: RunEnd,
+    queriesDone: number,
+  ): Promise<void> {
+    try {
+      const event = await this.alertOf(run, end, queriesDone);
+      if (event) await this.alerts.send(event);
+    } catch (error) {
+      this.log(toAppError(error, { source: 'job', location: this.queue }));
+    }
+  }
+
+  /** The event of design.md §3 of change 261217-1355 for the end of the run, or `null` (AL5, AL8). */
+  private async alertOf(
+    run: ScrapeRun,
+    end: RunEnd,
+    queriesDone: number,
+  ): Promise<AlertEvent | null> {
+    const of = { site: this.site, cycleId: run.cycleId, runId: run.id };
+    if (end.status === 'blocked') {
+      return {
+        ...of,
+        type: 'site.blocked',
+        level: 'critical',
+        details: end.errorKind ? { errorKind: end.errorKind } : {},
+      };
+    }
+    if (end.status === 'failed') {
+      const type = end.errorKind ? FAILED_ALERTS[end.errorKind] : undefined;
+      if (!type) return null;
+      return {
+        ...of,
+        type,
+        level: 'critical',
+        details: {
+          ...(end.failedQuery && { siteQueryId: end.failedQuery.siteQueryId }),
+          message: end.errorMessage ?? '',
+        },
+      };
+    }
+    // A cycle with no site query is not empty: nobody asked for vacancies.
+    if (
+      end.status !== 'done' ||
+      run.cycleId === null ||
+      run.queriesTotal === 0
+    ) {
+      return null;
+    }
+    if ((await this.runLog.cycleFound(this.site, run.cycleId)) > 0) return null;
+    const previousFound = await this.runLog.previousCycleFound(
+      this.site,
+      run.cycleId,
+    );
+    if (!previousFound) return null;
+    return {
+      ...of,
+      type: 'cycle.degraded',
+      level: 'warning',
+      details: { queriesDone, previousFound },
+    };
   }
 
   /** `interrupted` after an abort, else `failed` with the row of the site query (SR9). */
   private async endAfterError(
-    runId: number,
+    run: ScrapeRun,
     error: unknown,
     signal: AbortSignal,
     step: { siteQuery: SiteQuery; startedAt: Date } | undefined,
     current: RunTotals,
+    queriesDone: number,
   ): Promise<void> {
     const end: RunEnd = signal.aborted
       ? { status: 'interrupted' }
@@ -225,7 +316,7 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
           }),
         };
     try {
-      await this.end(runId, end);
+      await this.end(run, end, queriesDone);
     } catch (writeError) {
       // The job throws the first error; the queue retries it.
       this.log(toAppError(writeError, { source: 'job', location: this.queue }));
@@ -260,7 +351,8 @@ export function siteJobProvider(site: SiteId): FactoryProvider<JobHandler> {
       runLog: RunLogService,
       siteQueries: SiteQueryService,
       runner: SiteQueryRunner,
-    ) => new ScrapeSiteJob(site, runLog, siteQueries, runner),
-    inject: [RunLogService, SiteQueryService, SITE_QUERY_RUNNER],
+      alerts: AlertPort,
+    ) => new ScrapeSiteJob(site, runLog, siteQueries, runner, alerts),
+    inject: [RunLogService, SiteQueryService, SITE_QUERY_RUNNER, ALERT_PORT],
   };
 }

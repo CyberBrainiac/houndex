@@ -229,3 +229,26 @@ model PostingMatch {
   @@index([postingId])
   @@map("posting_match")
 }
+
+// The outbox of the scraper alerts (openspec change 261217-1355, AL1–AL4, design.md §2).
+// The channel of a later change sends the rows with `sent_at` null. migration.sql adds the
+// partial index (created_at) WHERE sent_at IS NULL for that read.
+model AlertEvent {
+  id        Int       @id @default(autoincrement())
+  type      String    @db.VarChar(50)
+  // `critical` or `warning`.
+  level     String    @db.VarChar(10)
+  // Null for an event of no site.
+  site      Site?
+  // No foreign keys: an alert stays when its run or cycle goes.
+  cycleId   Int?      @map("cycle_id")
+  runId     Int?      @map("run_id")
+  // One event of a type for a site in a cycle, a run or a job (AL3).
+  dedupKey  String    @unique @map("dedup_key") @db.VarChar(200)
+  // A flat object of strings and numbers, with no private data (AL8).
+  details   Json      @default("{}")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz
+
+  @@map("alert_event")
+}

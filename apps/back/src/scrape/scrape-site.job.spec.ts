@@ -32,7 +32,8 @@ function mockRunLog() {
 }
 
 /** A fake ALERT_PORT (openspec change 261217-1355). */
-const alerts: AlertPort = { send: vi.fn(async () => undefined) };
+const send = vi.fn(async () => undefined);
+const alerts: AlertPort = { send };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -75,6 +76,6 @@ describe('Run heartbeat', () => {
     expect(runLog.heartbeat).toHaveBeenCalledWith(10);
     expect(runLog.checkpoint).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
-    expect(alerts.send).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

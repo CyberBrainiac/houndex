@@ -40,7 +40,7 @@ afterAll(async () => {
 });
 
 /** The text of the arguments of the log calls. */
-function logText(spy: ReturnType<typeof vi.spyOn>): string[] {
+function logText(spy: { mock: { calls: unknown[][] } }): string[] {
   return spy.mock.calls.map((call) => JSON.stringify(call));
 }
 

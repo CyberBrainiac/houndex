@@ -15,6 +15,13 @@ export const CYCLE_QUEUE_OPTIONS: JobQueueOptions = {
 };
 
 /**
+ * The dead-letter queue of the site queues: pg-boss moves a site job that used all its
+ * retries here, with its data (openspec change 261217-1355, AL6).
+ */
+export const SCRAPE_DEAD_QUEUE = 'scrape-dead';
+export const SCRAPE_DEAD_QUEUE_OPTIONS: JobQueueOptions = { retryLimit: 0 };
+
+/**
  * One queued and one active job for each key. A site job can run 20–40 minutes: more than
  * the default expiration of 15 minutes (SR4).
  */
@@ -24,6 +31,7 @@ export const SITE_QUEUE_OPTIONS: JobQueueOptions = {
   retryDelay: 120,
   expireInSeconds: 7200,
   heartbeatSeconds: 60,
+  deadLetter: SCRAPE_DEAD_QUEUE,
 };
 
 /** The data of a cycle job of a site. */
@@ -47,12 +55,18 @@ export function siteQueueName(site: SiteId): string {
   return `scrape-site-${site}`;
 }
 
-/** The queues of the sites with their options. */
+/**
+ * The queues of the sites with their options. The dead-letter queue comes first: pg-boss
+ * makes a queue with a dead-letter queue only when that queue exists (AL6).
+ */
 export function siteQueueDefinitions(
   sites: readonly SiteId[],
 ): QueueDefinition[] {
-  return sites.map((site) => ({
-    queue: siteQueueName(site),
-    queueOptions: SITE_QUEUE_OPTIONS,
-  }));
+  return [
+    { queue: SCRAPE_DEAD_QUEUE, queueOptions: SCRAPE_DEAD_QUEUE_OPTIONS },
+    ...sites.map((site) => ({
+      queue: siteQueueName(site),
+      queueOptions: SITE_QUEUE_OPTIONS,
+    })),
+  ];
 }

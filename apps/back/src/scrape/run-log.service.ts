@@ -90,6 +90,35 @@ export class RunLogService {
     return run?.startedAt ?? null;
   }
 
+  /**
+   * The `found` of all runs of the site in the cycle: a retry run that does only the last
+   * site queries does not make an empty cycle (openspec change 261217-1355, AL5).
+   */
+  async cycleFound(site: SiteId, cycleId: number): Promise<number> {
+    const { _sum } = await this.prisma.scrapeRun.aggregate({
+      where: { site, cycleId },
+      _sum: { found: true },
+    });
+    return _sum.found ?? 0;
+  }
+
+  /**
+   * The `found` of all runs of the site in the last cycle before `cycleId` that has a `done`
+   * cycle run of the site, or `null` when there is no such cycle (AL5).
+   */
+  async previousCycleFound(
+    site: SiteId,
+    cycleId: number,
+  ): Promise<number | null> {
+    const previous = await this.prisma.scrapeRun.findFirst({
+      where: { site, kind: 'cycle', status: 'done', cycleId: { lt: cycleId } },
+      orderBy: { cycleId: 'desc' },
+      select: { cycleId: true },
+    });
+    if (previous?.cycleId == null) return null;
+    return this.cycleFound(site, previous.cycleId);
+  }
+
   /** A new `running` run. */
   startRun(run: NewRun): Promise<ScrapeRun> {
     const now = new Date();
