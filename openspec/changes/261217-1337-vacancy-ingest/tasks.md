@@ -4,10 +4,10 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/vacancy/content-hash.spec.ts` — "Content hash".
-- [ ] NEW `apps/back/test/vacancy-ingest.db-spec.ts` — "New posting", "Known posting", "Posting matches", "Postings that need a vacancy page", "Keyword match of a feed site". Set the time with `vi.setSystemTime()`.
+- [x] NEW `apps/back/src/vacancy/content-hash.spec.ts` — "Content hash". The test drafts are in NEW `apps/back/src/vacancy/test-utils.ts` (the build skips it).
+- [x] NEW `apps/back/test/vacancy-ingest.db-spec.ts` — "New posting", "Known posting", "Posting matches", "Postings that need a vacancy page", "Keyword match of a feed site". Set the time with `vi.setSystemTime()`.
 
-Run `pnpm --filter back test content-hash` and `pnpm --filter back test:db vacancy-ingest`. Expected failure: the files of `apps/back/src/vacancy/` do not exist.
+Run `pnpm --filter back test content-hash` and `pnpm --filter back test:db vacancy-ingest`. Expected failure: the files of `apps/back/src/vacancy/` do not exist. Result: both files fail with `Cannot find module` of `content-hash.js`.
 
 ## 2. Code (step 5)
 
