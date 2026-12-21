@@ -28,7 +28,7 @@ Result (2026-12-21): the 3 files fail for the expected reason: `Cannot find modu
 - [x] `openspec/project.md` §4 — row "Site adapter": a class that implements `SiteAdapter`, its fixtures, its host in `ALLOWED_HOSTS`, its entry in `SITE_ADAPTERS`. Also §3: the row of `apps/back/src/scrape/`.
 - [x] `openspec/README.md` §10 — the terms "Site adapter", "Posting draft", "Stop rule", "Vacancy page", "Feed mode" with `(NEW in change 261217-1331)`.
 - [x] `docs/scraper-architecture.md` §10 — link the adapter contract to `site-adapter.ts`.
-- [ ] At the archive (README §9): make `openspec/specs/scrape-engine/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/scrape-engine/spec.md`.
 - [x] Run the job and the engine together on the test database (a temporary test, not kept): a dou cycle run with `TestAdapter` and 2 site queries, the first with 2 pages, the second blocked with `403`. Result: site query 1 `done` (2 pages, 2 requests, 3 found); the run `blocked` with `error_kind` `block`, 2 pages and 3 requests; one snapshot of the cycle with no `set-cookie`. The built worker with the default `SCRAPER_SITES` stops at the start with `The site djinni has 0 adapters`; with `SCRAPER_SITES=` it runs, and `SIGTERM` logs `Worker stopped`.
 
 ## 3. Checks

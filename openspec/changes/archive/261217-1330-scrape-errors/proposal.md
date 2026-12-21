@@ -1,6 +1,6 @@
 # 261217-1330 — Scrape response classes, retries and snapshots
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261217-1325 (`scrape_run`, `scrape_cycle`, `error_kind`)
 Decisions: SE1–SE7 (`design.md` §1)

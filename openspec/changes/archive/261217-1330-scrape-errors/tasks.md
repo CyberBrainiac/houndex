@@ -26,7 +26,7 @@ Result (2026-12-21): the 4 files fail for the expected reason: `Cannot find modu
 - [x] `apps/back/src/scrape/scrape.module.ts` — provide `SnapshotService`.
 - [x] `openspec/README.md` §10 — the terms "Scrape error", "Block", "Retry budget", "Pace", "Snapshot" with `(NEW in change 261217-1330)`.
 - [x] `docs/scraper-architecture.md` §8 — the kinds of `design.md` §2 and the order of `design.md` §3.
-- [ ] At the archive (README §9): make `openspec/specs/scrape-errors/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/scrape-errors/spec.md`.
 
 ## 3. Checks
 
