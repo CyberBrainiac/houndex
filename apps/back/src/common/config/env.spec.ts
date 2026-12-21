@@ -4,6 +4,9 @@ import { EnvError, parseEnv } from './env.js';
 // openspec/specs/back-config/spec.md, and of the changes that add a variable
 // (261208-1519 and later).
 
+/** The smallest source that parseEnv() accepts (openspec change 261217-1318, DB4). */
+const base = { DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/db' };
+
 /** The error that `run` throws. */
 function thrown(run: () => unknown): unknown {
   try {
@@ -16,14 +19,14 @@ function thrown(run: () => unknown): unknown {
 
 describe('Env check at startup', () => {
   it('Missing values get defaults (SEC-07.3)', () => {
-    expect(parseEnv({})).toMatchObject({
+    expect(parseEnv(base)).toMatchObject({
       PORT: 3000,
       CORS_ORIGIN: 'http://localhost:3001',
     });
   });
 
   it('Wrong port stops the start (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ PORT: 'abc' }));
+    const error = thrown(() => parseEnv({ ...base, PORT: 'abc' }));
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('PORT');
@@ -31,7 +34,7 @@ describe('Env check at startup', () => {
 
   it('Wrong origin stops the start (SEC-07.3)', () => {
     const error = thrown(() =>
-      parseEnv({ CORS_ORIGIN: 'https://app.example/path' }),
+      parseEnv({ ...base, CORS_ORIGIN: 'https://app.example/path' }),
     );
 
     expect(error).toBeInstanceOf(EnvError);
@@ -39,7 +42,7 @@ describe('Env check at startup', () => {
   });
 
   it('Error message has no values (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ CORS_ORIGIN: 'secret-value-123' }));
+    const error = thrown(() => parseEnv({ ...base, CORS_ORIGIN: 'secret-value-123' }));
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).not.toContain('secret-value-123');
@@ -48,11 +51,11 @@ describe('Env check at startup', () => {
 
 describe('App version variable', () => {
   it('Missing version is unknown (SEC-07.3)', () => {
-    expect(parseEnv({})).toMatchObject({ APP_VERSION: 'unknown' });
+    expect(parseEnv(base)).toMatchObject({ APP_VERSION: 'unknown' });
   });
 
   it('Wrong version stops the start (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ APP_VERSION: 'v1 <script>' }));
+    const error = thrown(() => parseEnv({ ...base, APP_VERSION: 'v1 <script>' }));
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('APP_VERSION');
@@ -61,11 +64,11 @@ describe('App version variable', () => {
 
 describe('Trusted proxy variable', () => {
   it('Missing proxy count is 0 (SEC-07.3)', () => {
-    expect(parseEnv({})).toMatchObject({ TRUST_PROXY: 0 });
+    expect(parseEnv(base)).toMatchObject({ TRUST_PROXY: 0 });
   });
 
   it('Wrong proxy count stops the start (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ TRUST_PROXY: 'true' }));
+    const error = thrown(() => parseEnv({ ...base, TRUST_PROXY: 'true' }));
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('TRUST_PROXY');
@@ -74,13 +77,51 @@ describe('Trusted proxy variable', () => {
 
 describe('Log format variable', () => {
   it('Missing log format is text (SEC-07.3)', () => {
-    expect(parseEnv({})).toMatchObject({ LOG_FORMAT: 'text' });
+    expect(parseEnv(base)).toMatchObject({ LOG_FORMAT: 'text' });
   });
 
   it('Wrong log format stops the start (SEC-07.3)', () => {
-    const error = thrown(() => parseEnv({ LOG_FORMAT: 'xml' }));
+    const error = thrown(() => parseEnv({ ...base, LOG_FORMAT: 'xml' }));
 
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('LOG_FORMAT');
+  });
+});
+
+describe('Database URL variable', () => {
+  it('Missing database URL stops the start (SEC-07.3)', () => {
+    const error = thrown(() => parseEnv({}));
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('DATABASE_URL');
+  });
+
+  it('Wrong database protocol stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ DATABASE_URL: 'mysql://u:p@127.0.0.1/db' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('DATABASE_URL');
+    expect((error as EnvError).message).not.toContain('u:p');
+  });
+
+  it('Postgres URL is accepted (SEC-07.3)', () => {
+    expect(
+      parseEnv({ DATABASE_URL: 'postgres://u:p@db.example:5432/app' }),
+    ).toMatchObject({ DATABASE_URL: 'postgres://u:p@db.example:5432/app' });
+  });
+});
+
+describe('Pool size variable', () => {
+  it('Missing pool size is 5 (SEC-07.3)', () => {
+    expect(parseEnv(base)).toMatchObject({ DATABASE_POOL_MAX: 5 });
+  });
+
+  it('Wrong pool size stops the start (SEC-07.3)', () => {
+    const error = thrown(() => parseEnv({ ...base, DATABASE_POOL_MAX: '50' }));
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('DATABASE_POOL_MAX');
   });
 });

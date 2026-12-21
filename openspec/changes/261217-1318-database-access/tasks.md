@@ -4,13 +4,13 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] `apps/back/src/common/config/env.spec.ts` — the ADDED requirements "Database URL variable" and "Pool size variable", and the MODIFIED scenarios with `base`.
-- [ ] `apps/back/vitest.config.ts`, `apps/back/vitest.config.e2e.ts` — `test.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:1/test'` (DB4).
-- [ ] NEW `apps/back/src/common/database/prisma.service.spec.ts` — "Pool settings", "Statement timeout" (scenario "Pool sets the statement timeout"), "Pool closes at the stop" (scenario "Stop closes the pool").
-- [ ] `apps/back/test/database.e2e-spec.ts` (NEW) — "Start with no database" and the scenario "Pool closes after the running request". Use `ProbeController` and `createTestApp()`.
-- [ ] NEW `apps/back/vitest.config.db.ts` — include `test/**/*.db-spec.ts`, the same `execArgv` and alias as the other configs. A setup file throws when `DATABASE_URL` is missing (DB9).
-- [ ] NEW `apps/back/test/database.db-spec.ts` — "Query through the client", "Database locale" and the scenario "Session has the statement timeout".
-- [ ] `apps/back/package.json` — script `test:db`: `vitest run --config ./vitest.config.db.ts`.
+- [x] `apps/back/src/common/config/env.spec.ts` — the ADDED requirements "Database URL variable" and "Pool size variable", and the MODIFIED scenarios with `base`.
+- [x] `apps/back/vitest.config.ts`, `apps/back/vitest.config.e2e.ts` — `test.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:1/test'` (DB4).
+- [x] NEW `apps/back/src/common/database/prisma.service.spec.ts` — "Pool settings", "Statement timeout" (scenario "Pool sets the statement timeout"), "Pool closes at the stop" (scenario "Stop closes the pool").
+- [x] `apps/back/test/database.e2e-spec.ts` (NEW) — "Start with no database" and the scenario "Pool closes after the running request". Use `ProbeController` and `createTestApp()`.
+- [x] NEW `apps/back/vitest.config.db.ts` — include `test/**/*.db-spec.ts`, the same `execArgv` and alias as the other configs. A setup file throws when `DATABASE_URL` is missing (DB9).
+- [x] NEW `apps/back/test/database.db-spec.ts` — "Query through the client", "Database locale" and the scenario "Session has the statement timeout".
+- [x] `apps/back/package.json` — script `test:db`: `vitest run --config ./vitest.config.db.ts`.
 
 Run `pnpm --filter back test env prisma.service`, `pnpm --filter back test:e2e database` and `pnpm --filter back test:db`. Expected failures:
 
@@ -73,4 +73,9 @@ pnpm audit --audit-level high
 
 ## 4. Results
 
-Not run yet.
+Before the code (step 4, 2026-12-21):
+
+- `pnpm --filter back test env prisma.service`: 5 of 15 env tests failed. `parseEnv()` has no `DATABASE_URL` and no `DATABASE_POOL_MAX`. `prisma.service.spec.ts` failed: `prisma.service.ts` does not exist.
+- `pnpm --filter back test:e2e database`: failed, `prisma.service.ts` does not exist.
+- `pnpm --filter back test:db` with `DATABASE_URL` of a PostgreSQL 18 test database: failed, `prisma.service.ts` does not exist.
+- `pnpm --filter back test:db` with no `DATABASE_URL`: the setup file stops the run.

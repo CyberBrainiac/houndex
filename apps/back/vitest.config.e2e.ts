@@ -16,6 +16,9 @@ export default defineConfig({
     // No __proto__ accessor, as in the app (SEC-03.15) (openspec change 261207-1136, IV3).
     execArgv: ['--disable-proto=delete'],
     root: './',
+    // Port 1 is closed: a query by mistake fails fast and touches no real database
+    // (openspec change 261217-1318, DB4).
+    env: { DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test' },
     include: ['**/*.e2e-spec.ts'],
   },
 });
