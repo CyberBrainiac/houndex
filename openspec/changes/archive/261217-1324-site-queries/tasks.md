@@ -25,7 +25,7 @@ Result (2026-12-21): the 3 files fail for the expected reason: `Cannot find modu
 - [x] `openspec/project.md` §3 — rows `apps/back/src/site-query/` and `apps/back/src/seed.ts`. §8 — command `pnpm --filter back db:seed`. `README.md` "Database" — the seed step.
 - [x] `openspec/README.md` §10 — the terms "Site query", "Pinned site query", "Active site query" with `(NEW in change 261217-1324)`.
 - [x] `docs/scraper-architecture.md` §6.1 — `site_query` has `pinned`, no active flag.
-- [ ] At the archive (README §9): make `openspec/specs/site-query/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/site-query/spec.md`.
 
 ## 3. Checks
 

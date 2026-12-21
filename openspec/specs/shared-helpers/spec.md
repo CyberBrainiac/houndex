@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values and error names. Each helper has its own unit test next to it.
+The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values, error names and white space. Each helper has its own unit test next to it.
 
 Shared data of the examples:
 
@@ -69,3 +69,17 @@ Shared data of the examples:
 - **GIVEN** `class ParseError extends Error {}`
 - **WHEN** a unit test calls `errorType(new ParseError('x'))` and `errorType(new TypeError('x'))`
 - **THEN** the results are `'ParseError'` and `'TypeError'`
+
+### Requirement: Collapse spaces
+
+`collapseSpaces(text)` SHALL replace each run of white space characters with one space. It SHALL NOT remove the spaces at the start and at the end.
+
+#### Scenario: Runs of spaces become one space
+
+- **WHEN** a unit test calls `collapseSpaces('Node.js \t\n  developer')`
+- **THEN** the result is `'Node.js developer'`
+
+#### Scenario: Edge spaces stay
+
+- **WHEN** a unit test calls `collapseSpaces('  qa  ')`
+- **THEN** the result is `' qa '`

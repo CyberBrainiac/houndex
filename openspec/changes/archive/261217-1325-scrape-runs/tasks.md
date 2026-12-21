@@ -34,7 +34,7 @@ Result (2026-12-21): the tests fail for the expected reason: `SCRAPER_SITES` is 
 - [x] `openspec/project.md` — §3 row `apps/back/src/scrape/`; §8 the variable `SCRAPER_SITES`.
 - [x] `openspec/README.md` §10 — the terms "Cycle", "Site job", "Query job", "Run", "Checkpoint" with `(NEW in change 261217-1325)`.
 - [x] `docs/scraper-architecture.md` §5.3, §5.4, §6.1 — the queue names, the policy `stately`, `retryLimit: 2`, the port `SITE_QUERY_RUNNER`.
-- [ ] At the archive (README §9): make `openspec/specs/scrape-run/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/scrape-run/spec.md`.
 
 ## 3. Checks
 

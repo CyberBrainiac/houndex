@@ -1,6 +1,6 @@
 # 261217-1324 — Shared site queries
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261217-1318 (`PrismaService`, migrations)
 Decisions: SQ1–SQ8 (`design.md` §1)
