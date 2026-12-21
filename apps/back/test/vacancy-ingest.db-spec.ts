@@ -6,13 +6,24 @@ import { contentHash } from '../src/vacancy/content-hash.js';
 import { IngestService } from '../src/vacancy/ingest.service.js';
 import { draftA, feedDraft } from '../src/vacancy/test-utils.js';
 
-// Database test of change 261217-1337. Names come from
-// openspec/changes/261217-1337-vacancy-ingest/specs/vacancy-ingest/spec.md.
+// Database test of changes 261217-1337 and 261217-1354. Names come from
+// openspec/changes/261217-1337-vacancy-ingest/specs/vacancy-ingest/spec.md and
+// openspec/changes/261217-1354-cross-site-dedup/specs/vacancy-ingest/spec.md.
 // Site queries: 1 dou `node.js`, 2 dou `backend`, 3 happymonday `node.js`.
 
 const NOW = new Date('2026-12-17T10:00:00Z');
 const DAY_BEFORE = new Date('2026-12-16T10:00:00Z');
 const NEW_SINCE = new Date('2026-12-17T08:00:00Z');
+
+/** `djinniA` of change 261217-1354: the vacancy of `draftA` (`douA`) on Djinni. */
+const djinniA = draftA({
+  site: 'djinni',
+  externalId: '100',
+  url: 'https://djinni.co/jobs/100-senior-node-js-developer/',
+  companyName: 'ТОВ «Acme»',
+  title: 'Senior  Node.js developer',
+  raw: { id: 100 },
+});
 
 let prisma: PrismaService;
 let ingest: IngestService;
@@ -104,6 +115,7 @@ describe('New posting', () => {
     expect(vacancies).toHaveLength(1);
     expect(postings[0].vacancyId).toBe(vacancies[0].id);
     expect(vacancies[0].lastSeenAt).toEqual(NOW);
+    expect(vacancies[0].dedupKey).toBe('named:acme|senior node.js developer');
     expect(await matchRows()).toEqual([
       { siteQueryId: 1, postingId: postings[0].id },
     ]);
@@ -300,6 +312,101 @@ describe('Keyword match of a feed site', () => {
     });
     expect(await matchRows()).toEqual([
       { siteQueryId: cpp.id, postingId: posting.id },
+    ]);
+  });
+});
+
+describe('Same vacancy on two sites', () => {
+  it('Djinni posting joins the DOU vacancy', async () => {
+    vi.setSystemTime(DAY_BEFORE);
+    await ingest.save('dou', 1, [draftA()]);
+    vi.setSystemTime(NOW);
+
+    const states = await ingest.save('djinni', null, [djinniA]);
+
+    expect(states).toEqual(['new']);
+    const postings = await prisma.vacancyPosting.findMany();
+    expect(postings).toHaveLength(2);
+    expect(postings[1].vacancyId).toBe(postings[0].vacancyId);
+    const vacancies = await prisma.vacancy.findMany();
+    expect(vacancies).toHaveLength(1);
+    expect(vacancies[0].lastSeenAt).toEqual(NOW);
+  });
+
+  it('Old vacancy is not a candidate', async () => {
+    vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
+    await ingest.save('dou', 1, [draftA()]);
+    vi.setSystemTime(NOW);
+
+    await ingest.save('djinni', null, [djinniA]);
+
+    const vacancies = await prisma.vacancy.findMany({ orderBy: { id: 'asc' } });
+    expect(vacancies).toHaveLength(2);
+    expect(vacancies[1].dedupKey).toBe(vacancies[0].dedupKey);
+  });
+});
+
+describe('Anonymous vacancies of one site', () => {
+  /** A draft with no company, the title `QA Engineer` and the date of the scenarios. */
+  function anonymous(overrides: Parameters<typeof draftA>[0]) {
+    return draftA({
+      companyName: null,
+      title: 'QA Engineer',
+      publishedAt: new Date('2026-12-16T10:00:00Z'),
+      ...overrides,
+    });
+  }
+
+  it('Two anonymous vacancies on one site stay apart', async () => {
+    const x = anonymous({ externalId: 'x' });
+    const y = anonymous({ externalId: 'y' });
+
+    await ingest.save('dou', 1, [x, y]);
+
+    expect(await prisma.vacancy.count()).toBe(2);
+  });
+
+  it('Anonymous vacancy on two sites is one', async () => {
+    await ingest.save('dou', 1, [anonymous({ externalId: 'x' })]);
+
+    await ingest.save('djinni', null, [
+      anonymous({
+        site: 'djinni',
+        externalId: '101',
+        url: 'https://djinni.co/jobs/101-qa-engineer/',
+        publishedAt: new Date('2026-12-16T12:00:00Z'),
+      }),
+    ]);
+
+    const vacancies = await prisma.vacancy.findMany({
+      include: { postings: true },
+    });
+    expect(vacancies).toHaveLength(1);
+    expect(vacancies[0].postings).toHaveLength(2);
+  });
+});
+
+describe('Parallel site jobs make one vacancy', () => {
+  it('Two sites save the same vacancy at once', async () => {
+    // Two database clients: each save runs on its own connection.
+    const prismaA = new PrismaService();
+    const prismaB = new PrismaService();
+    try {
+      await Promise.all([
+        new IngestService(prismaA).save('dou', 1, [draftA()]),
+        new IngestService(prismaB).save('djinni', null, [djinniA]),
+      ]);
+    } finally {
+      await Promise.all([prismaA.$disconnect(), prismaB.$disconnect()]);
+    }
+
+    const vacancies = await prisma.vacancy.findMany();
+    expect(vacancies).toHaveLength(1);
+    const postings = await prisma.vacancyPosting.findMany();
+    expect(postings).toHaveLength(2);
+    expect(postings.map((posting) => posting.vacancyId)).toEqual([
+      vacancies[0].id,
+      vacancies[0].id,
     ]);
   });
 });

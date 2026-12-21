@@ -1,6 +1,6 @@
 # 261217-1354 — Cross-site deduplication
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261217-1337 (`vacancy`, `IngestService.save()`)
 Decisions: CD1–CD6 (`design.md` §1)
@@ -30,10 +30,10 @@ Today each new posting gets its own vacancy.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `vacancy-ingest`: 1 MODIFIED requirement ("New posting", 1 scenario), 4 ADDED requirements, 8 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `vacancy-ingest`: 1 MODIFIED requirement ("New posting", 1 scenario), 4 ADDED requirements, 10 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `vacancy`, `IngestService`, `save()` (change `261217-1337`) and `collapseSpaces()` (change `261217-1324`) exist in those changes. `dedup_key` and `dedup-key.ts` are marked NEW.
 - [x] 3. No conflict — "New posting" of the open change `261217-1337` is MODIFIED here with its full text. No other open change modifies it.
-- [x] 4. Decisions — CD1, CD3: "New posting" and the migration task. CD2: "Dedup key". CD4: "Same vacancy on two sites", "Anonymous vacancies of one site". CD3: "Parallel site jobs make one vacancy". CD5, CD6: tasks and the doc.
+- [x] 4. Decisions — CD1, CD3: "New posting" and the migration task. CD2 and the quote and length rows of `design.md` §2: "Dedup key". CD4: "Same vacancy on two sites", "Anonymous vacancies of one site". CD3: "Parallel site jobs make one vacancy". CD5, CD6: tasks and the doc.
 - [x] 5. Tests — unit tests check the key; the database tests check the links and two parallel transactions. No `(journey)` mark.
 - [x] 6. Migration — one migration with `migration.sql` and `down.sql` (rule of change `261217-1318`, DB8). The up step fills the existing rows, so it works on a database with data.
 - [x] 7. Writing rules — no banned word, active voice, present tense. The term "Dedup key" is in the glossary task.

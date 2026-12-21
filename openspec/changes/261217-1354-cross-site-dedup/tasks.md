@@ -4,8 +4,8 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/vacancy/dedup-key.spec.ts` — "Dedup key", and each row of `design.md` §2.
-- [ ] `apps/back/test/vacancy-ingest.db-spec.ts` — update "New posting"; add "Same vacancy on two sites", "Anonymous vacancies of one site", "Parallel site jobs make one vacancy" (two `PrismaClient` objects, `Promise.all`).
+- [x] NEW `apps/back/src/vacancy/dedup-key.spec.ts` — "Dedup key", and each row of `design.md` §2.
+- [x] `apps/back/test/vacancy-ingest.db-spec.ts` — update "New posting"; add "Same vacancy on two sites", "Anonymous vacancies of one site", "Parallel site jobs make one vacancy" (two `PrismaClient` objects, `Promise.all`).
 
 Run `pnpm --filter back test dedup-key` and `pnpm --filter back test:db vacancy-ingest`. Expected failure: `dedup-key.ts` and the column `dedup_key` do not exist.
 
