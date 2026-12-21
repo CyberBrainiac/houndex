@@ -1,6 +1,6 @@
 # 261217-1325 — Scrape cycles and run log
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261217-1318 (`PrismaService`, `parseEnv()` with `base`), 261217-1319 (`QueueModule`, `JobHandler`, `worker.module.ts`), 261217-1324 (`site_query`, `SiteQueryService.listActive()`)
 Decisions: SR1–SR12 (`design.md` §1)

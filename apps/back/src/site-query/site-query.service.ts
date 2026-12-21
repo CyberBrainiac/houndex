@@ -128,6 +128,11 @@ export class SiteQueryService {
     });
   }
 
+  /** The site query when it is an active site query of the site, else null (openspec change 261217-1325, SR11). */
+  findActive(site: SiteId, id: number): Promise<SiteQuery | null> {
+    return this.prisma.siteQuery.findFirst({ where: { id, site, ...ACTIVE } });
+  }
+
   /** The active site queries of the site, ordered by id (SQ6). */
   listActive(site: SiteId): Promise<SiteQuery[]> {
     return this.prisma.siteQuery.findMany({

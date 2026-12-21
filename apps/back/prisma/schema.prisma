@@ -34,6 +34,90 @@ model SiteQuery {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastScrapedAt DateTime? @map("last_scraped_at") @db.Timestamptz
 
+  // The run log (openspec change 261217-1325).
+  currentRuns ScrapeRun[]
+  runQueries  ScrapeRunQuery[]
+
   @@index([site, id])
   @@map("site_query")
+}
+
+// The run log of the scraper (openspec change 261217-1325, SR1).
+enum RunKind {
+  cycle
+  query
+}
+
+enum RunStatus {
+  running
+  done
+  failed
+  blocked
+  interrupted
+}
+
+enum RunQueryStatus {
+  done
+  failed
+}
+
+// One cycle: one row for each start hour (SR3).
+model ScrapeCycle {
+  id         Int         @id @default(autoincrement())
+  slot       DateTime    @unique @db.Timestamptz
+  startedAt  DateTime    @default(now()) @map("started_at") @db.Timestamptz
+  deadlineAt DateTime    @map("deadline_at") @db.Timestamptz
+  runs       ScrapeRun[]
+
+  @@map("scrape_cycle")
+}
+
+// One run of a site job: its progress, totals and end state (SR6–SR10).
+model ScrapeRun {
+  id             Int              @id @default(autoincrement())
+  site           Site
+  kind           RunKind
+  cycleId        Int?             @map("cycle_id")
+  cycle          ScrapeCycle?     @relation(fields: [cycleId], references: [id])
+  // The pg-boss job. A retry of the job keeps the ID.
+  jobId          String           @map("job_id") @db.Uuid
+  status         RunStatus        @default(running)
+  queriesTotal   Int              @default(0) @map("queries_total")
+  queriesDone    Int              @default(0) @map("queries_done")
+  currentQueryId Int?             @map("current_query_id")
+  currentQuery   SiteQuery?       @relation(fields: [currentQueryId], references: [id])
+  pages          Int              @default(0)
+  requests       Int              @default(0)
+  found          Int              @default(0)
+  newCount       Int              @default(0) @map("new_count")
+  startedAt      DateTime         @default(now()) @map("started_at") @db.Timestamptz
+  heartbeatAt    DateTime         @default(now()) @map("heartbeat_at") @db.Timestamptz
+  finishedAt     DateTime?        @map("finished_at") @db.Timestamptz
+  errorKind      String?          @map("error_kind") @db.VarChar(40)
+  // No line breaks (SEC-03.10).
+  errorMessage   String?          @map("error_message") @db.VarChar(200)
+  queries        ScrapeRunQuery[]
+
+  @@index([site, startedAt(sort: Desc)])
+  @@index([cycleId, site])
+  @@map("scrape_run")
+}
+
+// One site query in a run: the checkpoint (SR7).
+model ScrapeRunQuery {
+  id          Int            @id @default(autoincrement())
+  runId       Int            @map("run_id")
+  run         ScrapeRun      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  siteQueryId Int            @map("site_query_id")
+  siteQuery   SiteQuery      @relation(fields: [siteQueryId], references: [id])
+  status      RunQueryStatus
+  pages       Int            @default(0)
+  requests    Int            @default(0)
+  found       Int            @default(0)
+  newCount    Int            @default(0) @map("new_count")
+  startedAt   DateTime       @map("started_at") @db.Timestamptz
+  finishedAt  DateTime       @map("finished_at") @db.Timestamptz
+
+  @@unique([runId, siteQueryId])
+  @@map("scrape_run_query")
 }

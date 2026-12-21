@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Site } from '../../generated/prisma/enums.js';
 
 // The env variables of the back app (openspec change 261207-1139, EV1, EV2).
 // Add each new variable to this schema.
@@ -21,6 +22,26 @@ function isPostgresUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The sites of the scraper, in the order of the enum `Site`. */
+const SITES: readonly Site[] = Object.values(Site);
+const SITES_ERROR = `must be a comma-separated list of ${SITES.join(', ')} with no repeats`;
+
+/** True when the text is empty, or a comma-separated list of sites with no repeats. */
+function isSiteList(value: string): boolean {
+  if (value.trim() === '') return true;
+  const items = value.split(',').map((item) => item.trim());
+  return (
+    items.every((item) => (SITES as readonly string[]).includes(item)) &&
+    new Set(items).size === items.length
+  );
+}
+
+/** The sites of a checked list: an empty text gives no site. */
+function toSiteList(value: string): Site[] {
+  if (value.trim() === '') return [];
+  return value.split(',').map((item) => item.trim() as Site);
 }
 
 // Fixed messages: zod must never put the value of a variable into the error (SEC-10.6).
@@ -65,6 +86,12 @@ const envSchema = z.object({
   LOG_FORMAT: z
     .enum(['text', 'json'], { error: 'must be text or json' })
     .default('text'),
+  // The enabled sites of the scraper. Empty turns all sites off (openspec change 261217-1325, SR2).
+  SCRAPER_SITES: z
+    .string({ error: SITES_ERROR })
+    .refine(isSiteList, { error: SITES_ERROR })
+    .transform(toSiteList)
+    .default(() => [...SITES]),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

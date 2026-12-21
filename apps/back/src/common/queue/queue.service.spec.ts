@@ -1,9 +1,12 @@
 import { EventEmitter } from 'node:events';
 import type { AppError } from '@repo/shared';
 import type { PgBoss } from 'pg-boss';
+import type { Mock } from 'vitest';
 import { TestJobHandler } from '../../../test/helpers/test-job.handler.js';
+import type { ErrorLogger } from '../errors/error-logger.js';
 import type { JobHandler, QueueDefinition } from './job-handler.js';
 import { QueueService } from './queue.service.js';
+import type { PgBossFactory } from './queue.service.js';
 
 // Unit tests of change 261217-1319. Names come from
 // openspec/changes/261217-1319-job-worker/specs/job-worker/spec.md.
@@ -40,13 +43,13 @@ class FakeBoss extends EventEmitter {
 }
 
 let boss: FakeBoss;
-let factory: ReturnType<typeof vi.fn>;
-let log: ReturnType<typeof vi.fn>;
+let factory: Mock<PgBossFactory>;
+let log: Mock<ErrorLogger>;
 
 beforeEach(() => {
   boss = new FakeBoss();
-  factory = vi.fn(() => boss as unknown as PgBoss);
-  log = vi.fn();
+  factory = vi.fn<PgBossFactory>(() => boss as unknown as PgBoss);
+  log = vi.fn<ErrorLogger>();
 });
 
 /** Makes a QueueService with the fake pg-boss and starts it, as NestJS does. */

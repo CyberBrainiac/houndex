@@ -1,19 +1,40 @@
 import { Module } from '@nestjs/common';
+import type { DynamicModule } from '@nestjs/common';
+import type { Env } from './common/config/env.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { QueueModule } from './common/queue/queue.module.js';
 import type { JobHandlerProvider } from './common/queue/queue.module.js';
+import { ScrapeCycleJob } from './scrape/scrape-cycle.job.js';
+import { siteJobProvider } from './scrape/scrape-site.job.js';
+import { ScrapeModule } from './scrape/scrape.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 
 /**
  * The one list of the job handlers of the worker. A feature that adds a job adds its handler
- * here (openspec change 261217-1319, JW2).
+ * here (openspec change 261217-1319, JW2). The site jobs depend on SCRAPER_SITES
+ * (openspec change 261217-1325, SR5).
  */
-const handlers: JobHandlerProvider[] = [];
+export function workerHandlers(env: Env): JobHandlerProvider[] {
+  return [ScrapeCycleJob, ...env.SCRAPER_SITES.map(siteJobProvider)];
+}
+
+/** The modules whose providers the job handlers inject (openspec change 261217-1325, SR5). */
+const handlerModules = [ScrapeModule];
 
 /** The root module of the worker process: no HTTP server (openspec change 261217-1319, JW1). */
-@Module({
-  imports: [DatabaseModule, SiteQueryModule, QueueModule.forWorker(handlers)],
-  providers: [{ provide: PROCESS_NAME, useValue: 'Worker' }, ShutdownLog],
-})
-export class WorkerModule {}
+@Module({})
+export class WorkerModule {
+  /** The worker for the env: bootstrapWorker() calls it after the env check (SR5). */
+  static register(env: Env): DynamicModule {
+    return {
+      module: WorkerModule,
+      imports: [
+        DatabaseModule,
+        SiteQueryModule,
+        QueueModule.forWorker(workerHandlers(env), handlerModules),
+      ],
+      providers: [{ provide: PROCESS_NAME, useValue: 'Worker' }, ShutdownLog],
+    };
+  }
+}

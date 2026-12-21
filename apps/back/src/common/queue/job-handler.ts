@@ -21,14 +21,18 @@ export interface JobContext<T> {
   readonly signal: AbortSignal;
 }
 
+/** A queue and its options, for example a queue that the API sends to (openspec change 261217-1325, SR12). */
+export interface QueueDefinition {
+  /** The queue name: 3 to 50 characters a-z, 0-9 and - (QUEUE_NAME). */
+  readonly queue: string;
+  readonly queueOptions: JobQueueOptions;
+}
+
 /**
  * One queue of the worker and the code of its jobs. Add the handler to the list of
  * worker.module.ts (JW2).
  */
-export interface JobHandler<T = unknown> {
-  /** The queue name: 3 to 50 characters a-z, 0-9 and - (QUEUE_NAME). */
-  readonly queue: string;
-  readonly queueOptions: JobQueueOptions;
+export interface JobHandler<T = unknown> extends QueueDefinition {
   /** A cron expression in Kyiv time, for example `0 10 * * *` (JW7). */
   readonly schedule?: string;
   /** A throw logs the error, and the queue retries the job (JW8). */

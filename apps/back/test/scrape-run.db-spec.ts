@@ -161,11 +161,7 @@ describe('Cycle start', () => {
     // 10:00:05 Kyiv time.
     vi.setSystemTime(new Date('2026-12-17T08:00:05Z'));
 
-    await job.handle({
-      id: randomUUID(),
-      data: {},
-      signal: new AbortController().signal,
-    });
+    await job.handle();
     vi.useRealTimers();
 
     const cycles = await prisma.scrapeCycle.findMany();
@@ -185,18 +181,10 @@ describe('Cycle start', () => {
   it('Retry of the cycle job reuses the cycle', async () => {
     const job = new ScrapeCycleJob(prisma, sender);
     vi.setSystemTime(new Date('2026-12-17T08:00:05Z'));
-    await job.handle({
-      id: randomUUID(),
-      data: {},
-      signal: new AbortController().signal,
-    });
+    await job.handle();
 
     vi.setSystemTime(new Date('2026-12-17T08:01:05Z'));
-    await job.handle({
-      id: randomUUID(),
-      data: {},
-      signal: new AbortController().signal,
-    });
+    await job.handle();
     vi.useRealTimers();
 
     const cycles = await prisma.scrapeCycle.findMany();
@@ -359,7 +347,9 @@ describe('Run end states', () => {
       { signal: controller.signal },
     );
 
-    await expect(result).rejects.toBe(controller.signal.reason);
+    const error = await result.catch((reason: unknown) => reason);
+    expect(controller.signal.aborted).toBe(true);
+    expect(error).toBe(controller.signal.reason);
     expect(await newRun()).toMatchObject({ status: 'interrupted' });
     expect(calls).toEqual([1]);
   });

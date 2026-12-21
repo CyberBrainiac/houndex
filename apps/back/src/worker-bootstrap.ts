@@ -11,9 +11,13 @@ import { WorkerModule } from './worker.module.js';
  */
 export async function bootstrapWorker(): Promise<INestApplicationContext> {
   const env = parseEnv();
-  const app = await NestFactory.createApplicationContext(WorkerModule, {
-    logger: createLogger(env.LOG_FORMAT),
-  });
+  // The handler list depends on the env (openspec change 261217-1325, SR5).
+  const app = await NestFactory.createApplicationContext(
+    WorkerModule.register(env),
+    {
+      logger: createLogger(env.LOG_FORMAT),
+    },
+  );
   // Graceful stop on SIGTERM (deploy) and SIGINT (Ctrl+C) only, as the back app (JW9).
   app.enableShutdownHooks(['SIGTERM', 'SIGINT']);
   await app.init();
