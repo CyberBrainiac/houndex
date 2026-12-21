@@ -202,20 +202,17 @@ describe('Card of DOU', () => {
       true,
     ],
     ['Node.js Developer', 'Node.js Developer', null, null, [], null],
-  ])(
-    'Title row %s',
-    (title, position, companyName, salary, cities, remote) => {
-      const draft = draftOf(item1({ title }));
+  ])('Title row %s', (title, position, companyName, salary, cities, remote) => {
+    const draft = draftOf(item1({ title }));
 
-      expect(draft).toMatchObject({
-        title: position,
-        companyName,
-        salary,
-        cities,
-        remote,
-      });
-    },
-  );
+    expect(draft).toMatchObject({
+      title: position,
+      companyName,
+      salary,
+      cities,
+      remote,
+    });
+  });
 
   it('Link of another form is a bad card', () => {
     const card = item1({ link: 'https://jobs.dou.ua/vacancies/377053/' });

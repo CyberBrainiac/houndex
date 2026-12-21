@@ -10,6 +10,7 @@ import { VACANCY_SINK } from './engine/vacancy-sink.js';
 import { RunLogService } from './run-log.service.js';
 import { SAFE_FETCH } from './scrape-fetcher.js';
 import { SITE_QUERY_RUNNER } from './site-query-runner.js';
+import { DouAdapter } from './sites/dou/dou.adapter.js';
 import { HappyMondayAdapter } from './sites/happymonday/happymonday.adapter.js';
 import { SnapshotService } from './snapshot.service.js';
 
@@ -17,7 +18,10 @@ import { SnapshotService } from './snapshot.service.js';
  * The adapter of each site. An adapter change adds its adapter here, and its host to
  * ALLOWED_HOSTS (openspec change 261217-1331, EN1, EN3).
  */
-const siteAdapters: SiteAdapter[] = [new HappyMondayAdapter()];
+const siteAdapters: SiteAdapter[] = [
+  new HappyMondayAdapter(),
+  new DouAdapter(),
+];
 
 /**
  * The providers that the site jobs of the worker inject (openspec change 261217-1325, SR5,

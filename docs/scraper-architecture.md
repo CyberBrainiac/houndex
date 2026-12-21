@@ -35,7 +35,9 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - Use one honest `User-Agent`: `HoundexBot/<version> (+<bot page URL>)`. The bot page gives the contact of the developer.
 - Scrape only by the site queries of the users. The Happy Monday feed is the only exception: it is made for aggregators.
 - Each vacancy links to its original page (`url`). Happy Monday requires this.
-- DOU: the scraper reads the public RSS feeds with no consent request. The DOU rules (p. 2.5) forbid automated collection with no consent, and the developer accepts this risk. When DOU asks to stop, turn off the DOU adapter at once and delete the DOU vacancies.
+- DOU: the scraper reads the public RSS feeds with no consent request. The DOU rules (p. 2.5) forbid automated collection with no consent, and the developer accepts this risk. When DOU asks to stop, turn off the DOU adapter at once and delete the DOU vacancies:
+  1. Remove `dou` from `SCRAPER_SITES` and restart the worker.
+  2. In the worker container, run `node dist/vacancy/delete-site-data.cli.js dou`. In one transaction, it deletes the DOU postings and their matches, the vacancies with no posting left and the DOU snapshots, and logs the counts. The site queries stay.
 - No hard limit on the number of requests to a site. Soft pacing controls the load (section 5.2).
 
 ## 3. Main decisions
@@ -61,7 +63,7 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 | Site         | Source                                                                                      | Adapter mode | Rate                                                       |
 | ------------ | ------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
 | Djinni       | HTML result page `/jobs/?primary_keyword=<keyword>`, one JSON-LD `JobPosting` for each card | `search`     | Interval of `HostLimiter`                                  |
-| DOU          | RSS `/vacancies/feeds/?category=<category>`                                                 | `search`     | Interval of `HostLimiter`                                  |
+| DOU          | RSS search `/vacancies/feeds/?search=<keyword>`                                             | `search`     | 3 s between requests                                       |
 | Happy Monday | Official feed `/jobs-feed.json`, category list `/jobs-feed-categories.json`                 | `feed`       | 30 requests per minute for each IP: 2.5 s between requests |
 
 **Djinni.** The JSON-LD `JobPosting` gives `identifier` (the vacancy ID), `title`, `hiringOrganization.name`, `url`, `datePosted`, `validThrough`, `jobLocationType`, `experienceRequirements.monthsOfExperience` and the full `description`.
@@ -71,9 +73,11 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - An anonymous vacancy has no company.
 - `robots.txt` allows `/jobs`.
 
-**DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it.
+**DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The last `в` separates the position from the company, and the part `віддалено` marks a remote vacancy.
 
-- The `externalId` is the vacancy link with no query string (a "hot" link ends with `?from=list_hot`).
+- The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
+- The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
+- Filters of DOU come with the search requests of the users (MVP-07). Until then, the adapter refuses a site query with a filter.
 - Cloudflare is in front of the site, but it sends no challenge to the server.
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
@@ -429,12 +433,12 @@ These numbers are an estimate. Measure the real numbers in the first test run.
 - Deduplication runs only for a new posting. A later title change does not move the posting; the link can be changed by hand.
 - Old versions of a vacancy are not kept.
 - A vacancy is set to `closed` only when a user has a status on it. For the other vacancies, the 14-day freshness is enough.
+- The DOU RSS gives about 25 latest vacancies of a search and has no pages. A site query runs two times a day, so it gets each new vacancy. The first run of a broad keyword can miss fresh vacancies after the first 25. More pages of the HTML list need a `POST` with the CSRF token of the page.
 
 ## 13. Future work
 
 **To decide in the specs:**
 
-- The DOU RSS takes a category, not a free keyword. Decide how a keyword that is not a DOU category is found.
 - The source of the HR email for each site. The Djinni test pages had no HR email in the text.
 - How to store the Djinni salary level (`$` to `$$$$`) when there is no exact salary.
 - The URL of the bot page for the `User-Agent`.

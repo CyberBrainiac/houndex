@@ -57,7 +57,9 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 
 ### 4.2 Numbers
 
-None yet.
+| Function                | File                                  | What it does                                                                                                                      |
+| ----------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `parseSalaryText(text)` | `packages/shared/src/utils/salary.ts` | Reads a monthly salary from a text such as `$3000–4500`, `від $1200` or `25 000 грн`, or returns `null` (salary range, currency). |
 
 ### 4.3 Dates and time
 
