@@ -1,0 +1,132 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 2146737,
+      "title": "Full-stack  JavaScript Developer ",
+      "url": "https://happymonday.ua/jobs/2146737",
+      "description": "<p>Hello&nbsp;team</p><ul><li>Node.js</li><li>SQL</li></ul>",
+      "status": "active",
+      "post_status": "publish",
+      "is_anonymous": false,
+      "company": {
+        "id": 9001,
+        "name": "Acme"
+      },
+      "job_type": [],
+      "job_format": ["remote"],
+      "job_level": ["middle"],
+      "english_level": [],
+      "cities": [],
+      "categories": [
+        {
+          "id": 412,
+          "name": "Fullstack розробник",
+          "slug": "fullstack-developer"
+        },
+        {
+          "id": 3,
+          "name": "IT-розробка",
+          "slug": "it"
+        }
+      ],
+      "salary": {
+        "type": "monthly",
+        "currency": "uah",
+        "min": "80000",
+        "max": "100000"
+      },
+      "published_at": "2026-12-05T12:40:05+00:00",
+      "updated_at": "2026-12-16T13:16:35+00:00",
+      "expires_at": "2027-01-20T00:00:00+00:00"
+    },
+    {
+      "id": 2168910,
+      "title": "AI Automation Engineer",
+      "url": "https://happymonday.ua/jobs/2168910",
+      "description": "<h3>About the role</h3><p>We build <strong>automation</strong> tools.</p><p></p><ul><li>Python</li><li>LLM APIs</li></ul>",
+      "status": "active",
+      "post_status": "publish",
+      "is_anonymous": false,
+      "company": {
+        "id": 9002,
+        "name": "Globex"
+      },
+      "job_type": ["full-time"],
+      "job_format": ["remote", "hybrid", "office"],
+      "job_level": ["junior", "middle"],
+      "english_level": ["pre-intermediate", "intermediate", "upper"],
+      "cities": [
+        {
+          "id": 101,
+          "name": "Київ",
+          "slug": "kyiv"
+        },
+        {
+          "id": 104,
+          "name": "Львів",
+          "slug": "lviv"
+        }
+      ],
+      "categories": [
+        {
+          "id": 3,
+          "name": "IT-розробка",
+          "slug": "it"
+        },
+        {
+          "id": 431,
+          "name": "Інші / IT / Розробка",
+          "slug": "other-tech"
+        }
+      ],
+      "published_at": "2026-12-15T09:55:28+00:00",
+      "updated_at": "2026-12-15T09:55:28+00:00",
+      "expires_at": "2027-01-15T00:00:00+00:00"
+    },
+    {
+      "id": 2160328,
+      "title": "Middle C++ Developer",
+      "url": "https://happymonday.ua/jobs/2160328",
+      "description": "<p>Embedded C++ work.<br>Remote team.</p>",
+      "status": "active",
+      "post_status": "publish",
+      "is_anonymous": false,
+      "company": {
+        "id": 9003,
+        "name": "Initech"
+      },
+      "job_type": ["full-time"],
+      "job_format": ["remote"],
+      "job_level": ["middle"],
+      "english_level": ["upper"],
+      "cities": [
+        {
+          "id": 104,
+          "name": "Львів",
+          "slug": "lviv"
+        }
+      ],
+      "categories": [
+        {
+          "id": 418,
+          "name": "C++ розробник",
+          "slug": "c-plus-plus"
+        },
+        {
+          "id": 3,
+          "name": "IT-розробка",
+          "slug": "it"
+        }
+      ],
+      "published_at": "2026-12-10T08:12:44+00:00",
+      "updated_at": "2026-12-14T11:02:10+00:00",
+      "expires_at": "2027-01-10T00:00:00+00:00"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 100,
+    "total": 103
+  }
+}

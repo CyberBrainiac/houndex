@@ -4,11 +4,11 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW fixtures in `apps/back/src/scrape/sites/happymonday/fixtures/` (HM8). Take the jobs from a real response of the feed; replace the company names and texts; keep the field shapes.
-- [ ] NEW `apps/back/src/common/html.spec.ts` — "HTML to plain text".
-- [ ] NEW `apps/back/src/scrape/sites/happymonday/happymonday.adapter.spec.ts` — "Feed request of Happy Monday", "Feed page of Happy Monday", "Card of Happy Monday", "Happy Monday pace". Set the time with `vi.setSystemTime()`.
+- [x] NEW fixtures in `apps/back/src/scrape/sites/happymonday/fixtures/` (HM8). Take the jobs from a real response of the feed; replace the company names and texts; keep the field shapes. The shapes come from the feed of 2026-12-21 (271 jobs in the group `it`) and its page for developers: numbers for `id`, objects `{ id, name, slug }` for cities and categories, times with the offset `+00:00`, and also `status`, `post_status`, `is_anonymous`, `job_type`, `expires_at`.
+- [x] NEW `apps/back/src/common/html.spec.ts` — "HTML to plain text".
+- [x] NEW `apps/back/src/scrape/sites/happymonday/happymonday.adapter.spec.ts` — "Feed request of Happy Monday", "Feed page of Happy Monday", "Card of Happy Monday", "Happy Monday pace". Set the time with `vi.setSystemTime()`.
 
-Run `pnpm --filter back test html happymonday`. Expected failure: `html.ts` and `happymonday.adapter.ts` do not exist.
+Run `pnpm --filter back test html happymonday`. Expected failure: `html.ts` and `happymonday.adapter.ts` do not exist. Result: both files fail with `Cannot find module`.
 
 ## 2. Code (step 5)
 
