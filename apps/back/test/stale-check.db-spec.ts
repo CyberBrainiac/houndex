@@ -1,17 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
 import type { AlertEvent, AlertPort } from '../src/alerts/alert-port.js';
-import { parseEnv } from '../src/common/config/env.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
-import type { JobHandler } from '../src/common/queue/job-handler.js';
-import {
-  JOB_HANDLERS,
-  PG_BOSS_FACTORY,
-} from '../src/common/queue/queue.service.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { StaleCheckJob } from '../src/scrape/stale-check.job.js';
-import { WorkerModule } from '../src/worker.module.js';
+import { buildWorkerHandlers } from './helpers/worker-handlers.js';
 
 // Database test of change 261217-1357. Names come from
 // openspec/changes/261217-1357-scrape-status/specs/scrape-status/spec.md.
@@ -136,17 +129,9 @@ describe('Stale check', () => {
   });
 
   it('Stale check has its schedule', async () => {
-    // The handlers are made with no pg-boss: compile() sends no query.
-    const fakeBoss = { on: vi.fn(), stop: vi.fn(async () => undefined) };
-    moduleRef = await Test.createTestingModule({
-      imports: [WorkerModule.register(parseEnv())],
-    })
-      .overrideProvider(PG_BOSS_FACTORY)
-      .useValue(() => fakeBoss)
-      .compile();
-    const handlers = moduleRef.get<readonly JobHandler[]>(JOB_HANDLERS, {
-      strict: false,
-    });
+    const built = await buildWorkerHandlers();
+    moduleRef = built.moduleRef;
+    const { handlers } = built;
 
     const staleCheck = handlers.find((h) => h.queue === 'scrape-stale-check');
 

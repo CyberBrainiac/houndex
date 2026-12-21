@@ -4,9 +4,9 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/vacancy/freshness.spec.ts` — the unit scenarios of "Fresh posting", and each row of `design.md` §2.
-- [ ] NEW `apps/back/test/freshness.db-spec.ts` — "SQL condition selects the same postings", "Freshness index".
-- [ ] NEW `apps/back/test/daily-maintenance.db-spec.ts` — "Daily maintenance schedule", "Old snapshots are deleted". Count the statements with a spy on `$executeRaw`.
+- [x] NEW `apps/back/src/vacancy/freshness.spec.ts` — the unit scenarios of "Fresh posting", and each row of `design.md` §2.
+- [x] NEW `apps/back/test/freshness.db-spec.ts` — "SQL condition selects the same postings", "Freshness index".
+- [x] NEW `apps/back/test/daily-maintenance.db-spec.ts` — "Daily maintenance schedule", "Old snapshots are deleted". Count the statements with a spy on `$executeRaw`.
 
 Run `pnpm --filter back test freshness` and `pnpm --filter back test:db freshness daily-maintenance`. Expected failure: `freshness.ts`, the index and the job do not exist.
 
