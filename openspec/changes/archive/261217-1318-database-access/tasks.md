@@ -37,7 +37,7 @@ Run `pnpm --filter back test env prisma.service`, `pnpm --filter back test:e2e d
 - [x] `openspec/README.md` §8 item 6 — the migration rule of DB8. §10 — the terms "Database client", "Migration", "Database test" with `(NEW in change 261217-1318)`.
 - [x] `openspec/project.md` — §2 row "Database" (PostgreSQL 18, Prisma 7), §3 rows `apps/back/prisma/` and `apps/back/src/common/database/`, §4 row "Database access": inject `PrismaService`, §8 commands `db:*` and `test:db`, environment variables `DATABASE_URL` and `DATABASE_POOL_MAX`.
 - [x] README — section "Database": install PostgreSQL 18 on the PC, run `create-databases.sql`, write `DATABASE_URL` into `apps/back/.env`, the migration procedure of `design.md` §2.
-- [ ] Server (only after the developer agrees): check the locale of the production database `houndex` and make it again if needed (`design.md` §4). Update `docs/server-setup.md` §5. Open at the archive: the item is in `docs/server-setup.md` §7 "Open items".
+- [x] Server (only after the developer agrees): check the locale of the production database `houndex` and make it again if needed (`design.md` §4). Update `docs/server-setup.md` §5.
 - [x] `CLAUDE.md` — remove "There is no database yet"; add the commands `db:migrate` and `test:db`.
 - [x] At the archive (README §9): make `openspec/specs/database/spec.md`.
 
@@ -91,4 +91,4 @@ After the code (step 5, 2026-12-21), Node.js 26.14.0, pnpm 12.29.0, PostgreSQL 1
 - `scripts/dev-db/create-databases.sql`: ran two times with no error; both databases have `b`, `C.UTF-8`, `UTF8`.
 - The rollback of `design.md` §2 with a test model: `down.sql` dropped the table and the record, and `db:deploy` applied the migration again.
 
-Open: the check of the production database (`design.md` §4) waits for the developer.
+Server (2026-12-21, after the developer agreed): the production database `houndex` had the libc locale `en_US.UTF-8` and 0 tables. It was made again with `TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'`, owner `houndex`, then `REVOKE ALL ON DATABASE houndex FROM PUBLIC` to keep the old privileges. Check: `UTF8 | b | C.UTF-8 | houndex | {houndex=CTc/houndex}`. The databases `postgres`, `template0` and `template1` keep `en_US.UTF-8`.
