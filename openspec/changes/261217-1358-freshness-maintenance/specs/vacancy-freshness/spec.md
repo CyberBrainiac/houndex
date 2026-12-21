@@ -9,7 +9,7 @@ Shared data of the examples:
 
 ### Requirement: Fresh posting
 
-A posting SHALL be fresh when `coalesce(site_updated_at, published_at)` is after `now` minus `FRESH_DAYS` (14) days. `isFreshPosting()` and `FRESH_POSTING_SQL` SHALL give the same result.
+A posting SHALL be fresh when `coalesce(site_updated_at, published_at)` is after `now` minus `FRESH_DAYS` (14) days. `isFreshPosting()` and `freshPostingSql()` SHALL give the same result.
 
 #### Scenario: Recent publication is fresh
 
@@ -29,7 +29,7 @@ A posting SHALL be fresh when `coalesce(site_updated_at, published_at)` is after
 #### Scenario: SQL condition selects the same postings
 
 - **GIVEN** 4 postings with the dates of change `261217-1358` `design.md` §2
-- **WHEN** the test selects the postings with `FRESH_POSTING_SQL` at `now`
+- **WHEN** the test selects the postings with `freshPostingSql(now)`
 - **THEN** the result has the 2 postings that `isFreshPosting()` gives as fresh
 
 ### Requirement: Freshness index
