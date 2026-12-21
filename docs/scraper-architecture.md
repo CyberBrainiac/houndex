@@ -326,6 +326,33 @@ Rules:
 - A scrape error has its own type (for example `ScrapeError` with a `kind` from the table). `CustomException` is for HTTP responses to a client, and a scrape error never goes to a client. The classifier maps the `reason` of `OutboundRequestError` to a class.
 - The success rate of a site comes from `scrape_run`, not from the logs.
 
+**Implementation (change `261217-1330`, `apps/back/src/scrape/errors/`, `scrape-fetcher.ts`).** The kinds of `ScrapeError`:
+
+| Kind             | Retry in the run         | Run end                             |
+| ---------------- | ------------------------ | ----------------------------------- |
+| `network`        | Yes: 2, 8 and 30 s ±20%  | `failed`, the queue retries the job |
+| `server`         | Yes: 2, 8 and 30 s ±20%  | `failed`, the queue retries the job |
+| `overload`       | Yes, after `Retry-After` | `failed`, the queue retries the job |
+| `block`          | No                       | `blocked`, no job retry             |
+| `list-not-found` | No                       | `failed`                            |
+| `layout`         | Once, in the engine      | `failed`                            |
+| `type`           | No                       | `failed`                            |
+| `unexpected`     | No                       | `failed`                            |
+| `internal`       | No                       | `failed`                            |
+
+`classifyResponse()` checks a response in this order, and the first match wins:
+
+1. `block`: status `403`, a `cf-mitigated` header, `Just a moment...`, `cf-chl-` or `Enable JavaScript and cookies to continue` in the first 16 KB of the body, `login` in the path of the final URL, or `detectBlock()` of the adapter.
+2. `overload`: status `429` or `503`, with the wait of `Retry-After`.
+3. `server`: status `500`, `502` or `504`.
+4. `notFound` (not an error): status `404` or `410` of a vacancy page.
+5. `list-not-found`: status `404` or `410` of a result page.
+6. `unexpected`: another status that is not `2xx`.
+7. `type`: the media type of `Content-Type` is not one of the adapter.
+8. `ok`.
+
+`toScrapeError()` maps the errors of `safeFetch()`: `TIMEOUT`, `INVALID_RESPONSE` and a Node.js error code are `network`; `RESPONSE_TOO_LARGE` is `type`; the other refusals are `unexpected`; another error is `internal`. `ScrapeFetcher` (one for each run) makes at most 3 retries for one request and 20 in all (the retry budget); `Retry-After` is 60 s by default and at most 300 s. After an overload, it waits the pace before each request: 2 s, then double, at most 30 s. A retry waits the longer of its own wait and the pace.
+
 ### 8.2 Snapshots
 
 When a response is classified as "layout changed" or "block", the engine saves it to `scrape_snapshot`.

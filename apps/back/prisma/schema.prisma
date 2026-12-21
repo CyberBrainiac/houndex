@@ -97,6 +97,7 @@ model ScrapeRun {
   // No line breaks (SEC-03.10).
   errorMessage   String?          @map("error_message") @db.VarChar(200)
   queries        ScrapeRunQuery[]
+  snapshots      ScrapeSnapshot[]
 
   @@index([site, startedAt(sort: Desc)])
   @@index([cycleId, site])
@@ -120,4 +121,28 @@ model ScrapeRunQuery {
 
   @@unique([runId, siteQueryId])
   @@map("scrape_run_query")
+}
+
+// The saved response of a block or a layout change (openspec change 261217-1330, SE7).
+// migration.sql adds two partial unique indexes: one snapshot for each cycle, site and kind,
+// and for a run with no cycle, one for each run and kind.
+model ScrapeSnapshot {
+  id        Int        @id @default(autoincrement())
+  runId     Int?       @map("run_id")
+  run       ScrapeRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  // Null for a query run.
+  cycleId   Int?       @map("cycle_id")
+  site      Site
+  // The final URL.
+  url       String     @db.VarChar(2000)
+  status    Int
+  // No set-cookie and no cookie (SEC-10.6).
+  headers   Json
+  // gzip of the body.
+  body      Bytes
+  errorKind String     @map("error_kind") @db.VarChar(40)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("scrape_snapshot")
 }
