@@ -85,11 +85,11 @@ The hash of a site query SHALL be the SHA-256 in hex of the canonical JSON of it
 
 ### Requirement: Pinned test site queries
 
-The seed script SHALL pin the site queries `node.js`, `react` and `qa`, with no filters, for each value of `Site`. A second run SHALL change no row.
+The seed script (`seedSiteQueries()`) SHALL pin the site queries `node.js`, `react` and `qa`, with no filters, for each value of `Site`. A second run SHALL change no row.
 
 #### Scenario: Seed pins the test site queries
 
 - **GIVEN** `site_query` is empty
-- **WHEN** the test runs the seed script two times
+- **WHEN** the test runs `seedSiteQueries()` two times
 - **THEN** `site_query` has 9 rows, and each row has `pinned: true`
 - **AND** each site has the keywords `node.js`, `qa` and `react`
