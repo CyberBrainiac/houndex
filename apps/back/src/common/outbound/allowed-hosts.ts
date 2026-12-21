@@ -10,4 +10,8 @@ export interface AllowedHost {
 }
 
 /** Each platform change adds its host here (SEC-08.1). */
-export const ALLOWED_HOSTS: readonly AllowedHost[] = [];
+export const ALLOWED_HOSTS: readonly AllowedHost[] = [
+  // The official feed of Happy Monday: 30 requests per minute for each IP
+  // (openspec change 261217-1338, HM1).
+  { host: 'happymonday.ua', maxConcurrent: 1, minIntervalMs: 2500 },
+];

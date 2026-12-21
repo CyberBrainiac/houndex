@@ -58,11 +58,11 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 
 ## 4. Sites
 
-| Site         | Source                                                                                      | Adapter mode | Rate                                                             |
-| ------------ | ------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| Djinni       | HTML result page `/jobs/?primary_keyword=<keyword>`, one JSON-LD `JobPosting` for each card | `search`     | Interval of `HostLimiter`                                        |
-| DOU          | RSS `/vacancies/feeds/?category=<category>`                                                 | `search`     | Interval of `HostLimiter`                                        |
-| Happy Monday | Official feed `/jobs-feed.json`, category list `/jobs-feed-categories.json`                 | `feed`       | 30 requests per minute for each IP: 2 s or more between requests |
+| Site         | Source                                                                                      | Adapter mode | Rate                                                       |
+| ------------ | ------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| Djinni       | HTML result page `/jobs/?primary_keyword=<keyword>`, one JSON-LD `JobPosting` for each card | `search`     | Interval of `HostLimiter`                                  |
+| DOU          | RSS `/vacancies/feeds/?category=<category>`                                                 | `search`     | Interval of `HostLimiter`                                  |
+| Happy Monday | Official feed `/jobs-feed.json`, category list `/jobs-feed-categories.json`                 | `feed`       | 30 requests per minute for each IP: 2.5 s between requests |
 
 **Djinni.** The JSON-LD `JobPosting` gives `identifier` (the vacancy ID), `title`, `hiringOrganization.name`, `url`, `datePosted`, `validThrough`, `jobLocationType`, `experienceRequirements.monthsOfExperience` and the full `description`.
 
@@ -78,7 +78,8 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
 
-- The feed has no keyword search. The site job syncs the IT categories with `since`, and the system finds the keyword matches locally.
+- The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. `since` is the start of the last done run minus 10 minutes, so each run reads only the jobs changed since the last run; the first run reads the last 14 days. The system finds the keyword matches locally, in the title and the categories (without `it`).
+- The feed has no next-page field: a next page exists while `page × per_page < total`.
 - `salary` is an object `{ type, currency, min, max }` with string values, and many vacancies have none.
 - `cities` can be empty and can hold cities outside Ukraine.
 - Over the limit, the feed answers `429` with `Retry-After: 60`. The response has `cache-control: public, max-age=300`.

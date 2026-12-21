@@ -49,10 +49,11 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 
 ### 4.1 Strings
 
-| Function               | File                                               | What it does                                                                                                      |
-| ---------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `collapseSpaces(text)` | `packages/shared/src/utils/string.ts`              | Replaces each run of white space with one space. It does not trim (whitespace, normalize).                        |
-| `sanitizeHtml(html)`   | `apps/front/src/lib/safe-content/sanitize-html.ts` | Keeps only text structure and web links of outside HTML (XSS, DOMPurify). Render the result only with `SafeHtml`. |
+| Function               | File                                               | What it does                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapseSpaces(text)` | `packages/shared/src/utils/string.ts`              | Replaces each run of white space with one space. It does not trim (whitespace, normalize).                                                                                 |
+| `htmlToText(html)`     | `apps/back/src/common/html.ts`                     | The text of the HTML: a line break after each block element, `- ` before each list item, decoded entities, no `script` or `style` (strip tags, plain text). Back app only. |
+| `sanitizeHtml(html)`   | `apps/front/src/lib/safe-content/sanitize-html.ts` | Keeps only text structure and web links of outside HTML (XSS, DOMPurify). Render the result only with `SafeHtml`.                                                          |
 
 ### 4.2 Numbers
 

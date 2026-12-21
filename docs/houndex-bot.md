@@ -14,7 +14,10 @@ HoundexBot/<version> (+https://github.com/CyberBrainiac/houndex/blob/main/docs/h
 - No page that needs a login. The bot has no account on a site and sends no cookies.
 - The searches of the users only, not a full copy of a site.
 
-The sites: [Djinni](https://djinni.co), [DOU](https://jobs.dou.ua) and [Happy Monday](https://happymonday.ua) (its official feed for aggregators).
+The sites:
+
+- [Happy Monday](https://happymonday.ua): only its official feed for aggregators (`/jobs-feed.json`), the jobs changed since the last run. One request every 2.5 seconds or more.
+- [Djinni](https://djinni.co) and [DOU](https://jobs.dou.ua): planned.
 
 ## How fast
 
