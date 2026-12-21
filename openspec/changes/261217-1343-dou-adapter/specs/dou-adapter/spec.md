@@ -63,6 +63,17 @@ Shared data of the examples:
 - **THEN** the draft has the title `Менеджер в команду продажу`, `companyName` `Acme`, `remote: true` and the cities `[]`
 - **AND** the salary `{ min: 1200, max: null, currency: 'USD', period: 'month' }`
 
+#### Scenario: Title with HTML entities
+
+- **WHEN** `toPosting()` runs with `item1` with the title text `AI &amp; Data Engineer в Acme, до&nbsp;$5500, віддалено`
+- **THEN** the draft has the title `AI & Data Engineer`, `companyName` `Acme` and `remote: true`
+- **AND** the salary `{ min: null, max: 5500, currency: 'USD', period: 'month' }`
+
+#### Scenario: Company name with в
+
+- **WHEN** `toPosting()` runs with `item1` with the title `Розробник в Державний центр управління в надзвичайних ситуаціях, $630–650, Київ`
+- **THEN** the draft has the title `Розробник`, `companyName` `Державний центр управління в надзвичайних ситуаціях` and the cities `['Київ']`
+
 #### Scenario: Hot link has the same ID
 
 - **WHEN** `toPosting()` runs with `item1` with the link `https://jobs.dou.ua/companies/acme/vacancies/377053/?from=list_hot`

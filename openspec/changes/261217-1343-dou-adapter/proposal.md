@@ -32,7 +32,7 @@ Today the scrape jobs read no DOU vacancy.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `dou-adapter` (NEW): 5 ADDED requirements, 12 scenarios. Capability `shared-helpers`: 1 ADDED requirement, 4 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `dou-adapter` (NEW): 5 ADDED requirements, 14 scenarios. Capability `shared-helpers`: 1 ADDED requirement, 4 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `ALLOWED_HOSTS`, `HostLimiter`, `collapseSpaces()` (change `261217-1324`), `SiteAdapter`, `ScrapeError` (changes `261217-1331`, `261217-1330`), the vacancy tables (change `261217-1337`) and `htmlToText()` (change `261217-1338`) exist. The adapter, its files, the filter check, the helper and the delete function are marked NEW. `scrape_snapshot` (change `261217-1330`) exists.
 - [x] 3. No conflict — this change adds an entry to `SITE_ADAPTERS` and a host to `ALLOWED_HOSTS`; it modifies no requirement.
 - [x] 4. Decisions — DO1: "DOU pace". DO2, DO3: "Search request of DOU". DO4: "RSS page of DOU". DO5–DO7: "Card of DOU". DO8: "Salary text". DO11: "Deletion of the data of a site". DO9, DO10, DO12: tasks and the doc update.

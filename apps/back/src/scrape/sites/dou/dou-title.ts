@@ -1,14 +1,32 @@
-import { collapseSpaces, parseSalaryText } from '@repo/shared';
+import { parseSalaryText } from '@repo/shared';
 import type { SalaryText } from '@repo/shared';
+import { htmlToText } from '../../../common/html.js';
 
 // The parse of the title of a DOU RSS item (openspec change 261217-1343, DO7, design.md §3).
-// The title has the form `<position> в <company>, <salary>, <cities>`.
+// The title has the form `<position> в <company>, <salary>, <cities>`. The RSS gives it as escaped
+// HTML text, for example `R&amp;D` or `до&nbsp;$5500`.
 
-/** The word before the company. The last one is the separator: a position can have `в`. */
+/** The word before the company. A position and a company name can also have `в`. */
 const SEPARATOR = ' в ';
+
+/** A text that starts with a lowercase letter: it goes on a name, it does not start one. */
+const LOWERCASE_START = /^\p{Ll}/u;
 
 /** The part of the title of a vacancy with no office. */
 const REMOTE = 'віддалено';
+
+/**
+ * The index of the separator: the last ` в ` that is not before a lowercase letter, else the
+ * last ` в `, else -1. `Менеджер в команду в Acme` gives the second one; `Розробник в Державний
+ * центр управління в надзвичайних ситуаціях` gives the first one.
+ */
+function separatorAt(text: string): number {
+  const last = text.lastIndexOf(SEPARATOR);
+  for (let at = last; at > 0; at = text.lastIndexOf(SEPARATOR, at - 1)) {
+    if (!LOWERCASE_START.test(text.slice(at + SEPARATOR.length))) return at;
+  }
+  return last;
+}
 
 export interface DouTitle {
   readonly position: string;
@@ -21,8 +39,9 @@ export interface DouTitle {
 
 /** The position, the company, the salary, the cities and the remote mark of an RSS title. */
 export function parseDouTitle(title: string): DouTitle {
-  const text = collapseSpaces(title).trim();
-  const at = text.lastIndexOf(SEPARATOR);
+  // Decodes the entities; a no-break space becomes a space.
+  const text = htmlToText(title);
+  const at = separatorAt(text);
   if (at < 0) {
     return {
       position: text,

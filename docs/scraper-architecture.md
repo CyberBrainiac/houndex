@@ -77,7 +77,7 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - Filters of Djinni come with the search requests of the users (MVP-07). Until then, the adapter refuses a site query with a filter.
 - `robots.txt` allows `/jobs`.
 
-**DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The last `в` separates the position from the company, and the part `віддалено` marks a remote vacancy.
+**DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).

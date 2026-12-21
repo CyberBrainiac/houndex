@@ -56,7 +56,7 @@ Run on 2026-12-21 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, Postgre
 | Command                           | Result                                                                                                                                            |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm --filter @repo/shared test` | 8 files, 49 tests pass                                                                                                                            |
-| `pnpm --filter back test`         | 32 files, 263 tests pass                                                                                                                          |
+| `pnpm --filter back test`         | 32 files, 267 tests pass                                                                                                                          |
 | `pnpm --filter back test:e2e`     | 11 files, 53 tests pass                                                                                                                           |
 | `pnpm --filter back test:db`      | 8 files, 42 tests pass                                                                                                                            |
 | `pnpm test:scripts`               | 45 tests pass                                                                                                                                     |

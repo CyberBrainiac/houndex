@@ -176,6 +176,64 @@ describe('Card of DOU', () => {
     );
   });
 
+  it('Title with HTML entities', () => {
+    const draft = draftOf(
+      item1({
+        title: 'AI &amp; Data Engineer в Acme, до&nbsp;$5500, віддалено',
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      title: 'AI & Data Engineer',
+      companyName: 'Acme',
+      salary: { min: null, max: 5500, currency: 'USD', period: 'month' },
+      cities: [],
+      remote: true,
+    });
+  });
+
+  it('Company name with в', () => {
+    const draft = draftOf(
+      item1({
+        title:
+          'Розробник в Державний центр управління в надзвичайних ситуаціях, $630–650, Київ',
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      title: 'Розробник',
+      companyName: 'Державний центр управління в надзвичайних ситуаціях',
+      salary: { min: 630, max: 650, currency: 'USD', period: 'month' },
+      cities: ['Київ'],
+    });
+  });
+
+  it('Each item of the fixture is a valid draft', () => {
+    const cards = adapter.parseList(rssRes('search-node-js.xml')).cards;
+    const drafts = cards.map((card) => draftOf(card as Record<string, string>));
+
+    for (const draft of drafts) {
+      expect(postingDraftSchema('jobs.dou.ua').safeParse(draft).success).toBe(
+        true,
+      );
+    }
+    expect(drafts[1]).toMatchObject({
+      externalId: '377012',
+      salary: { min: 1200, max: null, currency: 'USD', period: 'month' },
+      remote: true,
+      description:
+        'Beta Group шукає менеджера.\n\nВимоги:\n- досвід продажів від 1 року;\n- англійська B1 & вище.',
+    });
+    expect(drafts[2]).toMatchObject({
+      title: 'Node.js Developer (R&D)',
+      companyName: 'Gamma Soft',
+      salary: null,
+      cities: ['Дніпро', 'за кордоном'],
+      remote: null,
+      publishedAt: new Date('2026-12-04T16:40:00Z'),
+    });
+  });
+
   it.each([
     [
       'Software Engineer (Node.js + React) в Seedium.io, віддалено',
@@ -202,6 +260,14 @@ describe('Card of DOU', () => {
       true,
     ],
     ['Node.js Developer', 'Node.js Developer', null, null, [], null],
+    [
+      'Lead Backend Engineer (Node.js) в iForAI, Черкаси',
+      'Lead Backend Engineer (Node.js)',
+      'iForAI',
+      null,
+      ['Черкаси'],
+      null,
+    ],
   ])('Title row %s', (title, position, companyName, salary, cities, remote) => {
     const draft = draftOf(item1({ title }));
 
