@@ -43,14 +43,14 @@ For CI/CD, make a new key pair for GitHub Actions and add its public key to `/ho
 
 ## 5. PostgreSQL
 
-| Item     | Value                                                                                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Version  | PostgreSQL 18 from the PGDG repository (`apt.postgresql.org`), cluster `18/main`, port 5432                                                                               |
-| Listens  | `127.0.0.1`, `::1` and `172.17.0.1` (the Docker bridge). Not on the public interface                                                                                      |
-| Access   | `pg_hba.conf`: local socket, localhost, and the Docker networks `172.16.0.0/12` with `scram-sha-256`                                                                      |
-| Database | `houndex`, owner role `houndex`. The pg-boss tables go in the same database                                                                                               |
-| Settings | `/etc/postgresql/18/main/conf.d/10-houndex.conf`: `max_connections=50`, `shared_buffers=256MB`, `effective_cache_size=768MB`, `work_mem=4MB`, `maintenance_work_mem=64MB` |
-| Start    | A systemd drop-in starts PostgreSQL after Docker, so that the address `172.17.0.1` exists                                                                                 |
+| Item     | Value                                                                                                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version  | PostgreSQL 18 from the PGDG repository (`apt.postgresql.org`), cluster `18/main`, port 5432                                                                                                                                                    |
+| Listens  | `127.0.0.1`, `::1` and `172.17.0.1` (the Docker bridge). Not on the public interface                                                                                                                                                           |
+| Access   | `pg_hba.conf`: local socket, localhost, and the Docker networks `172.16.0.0/12` with `scram-sha-256`                                                                                                                                           |
+| Database | `houndex`, owner role `houndex`, `UTF8` with the built-in locale `C.UTF-8` (made again on 2026-12-21, change `261217-1318`). `PUBLIC` has no access (`REVOKE ALL ON DATABASE houndex FROM PUBLIC`). The pg-boss tables go in the same database |
+| Settings | `/etc/postgresql/18/main/conf.d/10-houndex.conf`: `max_connections=50`, `shared_buffers=256MB`, `effective_cache_size=768MB`, `work_mem=4MB`, `maintenance_work_mem=64MB`                                                                      |
+| Start    | A systemd drop-in starts PostgreSQL after Docker, so that the address `172.17.0.1` exists                                                                                                                                                      |
 
 The password of the `houndex` role is in `/srv/houndex/secrets/postgres.env` on the server (owner `deploy`, mode `600`). The file has these variables:
 
@@ -111,7 +111,6 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 - SSH password login off (key login only), after the developer agrees.
 - Domain, DNS and the reverse proxy with HTTPS (ports 80 and 443).
 - GitHub Actions deployment as the `deploy` user (new key pair, §3).
-- Locale of the production database `houndex`: check it, and make the empty database again when it is not the built-in `C.UTF-8`, before the first migration (change `261217-1318`, `design.md` §4). Do it after the developer agrees.
 - PostgreSQL backups (for example a daily `pg_dump` to off-server storage).
 - Monitoring of disk, memory and the containers.
 - journald retention for the worker log: `/etc/systemd/journald.conf.d/houndex.conf` (`docs/scraper-architecture.md` §5.5).
