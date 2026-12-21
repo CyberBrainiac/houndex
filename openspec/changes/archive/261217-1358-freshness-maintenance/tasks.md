@@ -19,7 +19,7 @@ Run `pnpm --filter back test freshness` and `pnpm --filter back test:db freshnes
 - [x] `openspec/README.md` §10 — the term "Fresh vacancy" with `(NEW in change 261217-1358)`.
 - [x] `docs/scraper-architecture.md` §5.3 — the daily job deletes the snapshots now; the closing check comes with MVP-10. §6.3 and §13 — the closing check needs a `detail` request and a "closed" marker in each adapter (FM4).
 - [x] `openspec/project.md` repository map — the rows of `apps/back/src/vacancy/freshness.ts` and of the jobs of the scraper.
-- [ ] At the archive (README §9): make `openspec/specs/vacancy-freshness/spec.md` and `openspec/specs/scrape-maintenance/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/vacancy-freshness/spec.md` and `openspec/specs/scrape-maintenance/spec.md`.
 
 ## 3. Checks
 
