@@ -1,6 +1,6 @@
 # 261217-1343 — DOU adapter
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261217-1331 (`SiteAdapter`, `PostingDraft`), 261217-1337 (vacancy tables), 261217-1338 (`htmlToText()`, cheerio)
 Decisions: DO1–DO12 (`design.md` §1)

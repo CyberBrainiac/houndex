@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values, error names and white space. Each helper has its own unit test next to it.
+The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values, error names, white space, salary texts and Kyiv local times. Each helper has its own unit test next to it.
 
 Shared data of the examples:
 
@@ -83,3 +83,46 @@ Shared data of the examples:
 
 - **WHEN** a unit test calls `collapseSpaces('  qa  ')`
 - **THEN** the result is `' qa '`
+
+### Requirement: Salary text
+
+`parseSalaryText(text)` SHALL read a salary in the forms of change `261217-1343` `design.md` §4 and return `{ min, max, currency, period: 'month' }`. It SHALL return `null` for a text with no currency sign, with no number, or with `min` > `max`.
+
+#### Scenario: Range in dollars
+
+- **WHEN** `parseSalaryText('$3000–4500')` runs
+- **THEN** the result is `{ min: 3000, max: 4500, currency: 'USD', period: 'month' }`
+
+#### Scenario: Minimum only
+
+- **WHEN** `parseSalaryText('від $1200')` runs
+- **THEN** the result is `{ min: 1200, max: null, currency: 'USD', period: 'month' }`
+
+#### Scenario: Hryvnias with spaces in the numbers
+
+- **WHEN** `parseSalaryText('25 000–35 000 грн')` runs
+- **THEN** the result is `{ min: 25000, max: 35000, currency: 'UAH', period: 'month' }`
+
+#### Scenario: Text that is not a salary
+
+- **WHEN** `parseSalaryText('Київ')` and `parseSalaryText('3000')` run
+- **THEN** both results are `null`
+
+### Requirement: Kyiv local time
+
+`parseKyivDateTime(text)` SHALL read a date and time with no offset (`YYYY-MM-DDTHH:mm:ss` with optional fractions of a second) as the local time of `Europe/Kyiv`, and return the same instant as a `Date`. It SHALL return `null` for a text with an offset or a text that is not a date.
+
+#### Scenario: Winter time
+
+- **WHEN** `parseKyivDateTime('2026-12-16T16:22:17.562600')` runs
+- **THEN** the result is 2026-12-16T14:22:17.562Z
+
+#### Scenario: Summer time
+
+- **WHEN** `parseKyivDateTime('2026-07-01T12:00:00')` runs
+- **THEN** the result is 2026-07-01T09:00:00.000Z
+
+#### Scenario: Text with an offset is refused
+
+- **WHEN** `parseKyivDateTime('2026-07-01T12:00:00+03:00')` and `parseKyivDateTime('yesterday')` run
+- **THEN** both results are `null`

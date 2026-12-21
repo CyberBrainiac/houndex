@@ -21,7 +21,7 @@ Run `pnpm --filter @repo/shared test date` and `pnpm --filter back test djinni`.
 - [x] `docs/houndex-bot.md` — Djinni in the site list: the search pages, one request every 3 s or more.
 - [x] `docs/scraper-architecture.md` §4 — the search with `all_keywords`, the next page from the pagination links, the salary only from `baseSalary` (DJ7). §13 — remove the open item about the Djinni salary level.
 - [x] Run the adapter on the real pages of 2026-12-21 (a temporary test, not kept): `node.js` page 1 and 2, `electron` page 1 and 4 (the last), `nestjs` (one page) and a search with no result give 15, 15, 15, 7, 3 and 0 cards, the next cursors `2`, `3`, `2`, `null`, `null`, `null`, `empty: true` for the search with no result, and 0 bad cards. Run the engine, the adapter and the ingest together on the test database (a temporary test, not kept), with the fixtures: the site query `node.js` reads 2 pages (2 requests) and saves 4 new postings. The built worker with the default `SCRAPER_SITES` (all three sites) starts, and `SIGTERM` logs `Worker stopped`.
-- [ ] At the archive (README §9): make `openspec/specs/djinni-adapter/spec.md`; merge "Kyiv local time" into `openspec/specs/shared-helpers/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/djinni-adapter/spec.md`; merge "Kyiv local time" into `openspec/specs/shared-helpers/spec.md`.
 
 ## 3. Checks
 

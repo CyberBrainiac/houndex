@@ -1,6 +1,6 @@
 # 261217-1344 — Djinni adapter
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261217-1331 (`SiteAdapter`, `PostingDraft`), 261217-1337 (vacancy tables), 261217-1338 (cheerio)
 Decisions: DJ1–DJ9 (`design.md` §1)

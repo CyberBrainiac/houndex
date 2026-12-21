@@ -26,7 +26,7 @@ Run `pnpm --filter @repo/shared test salary`, `pnpm --filter back test dou` and 
 - [x] `docs/scraper-architecture.md` §2 — the stop procedure of DO11. §4 — the RSS search with `search=`. §12 — the RSS limit of DO10. §13 — remove the open item about the DOU keyword. §4 also gives the `externalId` as the vacancy number (DO6), not the link.
 - [x] Run the adapter on the real RSS of 2026-12-21 (a temporary test, not kept): `search=node.js` gives 25 cards, 0 bad cards, and the company, the salary (5 items), the cities and the remote mark of each title; a search with no result gives `empty: true`.
 - [x] Run the engine, the adapter and the ingest together on the test database (a temporary test, not kept), with the fixtures as the RSS: the site query `node.js` reads 1 page (1 request) and saves 3 new postings with the fields of `design.md` §2 and §3; a second run gives 3 found and 0 new; a `403` with `challenge.html` gives the outcome `blocked` and saves 1 snapshot. The built command `node dist/vacancy/delete-site-data.cli.js work` ends with the exit code 1; with `dou`, it logs the counts and ends with 0.
-- [ ] At the archive (README §9): make `openspec/specs/dou-adapter/spec.md`; merge "Salary text" into `openspec/specs/shared-helpers/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/dou-adapter/spec.md`; merge "Salary text" into `openspec/specs/shared-helpers/spec.md`.
 
 ## 3. Checks
 
