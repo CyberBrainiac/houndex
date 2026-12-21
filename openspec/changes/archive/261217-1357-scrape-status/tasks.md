@@ -23,7 +23,7 @@ Run `pnpm --filter back test run-state`, `pnpm --filter back test:db scrape-stat
 - [x] `openspec/README.md` §10 — the term "Stale run" with `(NEW in change 261217-1357)`.
 - [x] `docs/scraper-architecture.md` §5.3 — the queue and the options of the stale check; §5.4 — link the endpoint to `ScrapeStatus`, the field names of `design.md` §2 and the state `interrupted`; §9 — `job.stale` is sent by `StaleCheckJob`.
 - [x] `openspec/project.md` env table — the back app and the worker need the same `SCRAPER_SITES` (ST2); repository map row of `apps/back/src/scrape/status/`.
-- [x] At the archive@@ (README §9): make `openspec/specs/scrape-status/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/scrape-status/spec.md`.
 
 ## 3. Checks
 
