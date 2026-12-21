@@ -1,6 +1,6 @@
 # 261217-1319 — Worker process and job queue
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261217-1318 (`PrismaService`, `DATABASE_URL`, database tests)
 Decisions: JW1–JW11 (`design.md` §1)

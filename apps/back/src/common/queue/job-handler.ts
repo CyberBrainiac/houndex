@@ -1,0 +1,39 @@
+import type { Queue } from 'pg-boss';
+
+// The contract of a job of the worker (openspec change 261217-1319, JW5).
+
+/** The pg-boss queue options that a job handler sets. */
+export type JobQueueOptions = Pick<
+  Queue,
+  | 'policy'
+  | 'retryLimit'
+  | 'retryDelay'
+  | 'retryBackoff'
+  | 'expireInSeconds'
+  | 'heartbeatSeconds'
+  | 'deadLetter'
+>;
+
+/** One job that `handle()` gets. The signal aborts when the stop of the worker ends (JW9). */
+export interface JobContext<T> {
+  readonly id: string;
+  readonly data: T;
+  readonly signal: AbortSignal;
+}
+
+/**
+ * One queue of the worker and the code of its jobs. Add the handler to the list of
+ * worker.module.ts (JW2).
+ */
+export interface JobHandler<T = unknown> {
+  /** The queue name: 3 to 50 characters a-z, 0-9 and - (QUEUE_NAME). */
+  readonly queue: string;
+  readonly queueOptions: JobQueueOptions;
+  /** A cron expression in Kyiv time, for example `0 10 * * *` (JW7). */
+  readonly schedule?: string;
+  /** A throw logs the error, and the queue retries the job (JW8). */
+  handle(job: JobContext<T>): Promise<void>;
+}
+
+/** The rule of a queue name (JW5). */
+export const QUEUE_NAME = /^[a-z0-9-]{3,50}$/;

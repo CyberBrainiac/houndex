@@ -17,7 +17,7 @@ import { JsonBodyGuard } from './common/csrf/json-body.guard.js';
 import { AppValidationPipe } from './common/pipes/app-validation.pipe.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
-import { ShutdownLog } from './common/lifecycle/shutdown-log.js';
+import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 
@@ -51,7 +51,9 @@ import { HealthModule } from './health/health.module.js';
     { provide: APP_PIPE, useClass: AppValidationPipe },
     // The global response interceptor (openspec change 261126-1155, RI1).
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
-    // The log lines of a stop (openspec change 261208-1518, GS2).
+    // The log lines of a stop (openspec change 261208-1518, GS2), with the name of the process
+    // (openspec change 261217-1319, JW10).
+    { provide: PROCESS_NAME, useValue: 'Back' },
     ShutdownLog,
   ],
 })

@@ -35,6 +35,8 @@ The code is a starting skeleton: no feature of the product exists yet. The back 
 | Path                                            | Content                                                                                                                                                                                                         |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/back/src/main.ts`                         | Bootstrap. Reads `PORT` and logs the URL.                                                                                                                                                                       |
+| `apps/back/src/worker.ts`                       | The entry point of the worker: `bootstrapWorker()` of `worker-bootstrap.ts` starts `WorkerModule` with no HTTP server (change `261217-1319`)                                                                    |
+| `apps/back/src/worker.module.ts`                | `WorkerModule`: `DatabaseModule`, `QueueModule.forWorker(handlers)` and the one list of the job handlers                                                                                                        |
 | `apps/back/src/app.module.ts`                   | Root module. Imports all feature modules.                                                                                                                                                                       |
 | `apps/back/src/health/`                         | `GET /health`: the health route for hosts and container checks (change `261208-1519`)                                                                                                                           |
 | `apps/back/src/<name>/`                         | Feature modules (NEW when the first module comes): controller, service, module, spec files                                                                                                                      |
@@ -42,6 +44,7 @@ The code is a starting skeleton: no feature of the product exists yet. The back 
 | `apps/back/src/common/config/`                  | The env variables of the back app: `parseEnv()`                                                                                                                                                                 |
 | `apps/back/src/common/outbound/`                | Outbound requests to job platforms: `safeFetch()`, `fetchJson()`, `ALLOWED_HOSTS`                                                                                                                               |
 | `apps/back/src/common/database/`                | `DatabaseModule` (global) and `PrismaService`: the database client (change `261217-1318`)                                                                                                                       |
+| `apps/back/src/common/queue/`                   | The job queue of the worker: `JobHandler`, `QueueService` (pg-boss in the schema `pgboss`), `QueueModule` (change `261217-1319`)                                                                                |
 | `apps/back/prisma/`                             | `schema.prisma` and `migrations/` (each with `migration.sql` and `down.sql`). `apps/back/prisma.config.ts` gives the paths and `DATABASE_URL`                                                                   |
 | `apps/back/src/generated/prisma/`               | The Prisma client that `prisma generate` makes at each install. Not in Git, no lint                                                                                                                             |
 | `scripts/dev-db/`                               | `create-databases.sql`: the role and the databases of the developer PC (README "Database")                                                                                                                      |
@@ -90,15 +93,16 @@ The code is a starting skeleton: no feature of the product exists yet. The back 
 
 The back app has no feature module yet. The first change that adds one follows this table. Update this section when a change adds a new kind of part (for example an entity or a DTO).
 
-| Part            | Location                                                                   | Notes                                                                                                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Module          | `apps/back/src/<name>/<name>.module.ts`                                    | Declares the controller and the service.                                                                                                                                                               |
-| Controller      | `apps/back/src/<name>/<name>.controller.ts`                                | The routes of the module.                                                                                                                                                                              |
-| Service         | `apps/back/src/<name>/<name>.service.ts`                                   | The logic. The controller calls it.                                                                                                                                                                    |
-| Unit tests      | `apps/back/src/<name>/<name>.service.spec.ts`, `<name>.controller.spec.ts` | Next to the code (§7).                                                                                                                                                                                 |
-| DTO             | `apps/back/src/<name>/dto/<action>-<name>.dto.ts`                          | The fields of a body, a query or route parameters. Each field has a type decorator and a length or range decorator.                                                                                    |
-| Page query      | Extend `PageQueryDto` of `apps/back/src/common/dto/`                       | `take` 1–100 (default 20), `skip` 0 or more.                                                                                                                                                           |
-| Database access | Inject `PrismaService` of `apps/back/src/common/database/`                 | `DatabaseModule` is global: a module needs no import. A table goes in `apps/back/prisma/schema.prisma`, with a migration (README "Database"). Test SQL behavior in `apps/back/test/<name>.db-spec.ts`. |
+| Part            | Location                                                                                                                  | Notes                                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Module          | `apps/back/src/<name>/<name>.module.ts`                                                                                   | Declares the controller and the service.                                                                                                                                                               |
+| Controller      | `apps/back/src/<name>/<name>.controller.ts`                                                                               | The routes of the module.                                                                                                                                                                              |
+| Service         | `apps/back/src/<name>/<name>.service.ts`                                                                                  | The logic. The controller calls it.                                                                                                                                                                    |
+| Unit tests      | `apps/back/src/<name>/<name>.service.spec.ts`, `<name>.controller.spec.ts`                                                | Next to the code (§7).                                                                                                                                                                                 |
+| DTO             | `apps/back/src/<name>/dto/<action>-<name>.dto.ts`                                                                         | The fields of a body, a query or route parameters. Each field has a type decorator and a length or range decorator.                                                                                    |
+| Page query      | Extend `PageQueryDto` of `apps/back/src/common/dto/`                                                                      | `take` 1–100 (default 20), `skip` 0 or more.                                                                                                                                                           |
+| Job handler     | `apps/back/src/<name>/<name>.job.ts`: a class that implements `JobHandler` of `apps/back/src/common/queue/job-handler.ts` | Add it to the list `handlers` of `apps/back/src/worker.module.ts`. One class for more queues: a factory provider in the list. The queue options and the schedule (Kyiv time) are in the class.         |
+| Database access | Inject `PrismaService` of `apps/back/src/common/database/`                                                                | `DatabaseModule` is global: a module needs no import. A table goes in `apps/back/prisma/schema.prisma`, with a migration (README "Database"). Test SQL behavior in `apps/back/test/<name>.db-spec.ts`. |
 
 Body to Prisma and raw SQL: follow `261207-1136-back-input-validation/design.md` §3.
 
@@ -203,6 +207,14 @@ pnpm --filter back test:e2e
 ```
 
 ```bash
+pnpm --filter back dev:worker
+```
+
+```bash
+pnpm --filter back start:worker
+```
+
+```bash
 pnpm --filter back test:db
 ```
 
@@ -247,6 +259,8 @@ pnpm test:docker
 ```
 
 CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the lint, the tests (the database tests with a `postgres:18` service), the build, `pnpm audit` and `gitleaks` for each pull request to `development` and `main`, and for each push to `main`. The job `docker` builds both images and runs `pnpm test:docker`. `strictDepBuilds` stops `pnpm install` when a new package has an install script that `pnpm-workspace.yaml` does not list.
+
+`dev:worker` runs the worker with `NODE_ENV=development` in watch mode, `start:worker` runs the build of the worker. Both need `DATABASE_URL`. In watch mode, Ctrl+C can stop the worker before the line `Worker stopped`: the Nest CLI ends the process when it exits itself.
 
 `test:db` runs the database tests against `DATABASE_URL` (the test database `houndex_test`) and stops when the variable is missing. `db:migrate` makes and applies a migration on the development database, `db:deploy` applies the migrations, `db:generate` makes the Prisma client again. The Prisma CLI reads `apps/back/.env` (README "Database").
 

@@ -114,11 +114,11 @@ flowchart LR
 
 ### 5.2 Worker process
 
-- **Separate entry point.** The worker uses the same NestJS code and the same Docker image as the API, with another start command (for example `worker.ts`). Its network can be limited to the needed hosts (SEC-08.8).
+- **Separate entry point.** The worker uses the same NestJS code and the same Docker image as the API, with another start command: `apps/back/src/worker.ts` (`node --disable-proto=delete apps/back/dist/worker.js`). `WorkerModule` holds the one list of the job handlers, and `QueueService` (`apps/back/src/common/queue/`) runs their queues, retries and schedules with pg-boss (change `261217-1319`). Its network can be limited to the needed hosts (SEC-08.8).
 - **One worker process in the MVP.** All jobs run in it. A job spends most of its time waiting for the site and for the interval of `HostLimiter`, so the jobs of all sites share one thread and about one core.
 - **One request at a time inside a job.** The interval of the site sets the rate, so parallel requests to one site do not make a job faster.
 - **Pacing.** `HostLimiter` keeps one request at a time for each host (`maxConcurrent: 1`) and an interval between requests (`minIntervalMs`). After `429` or `503`, the engine waits for `Retry-After` and lowers the rate of the site until the end of the cycle.
-- **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs. The engine checks the abort signal between pages, finishes the current page, writes the checkpoint and ends the job as not finished. The queue retries it from the first site query that is not done.
+- **Graceful shutdown.** On `SIGTERM`, the worker takes no new jobs and waits up to 20 s for the active jobs (`QueueService`), then aborts their signal. The engine checks the abort signal between pages, finishes the current page, writes the checkpoint and ends the job as not finished. The queue retries it from the first site query that is not done.
 - **Resources.** The server has 4 vCPU and 2 GB RAM (`docs/server-setup.md`). Memory is the tighter limit: each Node.js process uses about 100–300 MB. The parse of a page takes milliseconds, so the scrape uses less than 2% of a core (estimate).
 
 ### 5.3 Jobs and schedule
