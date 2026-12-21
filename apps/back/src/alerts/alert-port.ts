@@ -9,7 +9,9 @@ export type AlertType =
   | 'parser.layout_changed'
   | 'parser.list_not_found'
   | 'cycle.degraded'
-  | 'job.dead';
+  | 'job.dead'
+  // The stale check (openspec change 261217-1357, ST7).
+  | 'job.stale';
 
 export type AlertLevel = 'critical' | 'warning';
 

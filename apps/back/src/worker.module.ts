@@ -10,18 +10,20 @@ import { ScrapeCycleJob } from './scrape/scrape-cycle.job.js';
 import { ScrapeDeadJob } from './scrape/scrape-dead.job.js';
 import { siteJobProvider } from './scrape/scrape-site.job.js';
 import { ScrapeModule } from './scrape/scrape.module.js';
+import { StaleCheckJob } from './scrape/stale-check.job.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 
 /**
  * The one list of the job handlers of the worker. A feature that adds a job adds its handler
  * here (openspec change 261217-1319, JW2). The site jobs depend on SCRAPER_SITES
  * (openspec change 261217-1325, SR5). The dead-letter job of the site queues
- * (openspec change 261217-1355, AL6).
+ * (openspec change 261217-1355, AL6). The stale check (openspec change 261217-1357, ST7).
  */
 export function workerHandlers(env: Env): JobHandlerProvider[] {
   return [
     ScrapeCycleJob,
     ScrapeDeadJob,
+    StaleCheckJob,
     ...env.SCRAPER_SITES.map(siteJobProvider),
   ];
 }

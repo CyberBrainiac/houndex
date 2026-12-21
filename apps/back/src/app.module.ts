@@ -24,6 +24,7 @@ import { HealthModule } from './health/health.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 import { siteQueueDefinitions } from './scrape/scrape-queues.js';
 import { ScrapeRequestService } from './scrape/scrape-request.service.js';
+import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
 import { SITE_IDS } from './site-query/site-query.types.js';
 
 @Module({
@@ -39,6 +40,8 @@ import { SITE_IDS } from './site-query/site-query.types.js';
     // The send-only queue: the queues of all sites, because this file reads no env when it is
     // imported. No connection until the first send (openspec change 261217-1325, SR12).
     QueueModule.forApi(siteQueueDefinitions(SITE_IDS)),
+    // GET /admin/scrape-status (openspec change 261217-1357, ST1).
+    ScrapeStatusModule,
   ],
   controllers: [AppController],
   providers: [

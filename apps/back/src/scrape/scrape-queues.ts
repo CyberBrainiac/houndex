@@ -22,6 +22,12 @@ export const SCRAPE_DEAD_QUEUE = 'scrape-dead';
 export const SCRAPE_DEAD_QUEUE_OPTIONS: JobQueueOptions = { retryLimit: 0 };
 
 /**
+ * The time limit of a site job. A run that started earlier is stale
+ * (openspec change 261217-1357, ST4).
+ */
+export const SITE_EXPIRE_SECONDS = 7200;
+
+/**
  * One queued and one active job for each key. A site job can run 20–40 minutes: more than
  * the default expiration of 15 minutes (SR4).
  */
@@ -29,7 +35,7 @@ export const SITE_QUEUE_OPTIONS: JobQueueOptions = {
   policy: 'stately',
   retryLimit: 2,
   retryDelay: 120,
-  expireInSeconds: 7200,
+  expireInSeconds: SITE_EXPIRE_SECONDS,
   heartbeatSeconds: 60,
   deadLetter: SCRAPE_DEAD_QUEUE,
 };

@@ -15,7 +15,7 @@ import { WorkerModule } from '../src/worker.module.js';
 
 // Database test of change 261217-1357. Names come from
 // openspec/changes/261217-1357-scrape-status/specs/scrape-status/spec.md.
-// The job runs with a fake pg-boss job and a fake ALERT_PORT.
+// The job runs with a fake ALERT_PORT.
 
 const NOW = new Date('2026-12-17T08:30:00Z');
 
@@ -73,14 +73,10 @@ function makeRun(data: Partial<Prisma.ScrapeRunUncheckedCreateInput>) {
   });
 }
 
-/** Runs the stale check at `now` with a fake pg-boss job. */
+/** Runs the stale check at `now`. The job reads no job data. */
 async function runStaleCheck(): Promise<void> {
   vi.setSystemTime(NOW);
-  await new StaleCheckJob(prisma, alerts).handle({
-    id: randomUUID(),
-    data: undefined,
-    signal: new AbortController().signal,
-  });
+  await new StaleCheckJob(prisma, alerts).handle();
   vi.useRealTimers();
 }
 

@@ -22,6 +22,13 @@ export {
 } from './error-codes.js';
 export type { ErrorCode, ErrorDefinition } from './error-codes.js';
 export { HTTP_STATUS_MESSAGES } from './http-status-messages.js';
+export type {
+  ScrapeCycleState,
+  ScrapeCycleStatus,
+  ScrapeSiteState,
+  ScrapeSiteStatus,
+  ScrapeStatus,
+} from './scrape-status.js';
 export { wait } from './utils/async.js';
 export { parseKyivDateTime } from './utils/date.js';
 export { errorType } from './utils/error.js';
