@@ -68,7 +68,7 @@ async function runJob(signal = new AbortController().signal): Promise<void> {
 
 /** The text of the arguments of the log calls. */
 function logText(): string[] {
-  return logSpy.mock.calls.map((call) => JSON.stringify(call));
+  return logSpy.mock.calls.map((call: unknown[]) => JSON.stringify(call));
 }
 
 describe('Daily maintenance schedule', () => {

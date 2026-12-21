@@ -140,7 +140,7 @@ All jobs are pg-boss jobs in the worker process. The times are Kyiv time (`Europ
 | Site job           | Added by the cycle job                     | Does the active site queries of its site one after another. Skips the site queries that are already done in this cycle. The engine runs behind the port `SITE_QUERY_RUNNER`. | Queue `scrape-site-<site>`, policy `stately`, one job at a time. `singletonKey` `cycle-<cycleId>`. `retryLimit: 2`, `retryDelay: 120`, `expireInSeconds: 7200`, `heartbeatSeconds: 60` |
 | New site query job | When a user makes a site query that is new | Scrapes this one site query at once, so the user does not wait for the next cycle. Skips a site query that a run did in the last 60 minutes.                                 | Queue of its site, `singletonKey` `query-<siteQueryId>`: it waits while the site job runs. The API sends it with `ScrapeRequestService.requestNewQuery()`                              |
 | Stale check        | Cron `*/5 * * * *`                         | Finds stale runs and sends `job.stale`: one event for each site in a cycle, or for each query run. It does not change a run.                                                 | Queue `scrape-stale-check`, `retryLimit: 0` (`StaleCheckJob`, change `261217-1357`)                                                                                                    |
-| Daily maintenance  | Cron `0 3 * * *`                           | Closing check (section 6.3) and deletion of the snapshots older than 30 days.                                                                                                | One instance. The vacancy page requests go through the queue and the rate of their site                                                                                                |
+| Daily maintenance  | Cron `0 3 * * *`                           | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). The closing check (section 6.3) comes with the user statuses (MVP-10).                    | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
 | Digest job         | Own schedule (MVP-11, MVP-12)              | Selects the new canonical vacancies for each user and sends them. Not a part of the scraper.                                                                                 | —                                                                                                                                                                                      |
 
 A site job in one cycle:
@@ -271,9 +271,9 @@ Each adapter converts a card to the same shape:
 6. The job writes its totals to `scrape_run`.
 7. The digest job selects the new canonical vacancies that the site queries of a user found after the last digest, applies the exclusion words and the minimum salary, and sends them.
 
-**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old. The feed query computes it, with an index on this expression. Old vacancies are never deleted (MVP-05).
+**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query computes it, with the index `vacancy_posting_fresh_idx` on this expression. Old vacancies are never deleted (MVP-05).
 
-**Closing check.** The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", MVP-10) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
+**Closing check** (not built yet: the change of the user statuses of MVP-10 adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", MVP-10) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 
 ## 7. Deduplication
 
@@ -374,7 +374,7 @@ When a response is classified as "layout changed" or "block", the engine saves i
 - The body is gzipped: at most 5 MB before gzip (the limit of `safeFetch()`), usually 20–100 KB after.
 - The headers have no `Set-Cookie` and no `Cookie` values (SEC-10.6).
 - The alert `parser.layout_changed` or `site.blocked` gives the snapshot ID.
-- The daily job deletes snapshots older than 30 days.
+- The daily job (`DailyMaintenanceJob`) deletes the snapshots older than 30 days, 500 rows in one statement. It checks the job signal between two statements, so a stop of the worker ends it, and the retry deletes the rest.
 - To read a snapshot, export the body to a file and run `gunzip`. A snapshot is also a ready fixture for the adapter tests.
 
 ## 9. Alerts
@@ -450,6 +450,7 @@ These numbers are an estimate. Measure the real numbers in the first test run.
 - The URL of the bot page for the `User-Agent`.
 - The numbers of the retry budget, the alert thresholds and the cycle deadline.
 - Move the test responses from `~/houndex-scrape-test/` on the server to the adapter fixtures.
+- The closing check (section 6.3) with the user statuses of MVP-10: a `detail` request and a "closed" marker in each adapter, and the vacancy page requests through the queue and the rate of their site.
 
 **After the MVP:**
 

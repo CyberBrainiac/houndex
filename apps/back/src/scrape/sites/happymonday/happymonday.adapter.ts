@@ -8,7 +8,7 @@ import type {
   ListPage,
   RequestSpec,
 } from '../../engine/site-adapter.js';
-import { FRESH_DAYS } from '../../engine/stop-rules.js';
+import { freshSince } from '../../../vacancy/freshness.js';
 import { cardSchema, feedPageSchema } from './happymonday.schema.js';
 import type { HappyMondayCard } from './happymonday.schema.js';
 
@@ -20,7 +20,6 @@ const FEED_URL = 'https://happymonday.ua/jobs-feed.json';
 const GROUP = 'it';
 /** The most jobs on one feed page. */
 const PER_PAGE = 100;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const NO_LIST: ListPage = {
   listFound: false,
@@ -112,11 +111,11 @@ export class HappyMondayAdapter implements FeedAdapter<HappyMondayCard> {
   readonly cardSchema = cardSchema;
 
   /**
-   * One page of the group `it`, changed since `since`. The first run reads the last 14 days
-   * (HM2).
+   * One page of the group `it`, changed since `since`. The first run reads the last FRESH_DAYS
+   * days (HM2; openspec change 261217-1358, FM1).
    */
   feedRequest(cursor: Cursor | null, since: Date | null): RequestSpec {
-    const from = since ?? new Date(Date.now() - FRESH_DAYS * DAY_MS);
+    const from = since ?? freshSince(new Date());
     const page = encodeURIComponent(cursor ?? '1');
     return {
       url: `${FEED_URL}?category=${GROUP}&per_page=${PER_PAGE}&page=${page}&since=${feedTime(from)}`,

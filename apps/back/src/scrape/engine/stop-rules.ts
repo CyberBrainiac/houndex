@@ -1,14 +1,10 @@
+import { freshSince } from '../../vacancy/freshness.js';
 import type { PostingDraft } from './posting-draft.js';
 import type { DraftState } from './vacancy-sink.js';
 
 // The stop rules of a site query, checked after each page (openspec change 261217-1331, EN7).
 // The loop guard (a next URL that the site query requested before) is in the page loop of
 // the engine. There is no limit on the number of pages.
-
-/** A card older than this is out of the relevance threshold (MVP-02). */
-export const FRESH_DAYS = 14;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type StopReason = 'last-page' | 'old' | 'unchanged';
 
@@ -31,7 +27,9 @@ function cardDate(draft: PostingDraft): Date {
 /** The rule that stops the site query after the page, or `null` to read the next page. */
 export function stopReason(page: PageOutcome): StopReason | null {
   if (page.nextCursor === null) return 'last-page';
-  const threshold = page.now.getTime() - FRESH_DAYS * DAY_MS;
+  // A card older than the fresh limit is out of the relevance threshold (MVP-02)
+  // (openspec change 261217-1358, FM1).
+  const threshold = freshSince(page.now).getTime();
   // A promoted card keeps an old date at the top of a list, so it does not count. A page with
   // no other card also stops: it gives no date to go on.
   const dated = page.drafts.filter((draft) => !draft.promoted);

@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { PostingDraft } from '../scrape/engine/posting-draft.js';
-import { FRESH_DAYS } from '../scrape/engine/stop-rules.js';
 import type {
   DraftState,
   FeedMatch,
@@ -11,13 +10,12 @@ import type {
 import type { SiteId, SiteQuery } from '../site-query/site-query.types.js';
 import { contentHash } from './content-hash.js';
 import { dedupKey, isAnonymousKey } from './dedup-key.js';
+import { freshPostingSql, freshSince } from './freshness.js';
 import { keywordPattern } from './keyword-pattern.js';
 
 // The vacancy ingest: the postings of the sites and their matches
 // (openspec change 261217-1337, VI2–VI11, design.md §3), and the link of a new posting to the
 // vacancy of the same key on another site (openspec change 261217-1354, CD3–CD6).
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The result of the transaction of one draft. */
 interface SavedDraft {
@@ -111,7 +109,6 @@ export class IngestService implements VacancySink {
     newSince: Date,
   ): Promise<FeedMatch> {
     const now = new Date();
-    const freshSince = new Date(now.getTime() - FRESH_DAYS * DAY_MS);
     const pattern = keywordPattern(siteQuery.keyword);
     // A data-modifying WITH runs also when the main query does not read it.
     const rows = await this.prisma.$queryRaw<FeedMatch[]>`
@@ -120,7 +117,7 @@ export class IngestService implements VacancySink {
         FROM vacancy_posting p
         WHERE p.site = ${site}::"Site"
           AND p.status = 'active'
-          AND coalesce(p.site_updated_at, p.published_at) > ${freshSince}
+          AND ${freshPostingSql(now)}
           AND (
             lower(p.title) ~ ${pattern}
             OR EXISTS (
@@ -241,9 +238,9 @@ export class IngestService implements VacancySink {
   }
 
   /**
-   * The vacancy of the key that someone saw in the last 14 days, the latest first. A repost
-   * after months is a new vacancy. For an anonymous key, a vacancy with a posting of the same
-   * site is another employer (CD4).
+   * The vacancy of the key that someone saw in the last FRESH_DAYS days, the latest first
+   * (openspec change 261217-1358, FM1). A repost after months is a new vacancy. For an
+   * anonymous key, a vacancy with a posting of the same site is another employer (CD4).
    */
   private findCandidate(
     tx: Prisma.TransactionClient,
@@ -254,7 +251,7 @@ export class IngestService implements VacancySink {
     return tx.vacancy.findFirst({
       where: {
         dedupKey: key,
-        lastSeenAt: { gt: new Date(now.getTime() - FRESH_DAYS * DAY_MS) },
+        lastSeenAt: { gt: freshSince(now) },
         ...(isAnonymousKey(key) && { postings: { none: { site } } }),
       },
       orderBy: [{ lastSeenAt: 'desc' }, { id: 'desc' }],

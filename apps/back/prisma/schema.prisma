@@ -213,6 +213,8 @@ model VacancyPosting {
   @@index([vacancyId])
   // For matchFeed() (VI9).
   @@index([site, status])
+  // migration.sql adds the expression index vacancy_posting_fresh_idx on
+  // (coalesce(site_updated_at, published_at)) for the fresh postings (openspec change 261217-1358, FM2).
   @@map("vacancy_posting")
 }
 
