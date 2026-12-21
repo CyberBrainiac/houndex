@@ -4,11 +4,11 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/helpers/test-job.handler.ts` — `TestJobHandler` with the queue `test-job` and a `handle()` that a test can set.
-- [ ] NEW `apps/back/src/worker-bootstrap.spec.ts` — "Worker start", "Worker shutdown signals". Close the context at the end of each test.
-- [ ] NEW `apps/back/src/common/queue/queue.service.spec.ts` — "Queue connection", the unit scenarios of "Queues of the handlers", "Schedules in Kyiv time", "Job errors" and "Graceful stop of jobs".
-- [ ] `apps/back/src/common/lifecycle/shutdown-log.spec.ts` — the MODIFIED "Shutdown log" with `PROCESS_NAME`.
-- [ ] NEW `apps/back/test/job-worker.db-spec.ts` — "Job runs in its handler", "Failed job runs again", "Stop waits for the active job". Use a new queue name for each test, for example `test-job-<n>`, and delete the queues at the end.
+- [x] NEW `apps/back/test/helpers/test-job.handler.ts` — `TestJobHandler` with the queue `test-job` and a `handle()` that a test can set.
+- [x] NEW `apps/back/src/worker-bootstrap.spec.ts` — "Worker start", "Worker shutdown signals". Close the context at the end of each test.
+- [x] NEW `apps/back/src/common/queue/queue.service.spec.ts` — "Queue connection", the unit scenarios of "Queues of the handlers" (with the queue name, the policy change and the dead letter order), "Schedules in Kyiv time", "Job errors" (with the pg-boss `error` event) and "Graceful stop of jobs".
+- [x] `apps/back/src/common/lifecycle/shutdown-log.spec.ts` — the MODIFIED "Shutdown log" with `PROCESS_NAME`.
+- [x] NEW `apps/back/test/job-worker.db-spec.ts` — "Job runs in its handler", "Failed job runs again", "Stop waits for the active job". Use a new queue name for each test, for example `test-job-<n>`, and delete the queues at the end.
 
 Run `pnpm --filter back test worker-bootstrap queue.service shutdown-log` and `pnpm --filter back test:db job-worker`. Expected failures:
 
@@ -60,4 +60,7 @@ pnpm security:check
 
 ## 4. Results
 
-Not run yet.
+Before the code (step 4, 2026-12-21):
+
+- `pnpm --filter back test worker-bootstrap queue.service shutdown-log`: `worker-bootstrap.spec.ts` and `queue.service.spec.ts` failed, `worker-bootstrap.ts` and `queue.service.ts` do not exist. The two worker scenarios of "Shutdown log" failed: the text is `Back is stopping` and `Back stopped`.
+- `pnpm --filter back test:db job-worker`: failed, the package `pg-boss` and `queue.module.ts` do not exist.

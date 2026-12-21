@@ -1,0 +1,67 @@
+import { ConsoleLogger, Logger } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
+import { EnvError } from './common/config/env.js';
+import { bootstrapWorker } from './worker-bootstrap.js';
+
+// Unit tests of change 261217-1319. Names come from
+// openspec/changes/261217-1319-job-worker/specs/job-worker/spec.md.
+
+// A fake pg-boss: the worker starts with no database.
+const fakeBoss = vi.hoisted(() => ({
+  on: vi.fn(),
+  start: vi.fn(async () => undefined),
+  stop: vi.fn(async () => undefined),
+  getSchedules: vi.fn(async () => []),
+}));
+
+vi.mock('pg-boss', () => ({
+  PgBoss: vi.fn(function () {
+    return fakeBoss;
+  }),
+}));
+
+let app: INestApplicationContext | undefined;
+let logSpy: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  logSpy = vi.spyOn(Logger, 'log').mockImplementation(() => {});
+  vi.spyOn(ConsoleLogger.prototype, 'log').mockImplementation(() => {});
+});
+
+afterEach(async () => {
+  await app?.close();
+  app = undefined;
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  fakeBoss.start.mockClear();
+});
+
+describe('Worker start', () => {
+  it('Worker starts with no HTTP server', async () => {
+    app = await bootstrapWorker();
+
+    expect(
+      (app as unknown as { getHttpServer?: unknown }).getHttpServer,
+    ).toBeUndefined();
+    expect(logSpy).toHaveBeenCalledWith('Worker is running', 'Bootstrap');
+  });
+
+  it('Wrong env stops the worker (SEC-07.3)', async () => {
+    vi.stubEnv('DATABASE_URL', undefined);
+
+    await expect(bootstrapWorker()).rejects.toBeInstanceOf(EnvError);
+    expect(fakeBoss.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('Worker shutdown signals', () => {
+  it('Worker listens to SIGTERM and SIGINT', async () => {
+    const term = process.listenerCount('SIGTERM');
+    const int = process.listenerCount('SIGINT');
+
+    app = await bootstrapWorker();
+
+    expect(process.listenerCount('SIGTERM')).toBe(term + 1);
+    expect(process.listenerCount('SIGINT')).toBe(int + 1);
+  });
+});

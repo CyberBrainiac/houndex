@@ -1,6 +1,6 @@
 # 261217-1319 — Worker process and job queue
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261217-1318 (`PrismaService`, `DATABASE_URL`, database tests)
 Decisions: JW1–JW11 (`design.md` §1)
@@ -17,7 +17,8 @@ Today the back app can run code only inside an HTTP request. The scrapers need l
 - NEW `QueueModule` with `QueueService`: one pg-boss instance in the schema `pgboss` (JW3, JW4).
 - NEW interface `JobHandler`: queue name, queue options, optional schedule and the `handle()` function (JW5, JW6).
 - The worker creates or updates each queue, starts one worker for each queue, and sets the schedules in Kyiv time. It removes the schedules that no handler has (JW6, JW7).
-- A job error goes to the error log with the source `job` and the queue name. The queue retries the job (JW8).
+- A duplicate or wrong queue name, or a changed queue policy, stops the start of the worker (JW5, JW6).
+- A job error goes to the error log with the source `job` and the queue name. The queue retries the job. An `error` event of pg-boss goes to the error log too (JW8).
 - On `SIGTERM`, the worker takes no new jobs and waits up to 20 s for the active jobs (JW9).
 - `ShutdownLog` writes `Worker is stopping` and `Worker stopped` in the worker (JW10).
 - NEW back scripts `dev:worker` and `start:worker` (JW11).
@@ -35,7 +36,7 @@ Today the back app can run code only inside an HTTP request. The scrapers need l
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `job-worker` (NEW): 7 ADDED requirements, 14 scenarios. Capability `back-lifecycle`: 1 MODIFIED requirement, 4 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `job-worker` (NEW): 7 ADDED requirements, 18 scenarios (4 added at step 4: queue name, policy change, dead letter order, pg-boss `error` event). Capability `back-lifecycle`: 1 MODIFIED requirement, 4 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `parseEnv()`, `createLogger()`, `registerProcessErrorHandlers()`, `handleStartupError()`, `logError()`, `toAppError()`, `ShutdownLog`, `PrismaService` (change `261217-1318`) exist. The worker files, `QueueModule`, `QueueService`, `JobHandler`, `PROCESS_NAME`, `TestJobHandler` and the scripts are marked NEW.
 - [x] 3. No conflict — change `261217-1318` modifies other requirements. The MODIFIED "Shutdown log" keeps the text `Back` in the API.
 - [x] 4. Decisions — JW1: "Worker start" and "Worker shutdown signals". JW2, JW5, JW6: "Queues of the handlers". JW3, JW4: "Queue connection". JW7: "Schedules in Kyiv time". JW8: "Job errors". JW9: "Graceful stop of jobs". JW10: MODIFIED "Shutdown log". JW11: tasks.

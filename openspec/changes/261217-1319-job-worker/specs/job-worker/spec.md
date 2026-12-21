@@ -47,7 +47,8 @@ The worker SHALL turn on the shutdown hooks of NestJS for `SIGTERM` and `SIGINT`
 
 ### Requirement: Queues of the handlers
 
-For each job handler, `QueueService` SHALL create the queue with the options of the handler, or update the options of an existing queue. It SHALL then start one worker for the queue with one job at a time. Two handlers with the same queue name SHALL stop the start.
+For each job handler, `QueueService` SHALL create the queue with the options of the handler, or update the options of an existing queue. It SHALL then start one worker for the queue with one job at a time. Two handlers with the same queue name SHALL stop the start. A queue name that does not have 3 to 50 characters `a-z`, `0-9` and `-` SHALL stop the start.
+The update SHALL NOT send the policy, because pg-boss cannot change the policy of a queue. A handler policy that is not the policy of the existing queue SHALL stop the start. `QueueService` SHALL create a dead letter queue before the queue that uses it.
 
 #### Scenario: New queue gets the handler options
 
@@ -68,6 +69,25 @@ For each job handler, `QueueService` SHALL create the queue with the options of 
 - **WHEN** `QueueService` starts with two handlers that have the queue `test-job`
 - **THEN** the start rejects with an error that has `test-job`
 - **AND** the fake gets no `work()` call
+
+#### Scenario: Wrong queue name stops the start
+
+- **WHEN** `QueueService` starts with a handler that has the queue `Test_Job`
+- **THEN** the start rejects with an error that has `Test_Job`
+- **AND** the fake gets no `createQueue()` call
+
+#### Scenario: Changed queue policy stops the start
+
+- **GIVEN** the fake pg-boss has the queue `test-job` with the policy `standard`
+- **WHEN** `QueueService` starts with a handler that has the queue `test-job` and the policy `stately`
+- **THEN** the start rejects with an error that has `test-job`
+- **AND** the fake gets no `updateQueue()` call and no `work()` call
+
+#### Scenario: Dead letter queue is created first
+
+- **GIVEN** the fake pg-boss has no queue
+- **WHEN** `QueueService` starts with a handler of `test-job` with `deadLetter: 'test-dead'`, and then a handler of `test-dead`
+- **THEN** the fake gets `createQueue('test-dead', ...)` before `createQueue('test-job', ...)`
 
 #### Scenario: Job runs in its handler
 
@@ -95,6 +115,7 @@ For each job handler, `QueueService` SHALL create the queue with the options of 
 ### Requirement: Job errors
 
 When `handle()` throws, `QueueService` SHALL log the error with the source `job` and the queue name as the location. It SHALL then throw the error again, so that the queue retries the job.
+`QueueService` SHALL log each `error` event of pg-boss with the source `job` and the location `pg-boss`. With no listener, an `error` event stops the process.
 
 #### Scenario: Job error is logged and thrown again
 
@@ -102,6 +123,12 @@ When `handle()` throws, `QueueService` SHALL log the error with the source `job`
 - **WHEN** the fake pg-boss calls the work function of `test-job`
 - **THEN** the error logger gets an `AppError` with `source: 'job'` and `location: 'test-job'`
 - **AND** the work function rejects with the same error
+
+#### Scenario: Queue error is logged
+
+- **GIVEN** `QueueService` started
+- **WHEN** the fake pg-boss emits `error` with `new Error('connection lost')`
+- **THEN** the error logger gets an `AppError` with `source: 'job'` and `location: 'pg-boss'`
 
 #### Scenario: Failed job runs again
 
