@@ -26,4 +26,5 @@ export { wait } from './utils/async.js';
 export { errorType } from './utils/error.js';
 export { parseRetryAfter } from './utils/http.js';
 export { findPrototypeKey } from './utils/object.js';
+export { collapseSpaces } from './utils/string.js';
 export { safeHttpUrl, safeRedirectPath } from './utils/url.js';

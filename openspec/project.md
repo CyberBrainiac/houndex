@@ -45,6 +45,8 @@ The code is a starting skeleton: no feature of the product exists yet. The back 
 | `apps/back/src/common/outbound/`                | Outbound requests to job platforms: `safeFetch()`, `fetchJson()`, `ALLOWED_HOSTS`                                                                                                                               |
 | `apps/back/src/common/database/`                | `DatabaseModule` (global) and `PrismaService`: the database client (change `261217-1318`)                                                                                                                       |
 | `apps/back/src/common/queue/`                   | The job queue of the worker: `JobHandler`, `QueueService` (pg-boss in the schema `pgboss`), `QueueModule` (change `261217-1319`)                                                                                |
+| `apps/back/src/site-query/`                     | `SiteQueryModule`, `SiteQueryService`: the shared site queries, their normalization, hash and active list, and `seedSiteQueries()` (change `261217-1324`)                                                       |
+| `apps/back/src/seed.ts`                         | The seed of the database: pins the test site queries. `pnpm --filter back db:seed` builds it and runs `dist/seed.js` (change `261217-1324`)                                                                     |
 | `apps/back/prisma/`                             | `schema.prisma` and `migrations/` (each with `migration.sql` and `down.sql`). `apps/back/prisma.config.ts` gives the paths and `DATABASE_URL`                                                                   |
 | `apps/back/src/generated/prisma/`               | The Prisma client that `prisma generate` makes at each install. Not in Git, no lint                                                                                                                             |
 | `scripts/dev-db/`                               | `create-databases.sql`: the role and the databases of the developer PC (README "Database")                                                                                                                      |
@@ -231,6 +233,10 @@ pnpm --filter back db:generate
 ```
 
 ```bash
+pnpm --filter back db:seed
+```
+
+```bash
 pnpm --filter front test
 ```
 
@@ -262,7 +268,7 @@ CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the l
 
 `dev:worker` runs the worker with `NODE_ENV=development` in watch mode, `start:worker` runs the build of the worker. Both need `DATABASE_URL`. In watch mode, Ctrl+C can stop the worker before the line `Worker stopped`: the Nest CLI ends the process when it exits itself.
 
-`test:db` runs the database tests against `DATABASE_URL` (the test database `houndex_test`) and stops when the variable is missing. `db:migrate` makes and applies a migration on the development database, `db:deploy` applies the migrations, `db:generate` makes the Prisma client again. The Prisma CLI reads `apps/back/.env` (README "Database").
+`test:db` runs the database tests against `DATABASE_URL` (the test database `houndex_test`) and stops when the variable is missing. `db:migrate` makes and applies a migration on the development database, `db:deploy` applies the migrations, `db:generate` makes the Prisma client again. `db:seed` builds the back app and pins the test site queries; a second run changes nothing. The Prisma CLI reads `apps/back/.env` (README "Database").
 
 `helpers:check` compares `docs/general-utility.md` with the code. `security:check` runs the static and config checks of `docs/security.md` §11. `pnpm install` takes only package versions that are one day old or more (`minimumReleaseAge`, SEC-06.3).
 

@@ -151,6 +151,12 @@ The back app and the worker use PostgreSQL 18 through Prisma 7. Each database ha
    pnpm --filter back db:deploy
    ```
 
+5. Pin the test site queries of the scraper (`node.js`, `react`, `qa` for each site). The command builds the back app first. A second run changes nothing:
+
+   ```bash
+   pnpm --filter back db:seed
+   ```
+
 The database tests (`*.db-spec.ts`) use the test database. Apply the migrations to it, then run the tests (PowerShell):
 
 ```powershell

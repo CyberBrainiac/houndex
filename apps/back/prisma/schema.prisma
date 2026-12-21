@@ -12,3 +12,28 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// The sites of the scraper (openspec change 261217-1324, SQ1). A new site needs an adapter and a migration.
+enum Site {
+  djinni
+  dou
+  happymonday
+}
+
+// One search of one site, shared by all users with the same normalized fields (openspec change 261217-1324, SQ2).
+model SiteQuery {
+  id            Int       @id @default(autoincrement())
+  site          Site
+  keyword       String    @db.VarChar(60)
+  // A sorted JSON array of { name, value } pairs, normalized (SQ3).
+  filters       Json      @default("[]")
+  // SHA-256 (hex) of the canonical JSON of site, keyword and filters (SQ2).
+  hash          String    @unique @db.Char(64)
+  // Active while true, until the search requests of the users exist (SQ6).
+  pinned        Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastScrapedAt DateTime? @map("last_scraped_at") @db.Timestamptz
+
+  @@index([site, id])
+  @@map("site_query")
+}

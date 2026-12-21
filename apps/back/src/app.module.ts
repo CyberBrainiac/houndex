@@ -20,6 +20,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { SiteQueryModule } from './site-query/site-query.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,8 @@ import { HealthModule } from './health/health.module.js';
     HealthModule,
     // PrismaService for all modules (openspec change 261217-1318).
     DatabaseModule,
+    // The shared site queries (openspec change 261217-1324).
+    SiteQueryModule,
   ],
   controllers: [AppController],
   providers: [

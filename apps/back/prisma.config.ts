@@ -10,7 +10,12 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
+  migrations: {
+    path: 'prisma/migrations',
+    // Node.js cannot run the TypeScript of the app: the seed runs from the build
+    // (`pnpm --filter back db:seed`) (openspec change 261217-1324, SQ7).
+    seed: 'node --disable-proto=delete dist/seed.js',
+  },
   // No env() here: `prisma generate` runs at each install, also with no DATABASE_URL.
   datasource: { url: process.env.DATABASE_URL },
 });

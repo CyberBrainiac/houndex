@@ -14,17 +14,17 @@ Result (2026-12-21): the 3 files fail for the expected reason: `Cannot find modu
 
 ## 2. Code (step 5)
 
-- [ ] NEW `packages/shared/src/utils/string.ts` — `collapseSpaces()` with a one-sentence JSDoc. Export it from `packages/shared/src/index.ts` (SQ8).
-- [ ] `docs/general-utility.md` §4.1 — row of `collapseSpaces(text)` "(whitespace, normalize)".
-- [ ] `apps/back/prisma/schema.prisma` — enum `Site`, model `SiteQuery` mapped to `site_query` (`design.md` §2) (SQ1, SQ2).
-- [ ] Run `pnpm --filter back db:migrate --name site_query`. Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database.
-- [ ] NEW `apps/back/src/site-query/site-query.types.ts` — `SiteQueryDraft`, `SiteFilter`, `SiteQueryError`, `SITE_IDS`.
-- [ ] NEW `apps/back/src/site-query/site-query.service.ts` — `normalize()`, `hashOf()` with `node:crypto`, `findOrCreate()` with `createMany({ skipDuplicates: true })` (no raw SQL, SEC-03.1), `pin()`, `listActive()` (SQ3–SQ6).
-- [ ] NEW `apps/back/src/site-query/site-query.module.ts` — exports `SiteQueryService`. Import it in `app.module.ts` and `worker.module.ts`.
-- [ ] NEW `apps/back/src/site-query/site-query.seed.ts` (`seedSiteQueries()`), NEW entry `apps/back/src/seed.ts`, `migrations.seed` in `apps/back/prisma.config.ts`, script `db:seed` in `apps/back/package.json` (SQ7).
-- [ ] `openspec/project.md` §3 — rows `apps/back/src/site-query/` and `apps/back/src/seed.ts`. §8 — command `pnpm --filter back db:seed`. `README.md` "Database" — the seed step.
-- [ ] `openspec/README.md` §10 — the terms "Site query", "Pinned site query", "Active site query" with `(NEW in change 261217-1324)`.
-- [ ] `docs/scraper-architecture.md` §6.1 — `site_query` has `pinned`, no active flag.
+- [x] NEW `packages/shared/src/utils/string.ts` — `collapseSpaces()` with a one-sentence JSDoc. Export it from `packages/shared/src/index.ts` (SQ8).
+- [x] `docs/general-utility.md` §4.1 — row of `collapseSpaces(text)` "(whitespace, normalize)".
+- [x] `apps/back/prisma/schema.prisma` — enum `Site`, model `SiteQuery` mapped to `site_query` (`design.md` §2) (SQ1, SQ2).
+- [x] Run `pnpm --filter back db:migrate --name site_query`. Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database. Folder `20261221070035_site_query`: `down.sql` removed the table, the enum and the migration row; `db:deploy` applied it again.
+- [x] NEW `apps/back/src/site-query/site-query.types.ts` — `SiteQueryDraft`, `SiteFilter`, `SiteQueryError`, `SITE_IDS`.
+- [x] NEW `apps/back/src/site-query/site-query.service.ts` — `normalize()`, `hashOf()` with `node:crypto`, `findOrCreate()` with `createMany({ skipDuplicates: true })` (no raw SQL, SEC-03.1), `pin()`, `listActive()` (SQ3–SQ6).
+- [x] NEW `apps/back/src/site-query/site-query.module.ts` — exports `SiteQueryService`. Import it in `app.module.ts` and `worker.module.ts`.
+- [x] NEW `apps/back/src/site-query/site-query.seed.ts` (`seedSiteQueries()`), NEW entry `apps/back/src/seed.ts`, `migrations.seed` in `apps/back/prisma.config.ts`, script `db:seed` in `apps/back/package.json` (SQ7).
+- [x] `openspec/project.md` §3 — rows `apps/back/src/site-query/` and `apps/back/src/seed.ts`. §8 — command `pnpm --filter back db:seed`. `README.md` "Database" — the seed step.
+- [x] `openspec/README.md` §10 — the terms "Site query", "Pinned site query", "Active site query" with `(NEW in change 261217-1324)`.
+- [x] `docs/scraper-architecture.md` §6.1 — `site_query` has `pinned`, no active flag.
 - [ ] At the archive (README §9): make `openspec/specs/site-query/spec.md`.
 
 ## 3. Checks
@@ -59,4 +59,16 @@ pnpm security:check
 
 ## 4. Results
 
-Not run yet.
+Run on 2026-12-21 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, PostgreSQL 18.7 with the built-in locale `C.UTF-8`):
+
+| Command                           | Result                                                         |
+| --------------------------------- | -------------------------------------------------------------- |
+| `pnpm --filter @repo/shared test` | 6 files, 19 tests pass                                         |
+| `pnpm --filter back test`         | 19 files, 165 tests pass                                       |
+| `pnpm --filter back test:e2e`     | 11 files, 53 tests pass                                        |
+| `pnpm --filter back test:db`      | 3 files, 11 tests pass                                         |
+| `pnpm helpers:check`              | 0 errors                                                       |
+| `pnpm lint`                       | 0 errors, 0 warnings                                           |
+| `pnpm build`                      | 3 tasks pass                                                   |
+| `pnpm security:check`             | 0 errors, 16 review hits: the same hits as before this change  |
+| `pnpm --filter back db:seed`      | Two runs on the development database: 9 pinned rows, no change |
