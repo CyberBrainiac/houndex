@@ -1,0 +1,29 @@
+<!-- @dsCard group="Screens" height=260 subtitle="Static rendition of error-screen.tsx" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ErrorScreen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap">
+<style>
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+  .hx-screen { min-height: 260px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-8); text-align: center; }
+  .hx-screen h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
+  .hx-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); }
+  .hx-btn { font: inherit; border: 0; cursor: pointer; border-radius: var(--radius-md); background: var(--action); color: var(--on-action); padding: var(--space-2) var(--space-4); }
+  .hx-btn:hover { background: var(--action-hover); }
+  .hx-link { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+  .hx-id { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="hx-screen">
+  <h1>Something went wrong.</h1>
+  <div class="hx-actions">
+    <button type="button" class="hx-btn">Try again</button>
+    <a class="hx-link" href="#">Go to the home page</a>
+  </div>
+  <p class="hx-id">Error ID: 2853510237</p>
+</main>
+</body>
+</html>
