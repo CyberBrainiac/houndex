@@ -1,7 +1,13 @@
 import type { SearchRequest } from "@/features/search-requests/search-request";
-import { demoCall } from "@/lib/demo/demo-store";
+import { demoError } from "@/lib/demo/demo-error";
+import { demoCall, type DemoStore } from "@/lib/demo/demo-store";
 import type { FeedFilters } from "./feed-filters";
-import type { Vacancy, VacancySalary } from "./vacancy";
+import type {
+  ChosenStatus,
+  Vacancy,
+  VacancyDetailsData,
+  VacancySalary,
+} from "./vacancy";
 
 // The data functions of the vacancies (openspec change 261222-0654, VF4-VF6).
 // The back change replaces the bodies and does the filters in the database.
@@ -67,4 +73,29 @@ export function listVacancies(
       .sort(newestFirst);
     return { items: found.slice(skip, skip + take), total: found.length };
   }, signal);
+}
+
+function find({ vacancies }: DemoStore, id: number): VacancyDetailsData {
+  const vacancy = vacancies.find((item) => item.id === id);
+  if (!vacancy) {
+    throw demoError("RESOURCE_NOT_FOUND", `Vacancy ${id} not found`);
+  }
+  return vacancy;
+}
+
+/** All data of one vacancy, also when it is closed or hidden (openspec change 261222-0655, VP7). */
+export function getVacancy(
+  id: number,
+  { signal }: ReadOptions = {},
+): Promise<VacancyDetailsData> {
+  return demoCall((store) => find(store, id), signal);
+}
+
+export function setVacancyStatus(
+  id: number,
+  status: ChosenStatus,
+): Promise<void> {
+  return demoCall((store) => {
+    find(store, id).status = status;
+  });
 }

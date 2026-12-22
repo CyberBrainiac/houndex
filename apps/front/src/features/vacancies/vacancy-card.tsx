@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CARD, TEXT_LINK } from "@/components/styles";
 import { paths } from "@/lib/routes";
+import { NotInterestedButton } from "./not-interested-button";
 import { STATUS_LABELS, type Vacancy } from "./vacancy";
 import { VacancyFacts } from "./vacancy-facts";
 
@@ -15,6 +16,9 @@ export function VacancyCard({ vacancy }: { vacancy: Vacancy }) {
       </h2>
       <VacancyFacts vacancy={vacancy} />
       <p>Status: {STATUS_LABELS[vacancy.status]}</p>
+      {vacancy.status !== "not_interested" && (
+        <NotInterestedButton vacancyId={vacancy.id} />
+      )}
     </article>
   );
 }

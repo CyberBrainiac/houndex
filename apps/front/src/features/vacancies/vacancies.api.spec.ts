@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
+import { ApiError } from "@/lib/api";
 import { resetDemoStore } from "@/lib/demo/demo-store";
 import { R1 } from "@/test/search-request-test-data";
 import { VACANCY_STORE } from "@/test/vacancy-test-data";
-import { listVacancies, type VacancyQuery } from "./vacancies.api";
+import {
+  getVacancy,
+  listVacancies,
+  setVacancyStatus,
+  type VacancyQuery,
+} from "./vacancies.api";
 
 // Unit tests of the changes 261222-0654 to 261222-0656. Names come from
 // openspec/specs/vacancy-pages/spec.md.
@@ -45,5 +51,29 @@ describe("Vacancies of the feed", () => {
   it("Filter by the status", async () => {
     expect(await feedIds({ status: "applied" })).toEqual([4]);
     expect(await feedIds({ status: "not_interested" })).toEqual([7]);
+  });
+});
+
+describe("Data of one vacancy", () => {
+  it("Closed vacancy has data", async () => {
+    expect(await getVacancy(5)).toMatchObject({
+      title: "React intern",
+      closed: true,
+    });
+  });
+
+  it("Unknown ID is refused (SEC-01.2)", async () => {
+    for (const call of [
+      () => getVacancy(99),
+      () => setVacancyStatus(99, "applied"),
+    ]) {
+      const error = await call().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({
+        code: "RESOURCE_NOT_FOUND",
+        status: 404,
+        message: "Vacancy 99 not found",
+      });
+    }
   });
 });

@@ -1,6 +1,6 @@
 # 261222-0655 — Vacancy page and statuses
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261222-0654 (the type `Vacancy`, the feed, the demo vacancies)
 Decisions: VP1–VP7 (`design.md` §1)

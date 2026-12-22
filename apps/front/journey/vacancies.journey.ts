@@ -19,3 +19,23 @@ test.describe("Filter form", () => {
     await expect(status).toHaveValue("");
   });
 });
+
+test.describe("Button that hides a vacancy", () => {
+  test("Status of the page shows in the feed (journey)", async ({ page }) => {
+    await signInAsCustomer(page, "/vacancies");
+    const firstCard = page.getByRole("article").first();
+    await firstCard.getByRole("heading").getByRole("link").click();
+    await page.waitForURL(/\/vacancies\/\d+$/);
+
+    const status = page.getByLabel("Status", { exact: true });
+    await status.selectOption({ label: "Interview" });
+    await expect(status).toBeEnabled();
+    await expect(status).toHaveValue("interview");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Vacancies" })
+      .click();
+
+    await expect(firstCard).toContainText("Status: Interview");
+  });
+});

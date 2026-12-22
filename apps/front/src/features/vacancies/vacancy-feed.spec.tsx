@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { resetDemoStore } from "@/lib/demo/demo-store";
 import {
   NETWORK_ERROR_TEXT,
@@ -124,5 +124,27 @@ describe("Pages of the feed", () => {
       await screen.findByText("This page has no vacancies."),
     ).toBeDefined();
     expect(hrefOf("Open the first page")).toBe("/vacancies");
+  });
+});
+
+describe("Button that hides a vacancy", () => {
+  it("Customer hides a vacancy", async () => {
+    renderFeature(<VacancyFeed filters={{ page: 1 }} />);
+    const [card] = await screen.findAllByRole("article");
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Not interested" }),
+    );
+
+    expect(await screen.findByText("2 vacancies")).toBeDefined();
+    expect(await cardTitles()).toEqual(FEED_TITLES.slice(1));
+  });
+
+  it("Hidden vacancy has no button", async () => {
+    renderFeature(
+      <VacancyFeed filters={{ status: "not_interested", page: 1 }} />,
+    );
+
+    expect(await cardTitles()).toEqual(["React Native developer"]);
+    expect(screen.queryByRole("button", { name: "Not interested" })).toBeNull();
   });
 });

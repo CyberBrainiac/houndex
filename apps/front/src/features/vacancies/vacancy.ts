@@ -18,6 +18,13 @@ export const VACANCY_STATUSES = Object.keys(
   STATUS_LABELS,
 ) as readonly VacancyStatus[];
 
+/** The statuses that a customer can choose (openspec change 261222-0655, VP4). */
+export type ChosenStatus = Exclude<VacancyStatus, "new">;
+
+export const CHOSEN_STATUSES = VACANCY_STATUSES.filter(
+  (status): status is ChosenStatus => status !== "new",
+);
+
 export const SITE_NAMES = {
   djinni: "Djinni",
   dou: "DOU",
@@ -54,6 +61,12 @@ export interface Vacancy {
   lastCheckedAt: string;
   closed: boolean;
   status: VacancyStatus;
+}
+
+export interface VacancyDetailsData extends Vacancy {
+  /** Plain text of a site (openspec change 261222-0655, VP2). */
+  description: string;
+  hrEmail: string | null;
 }
 
 /** `2000–3000 USD`, `from 3000 USD`, `up to 3000 USD` or `1500 EUR`. */

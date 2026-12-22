@@ -1,9 +1,12 @@
-import type { Vacancy } from "@/features/vacancies/vacancy";
+import type { VacancyDetailsData } from "@/features/vacancies/vacancy";
 import { R1 } from "./search-request-test-data";
 
-// Shared data of openspec change 261222-0654: the search request R1 and the vacancies V1 to V7.
+// Shared data of the openspec changes 261222-0654 and 261222-0655: the search request R1 and the vacancies V1 to V7.
 
-function vacancy(id: number, fields: Partial<Vacancy>): Vacancy {
+function vacancy(
+  id: number,
+  fields: Partial<VacancyDetailsData>,
+): VacancyDetailsData {
   return {
     id,
     title: "React developer",
@@ -18,11 +21,15 @@ function vacancy(id: number, fields: Partial<Vacancy>): Vacancy {
     lastCheckedAt: "2026-12-22T16:00:00Z",
     closed: false,
     status: "new",
+    description: "We build a web app.",
+    hrEmail: null,
     ...fields,
   };
 }
 
 export const V1 = vacancy(1, {
+  description: "We build a web app.\n\nYou know React.",
+  hrEmail: "hr@acme.example",
   salary: { min: 2000, max: 3000, currency: "USD" },
   cities: ["Kyiv"],
   remote: true,

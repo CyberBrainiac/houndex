@@ -1,11 +1,11 @@
 import type {
-  Vacancy,
+  VacancyDetailsData,
   VacancySalary,
   VacancySite,
   VacancyStatus,
 } from "@/features/vacancies/vacancy";
 
-// The vacancies of the demo (openspec change 261222-0654, design.md §2). The companies are not real.
+// The vacancies of the demo (openspec changes 261222-0654, design.md §2, and 261222-0655). The companies are not real.
 
 interface DemoVacancy {
   title: string;
@@ -239,13 +239,30 @@ const DEMO_VACANCIES: DemoVacancy[] = [
   },
 ];
 
+const TEAMS = [
+  "We are a team of 6 developers and one designer.",
+  "The product has users in 12 countries, and the team works in short cycles.",
+  "You join a new team that starts a product from the first line of code.",
+];
+
+/** Plain text with 4 lines, as the back app saves it. */
+function descriptionOf(title: string, keywords: string[], i: number): string {
+  return [
+    `${title}: this vacancy is an example of the demo mode.`,
+    TEAMS[i % TEAMS.length],
+    `You know ${keywords.join(", ")}, TypeScript and Git. You read technical texts in English.`,
+    "We give paid vacation, flexible hours and a budget for courses.",
+  ].join("\n\n");
+}
+
 const HOUR_MS = 60 * 60 * 1000;
 
 /** The dates are relative to `now`, so the vacancies are always fresh. */
-export function createDemoVacancies(now: number): Vacancy[] {
+export function createDemoVacancies(now: number): VacancyDetailsData[] {
   return DEMO_VACANCIES.map((item, i) => {
     const id = i + 1;
     const [min, max, currency] = item.salary ?? [null, null, "USD"];
+    const keywords = item.keywords ?? ["react"];
     return {
       id,
       title: item.title,
@@ -253,7 +270,7 @@ export function createDemoVacancies(now: number): Vacancy[] {
       salary: item.salary ? { min, max, currency } : null,
       cities: item.cities ?? [],
       remote: item.remote ?? null,
-      keywords: item.keywords ?? ["react"],
+      keywords,
       sources: (item.sites ?? ["djinni"]).map((site) => ({
         site,
         url: `https://example.com/${site}/${id}`,
@@ -262,6 +279,9 @@ export function createDemoVacancies(now: number): Vacancy[] {
       lastCheckedAt: new Date(now - HOUR_MS).toISOString(),
       closed: item.closed ?? false,
       status: item.status ?? "new",
+      description: descriptionOf(item.title, keywords, i),
+      // Each second vacancy has an HR contact.
+      hrEmail: i % 2 === 0 ? `hr${id}@demo.example` : null,
     };
   });
 }
