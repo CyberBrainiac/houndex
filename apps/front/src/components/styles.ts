@@ -1,9 +1,14 @@
 // The class lists of the parts that have no component in docs/design-system/
 // (openspec change 261222-1403, DC8). They use only its tokens, type styles and spacing steps.
 
+const PAGE_COLUMN =
+  "mx-auto flex w-full flex-1 flex-col items-start gap-6 px-4 py-8";
+
 /** The `main` of a page with content. */
-export const PAGE =
-  "mx-auto flex w-full max-w-3xl flex-1 flex-col items-start gap-6 px-4 py-8";
+export const PAGE = `${PAGE_COLUMN} max-w-3xl`;
+
+/** The `main` of a page with a wide table. */
+export const WIDE_PAGE = `${PAGE_COLUMN} max-w-6xl`;
 
 /** The `main` of a full-page screen with a picture, a title and actions. */
 export const SCREEN =

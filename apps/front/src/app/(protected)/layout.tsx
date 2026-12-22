@@ -27,9 +27,10 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
   const isAdmin = session?.roles.includes("admin") ?? false;
   return (
     <>
-      <header className="flex flex-wrap items-center gap-4 border-b border-zinc-500 p-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-500 p-4">
         <Link href={paths.home}>Houndex</Link>
-        <div className="flex-1">
+        {/* On a small screen, the navigation goes to its own line. */}
+        <div className="order-last w-full md:order-none md:w-auto md:flex-1">
           <NavLinks
             label="Main"
             items={isAdmin ? [...ITEMS, ...ADMIN_ITEMS] : ITEMS}

@@ -14,6 +14,8 @@ export function DogPicture({ name }: { name: DogPictureName }) {
       alt=""
       width={240}
       height={180}
+      // The picture is always at the top of the screen.
+      loading="eager"
       // The file is a small WebP file already.
       unoptimized
     />
