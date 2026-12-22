@@ -1,5 +1,6 @@
 import { wait } from "@repo/shared";
 import type { SearchRequest } from "@/features/search-requests/search-request";
+import type { Vacancy } from "@/features/vacancies/vacancy";
 import { createDemoData } from "./demo-data";
 
 // The demo data of the browser (openspec change 261222-0653, SP1, SP2).
@@ -8,6 +9,7 @@ import { createDemoData } from "./demo-data";
 
 export interface DemoStore {
   searchRequests: SearchRequest[];
+  vacancies: Vacancy[];
 }
 
 /** The time of one demo call, so the person sees the loading state of a page. */

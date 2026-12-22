@@ -1,4 +1,4 @@
-// Helpers for dates and time (openspec change 261217-1344, DJ6).
+// Helpers for dates and time (openspec changes 261217-1344, DJ6, and 261222-0654, VF8).
 
 /** `YYYY-MM-DDTHH:mm:ss` with optional fractions of a second and no offset. */
 const LOCAL_TIME =
@@ -62,4 +62,29 @@ export function parseKyivDateTime(text: string): Date | null {
   // The offset at the first guess can be wrong next to a change of the offset: check it again.
   const guess = asUtc - kyivOffsetMs(asUtc);
   return new Date(asUtc - kyivOffsetMs(guess));
+}
+
+let dateText: Intl.DateTimeFormat | undefined;
+let timeText: Intl.DateTimeFormat | undefined;
+
+/** The day of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026` (format date). */
+export function formatKyivDate(iso: string): string {
+  dateText ??= new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Kyiv',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return dateText.format(new Date(iso));
+}
+
+/** The day and the time of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026, 10:05` (format date, clock). */
+export function formatKyivDateTime(iso: string): string {
+  timeText ??= new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Kyiv',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return `${formatKyivDate(iso)}, ${timeText.format(new Date(iso))}`;
 }

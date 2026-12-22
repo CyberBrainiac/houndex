@@ -72,12 +72,13 @@ export function listVacancies(
 ): Promise<{ items: Vacancy[]; total: number }>;
 ```
 
-| Component        | File in `features/vacancies/` | Job                                                                                   |
-| ---------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
-| `VacancyFeed`    | `vacancy-feed.tsx`            | The query, the loading, error and empty states, the number of results, the page links |
-| `FeedFilterForm` | `feed-filter-form.tsx`        | The 3 filters. The options of `Keyword` are the keywords of all search requests.      |
-| `VacancyCard`    | `vacancy-card.tsx`            | One vacancy as an `article`                                                           |
-| `SourceLinks`    | `source-links.tsx`            | The links to the sites (VF7)                                                          |
+| Component        | File in `features/vacancies/` | Job                                                                                                       |
+| ---------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `VacancyFeed`    | `vacancy-feed.tsx`            | The query, the loading, error and empty states, the number of results, the page links                     |
+| `FeedFilterForm` | `feed-filter-form.tsx`        | The 3 filters. The options of `Keyword` are the keywords of all search requests.                          |
+| `VacancyCard`    | `vacancy-card.tsx`            | One vacancy as an `article`                                                                               |
+| `SourceLinks`    | `source-links.tsx`            | The links to the sites (VF7)                                                                              |
+| `VacancyFacts`   | `vacancy-facts.tsx`           | The company, the salary, the place, the 2 dates and the links: a card and the page of a vacancy show them |
 
 `FeedFilterForm` gets a React `key` made from the filters. So the fields show the values of the address after "Back".
 

@@ -1,15 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signInAsCustomer } from "./demo-session";
 
 // Journey tests of change 261222-0652. Names come from
 // openspec/specs/front-pages/spec.md.
-
-async function signInAsCustomer(page: Page, path: string): Promise<void> {
-  await page.goto(path);
-  await page
-    .getByRole("button", { name: "Continue as a demo customer" })
-    .click();
-  await page.waitForURL(`**${path}`);
-}
 
 test.describe("Title and heading of each page", () => {
   test("Title in the browser tab (journey)", async ({ page }) => {

@@ -66,6 +66,8 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 
 | Function                  | File                                | What it does                                                                                                               |
 | ------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `formatKyivDate(iso)`     | `packages/shared/src/utils/date.ts` | The day of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026` (format date).                                          |
+| `formatKyivDateTime(iso)` | `packages/shared/src/utils/date.ts` | The day and the time of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026, 10:05` (format date, clock).               |
 | `parseKyivDateTime(text)` | `packages/shared/src/utils/date.ts` | Reads a date and time with no offset as the local time of `Europe/Kyiv`, or returns `null` (time zone, local time to UTC). |
 
 ### 4.4 Arrays and objects

@@ -30,7 +30,11 @@ export type {
   ScrapeStatus,
 } from './scrape-status.js';
 export { wait } from './utils/async.js';
-export { parseKyivDateTime } from './utils/date.js';
+export {
+  formatKyivDate,
+  formatKyivDateTime,
+  parseKyivDateTime,
+} from './utils/date.js';
 export { errorType } from './utils/error.js';
 export { parseRetryAfter } from './utils/http.js';
 export { parseId } from './utils/number.js';

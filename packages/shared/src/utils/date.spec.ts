@@ -1,4 +1,8 @@
-import { parseKyivDateTime } from './date.js';
+import {
+  formatKyivDate,
+  formatKyivDateTime,
+  parseKyivDateTime,
+} from './date.js';
 
 // Unit tests of change 261217-1344 (DJ6). Names come from
 // openspec/changes/261217-1344-djinni-adapter/specs/shared-helpers/spec.md.
@@ -38,4 +42,22 @@ describe('Kyiv local time', () => {
       expect(parseKyivDateTime(text)).toBeNull();
     },
   );
+});
+
+// Unit tests of change 261222-0654. Names come from
+// openspec/specs/shared-helpers/spec.md.
+describe('Kyiv date text', () => {
+  it('Date text in winter', () => {
+    expect(formatKyivDate('2026-12-22T08:05:00Z')).toBe('22 Dec 2026');
+    expect(formatKyivDateTime('2026-12-22T08:05:00Z')).toBe(
+      '22 Dec 2026, 10:05',
+    );
+  });
+
+  it('Date text of the next day in Kyiv', () => {
+    expect(formatKyivDate('2026-07-01T21:30:00Z')).toBe('2 Jul 2026');
+    expect(formatKyivDateTime('2026-07-01T21:30:00Z')).toBe(
+      '2 Jul 2026, 00:30',
+    );
+  });
 });

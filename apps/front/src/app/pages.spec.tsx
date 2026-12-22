@@ -180,3 +180,13 @@ describe("Pages of errors keep the navigation", () => {
     expect(ProtectedNotFound).toBe(NotFound);
   });
 });
+
+// Unit test of change 261222-0654. The names come from
+// openspec/specs/vacancy-pages/spec.md.
+describe("Filters in the address", () => {
+  it("Sign-in keeps the filters (SEC-01.6)", async () => {
+    await expect(
+      call("/vacancies", "1", { status: "applied", page: "0" }),
+    ).rejects.toThrow("REDIRECT /sign-in?next=%2Fvacancies%3Fstatus%3Dapplied");
+  });
+});
