@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HEADING, PAGE } from "@/components/styles";
+import { NotificationsView } from "@/features/notifications/notifications-view";
 import { paths } from "@/lib/routes";
 import { requireSession } from "@/lib/session/guard";
 
@@ -10,6 +11,7 @@ export default async function NotificationsPage() {
   return (
     <main className={PAGE}>
       <h1 className={HEADING}>Notifications</h1>
+      <NotificationsView />
     </main>
   );
 }

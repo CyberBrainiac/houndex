@@ -1,4 +1,6 @@
 import { wait } from "@repo/shared";
+import type { AgentToken } from "@/features/agent-access/agent-tokens.api";
+import type { NotificationSettings } from "@/features/notifications/notifications.api";
 import type { SearchRequest } from "@/features/search-requests/search-request";
 import type { VacancyDetailsData } from "@/features/vacancies/vacancy";
 import { createDemoData } from "./demo-data";
@@ -10,6 +12,8 @@ import { createDemoData } from "./demo-data";
 export interface DemoStore {
   searchRequests: SearchRequest[];
   vacancies: VacancyDetailsData[];
+  notificationSettings: NotificationSettings;
+  agentTokens: AgentToken[];
 }
 
 /** The time of one demo call, so the person sees the loading state of a page. */

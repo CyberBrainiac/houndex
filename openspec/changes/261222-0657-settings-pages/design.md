@@ -47,7 +47,7 @@ export function createAgentToken(name: string): Promise<{ token: string }>;
 export function revokeAgentToken(id: number): Promise<void>;
 ```
 
-The components are `AccountSettings`, `NotificationSettingsForm`, `TelegramConnection` and `AgentTokens`, each in the folder of its feature.
+The components are `AccountSettings`, `NotificationsView` with `TelegramConnection` and `NotificationSettingsForm`, and `AgentTokens` with `NewAgentToken`, each in the folder of its feature. `NotificationsView` loads the settings one time for its two parts. `NewAgentToken` uses no `useMutation()`, because React Query keeps the result of a mutation in its cache (SG5).
 
 ## 3. Texts
 
