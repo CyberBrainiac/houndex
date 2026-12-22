@@ -72,22 +72,23 @@ export function demoError(code: ErrorCode, message: string): ApiError;
 
 ## 3. Texts
 
-| Case                          | Text                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| Loading                       | `Loading…`                                                                                  |
-| No search request             | `You have no search requests. Create one, and Houndex finds the vacancies for it.`          |
-| Limit                         | `You have 2 of 2 search requests. Delete one to create another.`                            |
-| Labels of the form            | `Keywords`, `Excluded words`, `Minimum salary, USD`                                         |
-| Help of `Keywords`            | `Write one keyword on each line, 10 at most. Houndex finds the vacancies with one of them.` |
-| Help of `Excluded words`      | `Write one word on each line. Houndex hides a vacancy with one of them in the title.`       |
-| Help of `Minimum salary, USD` | `Houndex then hides the vacancies with no salary.`                                          |
-| No keyword                    | `Write one keyword or more.`                                                                |
-| Too many keywords             | `Write 10 keywords or fewer.`                                                               |
-| Too many excluded words       | `Write 20 words or fewer.`                                                                  |
-| Entry too long                | `Write 60 characters or fewer on each line.`                                                |
-| Wrong salary                  | `Write a whole number from 1 to 1000000, or leave the field empty.`                         |
-| Delete                        | Button `Delete`, question `Delete this search request?`, buttons `Delete` and `Keep`        |
-| Saved                         | `The search request is saved.`, links `Open search requests` and `Open vacancies`           |
+| Case                          | Text                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Loading                       | `Loading…`                                                                                                |
+| List item                     | `Keywords: react, next.js`, `Excluded words: senior`, `Minimum salary: 1500 USD`, and `none` for no value |
+| No search request             | `You have no search requests. Create one, and Houndex finds the vacancies for it.`                        |
+| Limit                         | `You have 2 of 2 search requests. Delete one to create another.`                                          |
+| Labels of the form            | `Keywords`, `Excluded words`, `Minimum salary, USD`                                                       |
+| Help of `Keywords`            | `Write one keyword on each line, 10 at most. Houndex finds the vacancies with one of them.`               |
+| Help of `Excluded words`      | `Write one word on each line. Houndex hides a vacancy with one of them in the title.`                     |
+| Help of `Minimum salary, USD` | `Houndex then hides the vacancies with no salary.`                                                        |
+| No keyword                    | `Write one keyword or more.`                                                                              |
+| Too many keywords             | `Write 10 keywords or fewer.`                                                                             |
+| Too many excluded words       | `Write 20 words or fewer.`                                                                                |
+| Entry too long                | `Write 60 characters or fewer on each line.`                                                              |
+| Wrong salary                  | `Write a whole number from 1 to 1000000, or leave the field empty.`                                       |
+| Delete                        | Button `Delete`, question `Delete this search request?`, buttons `Delete` and `Keep`                      |
+| Saved                         | `The search request is saved.`, links `Open search requests` and `Open vacancies`                         |
 
 ## 4. Not in this change
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HEADING, PAGE } from "@/components/styles";
+import { NewSearchRequest } from "@/features/search-requests/new-search-request";
 import { paths } from "@/lib/routes";
 import { requireSession } from "@/lib/session/guard";
 
@@ -10,6 +11,7 @@ export default async function NewSearchRequestPage() {
   return (
     <main className={PAGE}>
       <h1 className={HEADING}>New search request</h1>
+      <NewSearchRequest />
     </main>
   );
 }

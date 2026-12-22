@@ -1,6 +1,6 @@
 # 261222-0653 — Search request pages
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261222-0652 (the pages `/search-requests`, `/search-requests/new`, `/search-requests/[id]`, `parseId()`)
 Decisions: SP1–SP11 (`design.md` §1)
@@ -20,15 +20,15 @@ The back app has no search requests of customers yet, so the pages work with dem
 
 ## Impact
 
-| Area              | Items                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoints         | No change                                                                                                                                                                                                     |
-| Pages             | `/search-requests`, `/search-requests/new`, `/search-requests/[id]`                                                                                                                                           |
-| Files (front app) | NEW `apps/front/src/lib/demo/` (`demo-store.ts`, `demo-data.ts`, `demo-error.ts`), NEW `apps/front/src/features/search-requests/`, NEW `apps/front/src/components/confirm-button.tsx`, the 3 `page.tsx` files |
-| Tests             | NEW specs next to the new files                                                                                                                                                                               |
-| Docs              | `openspec/project.md` §3                                                                                                                                                                                      |
-| Database          | No change                                                                                                                                                                                                     |
-| Front app         | The customer can manage the search requests in the demo mode                                                                                                                                                  |
+| Area              | Items                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoints         | No change                                                                                                                                                                                                                                                     |
+| Pages             | `/search-requests`, `/search-requests/new`, `/search-requests/[id]`                                                                                                                                                                                           |
+| Files (front app) | NEW `apps/front/src/lib/demo/` (`demo-store.ts`, `demo-data.ts`, `demo-error.ts`), NEW `apps/front/src/features/search-requests/`, NEW `apps/front/src/components/confirm-button.tsx`, NEW `apps/front/src/components/form-field.tsx`, the 3 `page.tsx` files |
+| Tests             | NEW specs next to the new files                                                                                                                                                                                                                               |
+| Docs              | `openspec/project.md` §3                                                                                                                                                                                                                                      |
+| Database          | No change                                                                                                                                                                                                                                                     |
+| Front app         | The customer can manage the search requests in the demo mode                                                                                                                                                                                                  |
 
 ## Validation
 
