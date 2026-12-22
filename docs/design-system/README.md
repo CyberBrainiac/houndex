@@ -117,7 +117,7 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 - The paw print `assets/Paws/paw-bean.svg` is the one icon, for CTAs and PawTrail.
 - Inline the SVG and draw it in `currentColor`, so the paw takes `on-action` in a CTA and `paw-trail` in PawTrail. The files use `dog-ink`, because an `<img>` cannot inherit a color.
 - The paw is 18px in a regular CTA and 16px in a compact one, tilted −14°, with `aria-hidden="true"`: the label carries the meaning.
-- There is no other icon and no logo yet. Set the name "Houndex" in Geist. The SVG files in `apps/front/public/` and `favicon.ico` come from the create-next-app template; do not use them. No emoji in the UI.
+- There is no other icon and no logo yet. Set the name "Houndex" in Geist. `favicon.ico` comes from the create-next-app template; do not use it. No emoji in the UI.
 
 ## Differences from the code
 
@@ -138,7 +138,6 @@ The code has these parts that the template does not describe. They use only its 
 
 ## Not synced
 
-- `apps/front/src/app/page.tsx` is still the create-next-app template. Its classes (`rounded-full` buttons, `text-3xl`, `text-lg`, zinc-50, zinc-400, zinc-600, zinc-950, `#383838`, `#ccc`, `#1a1a1a`, alpha borders) are left out.
 - No font files: Geist and Geist Mono load from Google Fonts.
 - `SafeHtml` has no visual output and no card; its rule is under Patterns.
 - No bundle is built. Each preview is HTML that uses the tokens and the shared `components/bundle.css`.

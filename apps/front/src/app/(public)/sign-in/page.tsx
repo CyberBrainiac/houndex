@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CtaButton } from "@/components/cta-button";
 import { HEADING, SCREEN, TEXT_LINK } from "@/components/styles";
 import { startDemoSession } from "@/lib/session/actions";
 import { getSession, isDemoMode } from "@/lib/session/session";
 import { signInTarget } from "@/lib/session/sign-in-target";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 // The sign-in change replaces the demo buttons (openspec change 261222-0651, design.md §4).
 export default async function SignInPage({

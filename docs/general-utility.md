@@ -59,6 +59,7 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 
 | Function                | File                                  | What it does                                                                                                                      |
 | ----------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `parseId(text)`         | `packages/shared/src/utils/number.ts` | Reads a database ID from 1 to 2147483647 from a text of digits, or returns `null` (route parameter, parse int).                   |
 | `parseSalaryText(text)` | `packages/shared/src/utils/salary.ts` | Reads a monthly salary from a text such as `$3000–4500`, `від $1200` or `25 000 грн`, or returns `null` (salary range, currency). |
 
 ### 4.3 Dates and time

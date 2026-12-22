@@ -33,6 +33,7 @@ export { wait } from './utils/async.js';
 export { parseKyivDateTime } from './utils/date.js';
 export { errorType } from './utils/error.js';
 export { parseRetryAfter } from './utils/http.js';
+export { parseId } from './utils/number.js';
 export { findPrototypeKey } from './utils/object.js';
 export { parseSalaryText } from './utils/salary.js';
 export type { SalaryCurrency, SalaryText } from './utils/salary.js';

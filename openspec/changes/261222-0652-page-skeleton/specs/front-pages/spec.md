@@ -95,7 +95,7 @@ A page with `[id]` SHALL show the not found page when `parseId()` gives `null` f
 
 ### Requirement: Main navigation
 
-The protected pages SHALL show the navigation `Main` with the links `Vacancies`, `Applications`, `Search requests` and `Settings`, and the button `Sign out`. An admin SHALL also see the link `Scrape status`.
+The protected pages SHALL show a header with the link `Houndex` to `/` and the navigation `Main`. The navigation SHALL have the links `Vacancies`, `Applications`, `Search requests` and `Settings`. The header SHALL have the button `Sign out`. An admin SHALL also see the link `Scrape status`.
 
 #### Scenario: Navigation of a customer
 
