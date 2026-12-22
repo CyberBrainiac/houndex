@@ -25,14 +25,21 @@ export declare function ErrorScreen(props: ErrorScreenProps): React.ReactElement
 export interface CtaButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** `regular` (default): body text, 18px paw. `compact`: small text, 16px paw. */
   size?: 'regular' | 'compact';
-  /** The paw print before the label. `null`: no paw. */
-  paw?: 'bean' | 'scribble' | 'inkblot' | 'extra-toe' | null;
+  /** Shows the bean paw print before the label. Default `true`. */
+  paw?: boolean;
   /** The paw animation. `press` (default) plays on each click. `null`: no animation. */
   animation?: 'press' | null;
   /** The label: a short imperative with no period. */
   children: React.ReactNode;
 }
 export declare function CtaButton(props: CtaButtonProps): React.ReactElement;
+
+/** Design template, not in the code yet: components/PawTrail/README.md. */
+export interface PawTrailProps {
+  /** Starts the stamp animation one time. Set it when a save succeeds; the prints then stay. */
+  play: boolean;
+}
+export declare function PawTrail(props: PawTrailProps): React.ReactElement;
 
 /** apps/front/src/app/not-found.tsx. The Next.js page of an unknown URL and of notFound(); takes no props. */
 export declare function NotFound(): React.ReactElement;

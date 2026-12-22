@@ -7,6 +7,7 @@
   --on-action: var(--white); /* Label and paw of the primary button and the CTA on action (white light, black dark). 17.7:1 light, 19.1:1 dark; on action-hover 10.5:1 light, 14.2:1 dark. */
   --border: var(--zinc-500); /* 1px edge of ErrorBlock: zinc-500 in both themes. 4.8:1 light, 4.1:1 dark on background, so it also passes 3:1 for a control edge. */
   --focus-ring: var(--foreground); /* Keyboard focus: a 2px solid ring with a 2px gap (outline-offset) around the CTA and links. 17.9:1 light, 16.9:1 dark on background. */
+  --paw-trail: var(--dog-fur-dark); /* The paw prints of PawTrail, the success animation: dog-fur-dark light (5.6:1 on background), dog-fur dark (7.9:1). */
   --muted: var(--zinc-500); /* Secondary text on background: the Error ID line of ErrorScreen (text-zinc-500 dark:text-zinc-400). 4.8:1 light, 7.5:1 dark. */
   --warning-surface: var(--amber-100); /* Fill of ConnectionBanner, the one app-wide state (bg-amber-100 dark:bg-amber-900). Not for decoration. */
   --on-warning-surface: var(--amber-950); /* Text on warning-surface (text-amber-950 dark:text-amber-50). 13.5:1 light, 8.8:1 dark. */
@@ -25,10 +26,10 @@
   --dog-ink: #1f1a17; /* Illustrations only: the outline of the dogs and the ink of the paw print files. 13.7:1 on dog-paper. */
   --dog-paper: #efe4cc; /* Illustrations only: the cream backdrop blob behind each dog. It keeps a picture readable on a light and a dark page. */
   --dog-paper-shade: #dccfb2; /* Illustrations only: the ground shadow under a dog. */
-  --dog-cream: #f8f2e4; /* Illustrations only: muzzle, chest patch and eye highlights. */
+  --dog-cream: #f8f2e4; /* Illustrations only: muzzle, chest patch, eye highlights, a bone. */
   --dog-fur: #c99b6d; /* Illustrations only: the tan coat of the Houndex dog. */
   --dog-fur-dark: #8b5e3c; /* Illustrations only: the ears. */
-  --dog-blush: #d88a7e; /* Illustrations only: the inside of an ear, a tongue. */
+  --dog-blush: #d88a7e; /* Illustrations only: a tongue, pink cheeks, a heart. */
   --dog-plaster: #f2d6ae; /* Illustrations only: the plaster cross of the hurt dog. */
   --dog-tear: #a9c8d6; /* Illustrations only: a tear or a sweat drop. */
 }
@@ -40,6 +41,7 @@
   --on-action: var(--black);
   --border: var(--zinc-500);
   --focus-ring: var(--foreground);
+  --paw-trail: var(--dog-fur);
   --muted: var(--zinc-400);
   --warning-surface: var(--amber-900);
   --on-warning-surface: var(--amber-50);

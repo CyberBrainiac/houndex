@@ -1,0 +1,37 @@
+<!-- @dsCard group="Feedback" height=250 subtitle="Success animation: the stamp keyframes, five steps" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PawTrail</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+  .hx-success { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-4); text-align: center; }
+  .hx-success p { margin: 0; }
+  .hx-replay { font: inherit; font-size: 14px; line-height: 20px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="hx-success">
+  <div class="hx-trail is-playing" aria-hidden="true">
+    <svg class="hx-trail__step" style="left:19.7px;top:101.5px;width:34px;height:34px;rotate:73deg;--i:0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12.4c-3 0-5.7 2.7-5.7 5.2 0 1.8 1.3 2.8 2.9 2.8 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 2.9-1 2.9-2.8 0-2.5-2.7-5.2-5.7-5.2z"/><ellipse cx="5.1" cy="10.6" rx="1.9" ry="2.5" transform="rotate(-24 5.1 10.6)"/><ellipse cx="9.1" cy="6.3" rx="2" ry="2.7" transform="rotate(-8 9.1 6.3)"/><ellipse cx="14.9" cy="6.3" rx="2" ry="2.7" transform="rotate(8 14.9 6.3)"/><ellipse cx="18.9" cy="10.6" rx="1.9" ry="2.5" transform="rotate(24 18.9 10.6)"/></svg>
+    <svg class="hx-trail__step" style="left:76.3px;top:67.3px;width:29px;height:29px;rotate:61deg;--i:1" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12.4c-3 0-5.7 2.7-5.7 5.2 0 1.8 1.3 2.8 2.9 2.8 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 2.9-1 2.9-2.8 0-2.5-2.7-5.2-5.7-5.2z"/><ellipse cx="5.1" cy="10.6" rx="1.9" ry="2.5" transform="rotate(-24 5.1 10.6)"/><ellipse cx="9.1" cy="6.3" rx="2" ry="2.7" transform="rotate(-8 9.1 6.3)"/><ellipse cx="14.9" cy="6.3" rx="2" ry="2.7" transform="rotate(8 14.9 6.3)"/><ellipse cx="18.9" cy="10.6" rx="1.9" ry="2.5" transform="rotate(24 18.9 10.6)"/></svg>
+    <svg class="hx-trail__step" style="left:132.55px;top:58.85px;width:24.5px;height:24.5px;rotate:73deg;--i:2" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12.4c-3 0-5.7 2.7-5.7 5.2 0 1.8 1.3 2.8 2.9 2.8 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 2.9-1 2.9-2.8 0-2.5-2.7-5.2-5.7-5.2z"/><ellipse cx="5.1" cy="10.6" rx="1.9" ry="2.5" transform="rotate(-24 5.1 10.6)"/><ellipse cx="9.1" cy="6.3" rx="2" ry="2.7" transform="rotate(-8 9.1 6.3)"/><ellipse cx="14.9" cy="6.3" rx="2" ry="2.7" transform="rotate(8 14.9 6.3)"/><ellipse cx="18.9" cy="10.6" rx="1.9" ry="2.5" transform="rotate(24 18.9 10.6)"/></svg>
+    <svg class="hx-trail__step" style="left:173.2px;top:34.2px;width:21px;height:21px;rotate:61deg;--i:3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12.4c-3 0-5.7 2.7-5.7 5.2 0 1.8 1.3 2.8 2.9 2.8 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 2.9-1 2.9-2.8 0-2.5-2.7-5.2-5.7-5.2z"/><ellipse cx="5.1" cy="10.6" rx="1.9" ry="2.5" transform="rotate(-24 5.1 10.6)"/><ellipse cx="9.1" cy="6.3" rx="2" ry="2.7" transform="rotate(-8 9.1 6.3)"/><ellipse cx="14.9" cy="6.3" rx="2" ry="2.7" transform="rotate(8 14.9 6.3)"/><ellipse cx="18.9" cy="10.6" rx="1.9" ry="2.5" transform="rotate(24 18.9 10.6)"/></svg>
+    <svg class="hx-trail__step" style="left:213.8px;top:28px;width:18px;height:18px;rotate:73deg;--i:4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12.4c-3 0-5.7 2.7-5.7 5.2 0 1.8 1.3 2.8 2.9 2.8 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.6 0 2.9-1 2.9-2.8 0-2.5-2.7-5.2-5.7-5.2z"/><ellipse cx="5.1" cy="10.6" rx="1.9" ry="2.5" transform="rotate(-24 5.1 10.6)"/><ellipse cx="9.1" cy="6.3" rx="2" ry="2.7" transform="rotate(-8 9.1 6.3)"/><ellipse cx="14.9" cy="6.3" rx="2" ry="2.7" transform="rotate(8 14.9 6.3)"/><ellipse cx="18.9" cy="10.6" rx="1.9" ry="2.5" transform="rotate(24 18.9 10.6)"/></svg>
+  </div>
+  <p role="status">The search request is saved.</p>
+  <button type="button" class="hx-link hx-replay">Play again</button>
+</div>
+<script>
+  // Replay the trail on demand. Under reduced motion, CSS shows the prints at rest.
+  var trail = document.querySelector('.hx-trail');
+  document.querySelector('.hx-replay').addEventListener('click', function () {
+    trail.classList.remove('is-playing'); void trail.offsetWidth; trail.classList.add('is-playing');
+  });
+</script>
+</body>
+</html>

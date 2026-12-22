@@ -11,7 +11,7 @@ The call to action: the primary button with a paw print before its label, and th
 
 - The label: a short imperative with no period.
 - `size`: `regular` (`body`, 18px paw) or `compact` (`small`, 16px paw, inside blocks).
-- `paw`: `bean` (default), `scribble`, `inkblot`, `extra-toe`, or none. The files are in `assets/Paws/`.
+- `paw`: the bean paw print (default, `assets/Paws/paw-bean.svg`), or none.
 - `animation`: `press` (default) or none.
 - `onClick`, and the other attributes of a `<button>`.
 

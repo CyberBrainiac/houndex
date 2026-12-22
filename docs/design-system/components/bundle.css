@@ -38,8 +38,20 @@
 }
 .hx-cta--press.is-pressed .hx-paw { animation: hx-paw-press 420ms; }
 
+/* PawTrail: the success animation. Five bean prints walk away from the reader: each one stamps
+   down 300 ms after the one before, smaller and farther. Add .is-playing to start it. */
+@keyframes hx-paw-stamp {
+  0% { scale: 1.8; opacity: 0; translate: 0 -5px; }
+  55% { scale: .86; opacity: 1; translate: 0 0; }
+  78% { scale: 1.08; }
+  100% { scale: 1; }
+}
+.hx-trail { position: relative; width: 260px; height: 140px; color: var(--paw-trail); }
+.hx-trail__step { position: absolute; }
+.hx-trail.is-playing .hx-trail__step { animation: hx-paw-stamp 440ms cubic-bezier(.3, .7, .4, 1) both; animation-delay: calc(200ms + var(--i) * 300ms); }
+
 @media (prefers-reduced-motion: reduce) {
-  .hx-cta .hx-paw { animation: none !important; }
+  .hx-cta .hx-paw, .hx-trail .hx-trail__step { animation: none !important; }
 }
 
 /* Illustration: a dog picture at the top of a full-page screen. */
