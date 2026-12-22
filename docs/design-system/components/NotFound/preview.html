@@ -1,19 +1,21 @@
-<!-- @dsCard group="Screens" height=200 subtitle="Static rendition of app/not-found.tsx" -->
+<!-- @dsCard group="Screens" height=370 subtitle="Design template: lost dog" -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>NotFound</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
 <style>
   body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
-  .hx-screen { min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-8); text-align: center; }
+  .hx-screen { min-height: 370px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-8); text-align: center; }
   .hx-screen h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
-  .hx-link { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 </style>
 </head>
 <body>
 <main class="hx-screen">
+  <img class="hx-illustration" src="../../assets/Illustrations/sad-dog-not-found.webp" alt="" width="240" height="180">
   <h1>This page does not exist.</h1>
   <a class="hx-link" href="#">Go to the home page</a>
 </main>

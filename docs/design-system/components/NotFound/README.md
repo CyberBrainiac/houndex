@@ -14,7 +14,8 @@ Nothing. It is the default export of `app/not-found.tsx`.
 ## Anatomy
 
 - The same `<main>` as ErrorScreen: a centered column that fills the free height, gap `space-6`, padding `space-8`, text centered.
+- Picture: `assets/Illustrations/sad-dog-not-found.webp` at 240×180 (`hx-illustration`), `alt=""`.
 - Title: `heading`.
-- One text link, "Go to the home page" (underline, offset 4px). No button: a retry cannot help.
+- One text link, "Go to the home page" (underline, offset 4px, `focus-ring`). No CTA: a retry cannot help.
 
-The preview is a static rendition of `flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center`, `text-2xl font-semibold` and `underline underline-offset-4`.
+The preview shows the design template. The code today has no picture and no focus ring.

@@ -1,0 +1,77 @@
+/* Houndex design template: shared component styles. Every value comes from tokens.css. */
+
+/* CTA: the primary button with a paw print before its label. */
+.hx-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--action);
+  color: var(--on-action);
+  cursor: pointer;
+}
+.hx-cta:hover { background: var(--action-hover); }
+.hx-cta--compact { font-size: 14px; line-height: 20px; gap: var(--space-1\.5); padding: var(--space-1\.5) var(--space-3); }
+
+/* Text link: the secondary action. */
+.hx-link { color: inherit; text-decoration: underline; text-underline-offset: 4px; border-radius: 2px; }
+
+/* Keyboard focus: one ring for CTAs and links. */
+.hx-cta:focus-visible, .hx-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* The paw: an inline SVG drawn in currentColor, so it takes on-action. It rests tilted. */
+.hx-paw { width: 18px; height: 18px; flex: none; rotate: -14deg; transform-origin: 50% 60%; }
+.hx-cta--compact .hx-paw { width: 16px; height: 16px; }
+
+/* Optional paw animations: add one modifier class to the CTA. Only the paw moves. */
+
+/* press: a click. The paw shrinks fast (70 ms) and grows back slowly (350 ms).
+   Add .is-pressed on click and remove it on animationend. */
+@keyframes hx-paw-press {
+  0% { scale: 1; animation-timing-function: ease-in; }
+  17% { scale: .68; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  100% { scale: 1; }
+}
+.hx-cta--press.is-pressed .hx-paw { animation: hx-paw-press 420ms; }
+
+/* scratch: the dog scratches at the door. Hover and keyboard focus. */
+@keyframes hx-paw-scratch {
+  0%, 100% { rotate: -14deg; }
+  20% { rotate: -34deg; }
+  40% { rotate: 6deg; }
+  60% { rotate: -28deg; }
+  80% { rotate: -6deg; }
+}
+.hx-cta--scratch:is(:hover, :focus-visible) .hx-paw { animation: hx-paw-scratch 560ms ease-in-out; }
+
+/* stamp: the paw comes down from above and leaves a print. Hover and keyboard focus. */
+@keyframes hx-paw-stamp {
+  0% { scale: 1.8; opacity: 0; translate: 0 -5px; }
+  55% { scale: .86; opacity: 1; translate: 0 0; }
+  78% { scale: 1.08; }
+  100% { scale: 1; }
+}
+.hx-cta--stamp:is(:hover, :focus-visible) .hx-paw { animation: hx-paw-stamp 440ms cubic-bezier(.3, .7, .4, 1); }
+
+/* twitch: a short nervous jitter in held frames, like a cartoon drawn on twos. Hover and keyboard focus. */
+@keyframes hx-paw-twitch {
+  0% { translate: 0 0; rotate: -14deg; }
+  20% { translate: -1px 1px; rotate: -22deg; }
+  40% { translate: 1px -1px; rotate: -6deg; }
+  60% { translate: -1px 0; rotate: -20deg; }
+  80% { translate: 1px 1px; rotate: -10deg; }
+  100% { translate: 0 0; rotate: -14deg; }
+}
+.hx-cta--twitch:is(:hover, :focus-visible) .hx-paw { animation: hx-paw-twitch 400ms steps(1, end); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-cta .hx-paw { animation: none !important; }
+}
+
+/* Illustration: a dog picture at the top of a full-page screen. */
+.hx-illustration { display: block; width: 240px; height: 180px; }

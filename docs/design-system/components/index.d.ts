@@ -21,5 +21,18 @@ export interface ErrorScreenProps {
 }
 export declare function ErrorScreen(props: ErrorScreenProps): React.ReactElement;
 
+/** Design template, not in the code yet: components/CtaButton/README.md. */
+export interface CtaButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** `regular` (default): body text, 18px paw. `compact`: small text, 16px paw. */
+  size?: 'regular' | 'compact';
+  /** The paw print before the label. `null`: no paw. */
+  paw?: 'bean' | 'scribble' | 'inkblot' | 'extra-toe' | null;
+  /** The paw animation. `press` (default) plays on click; the others on hover and keyboard focus. */
+  animation?: 'press' | 'scratch' | 'stamp' | 'twitch' | null;
+  /** The label: a short imperative with no period. */
+  children: React.ReactNode;
+}
+export declare function CtaButton(props: CtaButtonProps): React.ReactElement;
+
 /** apps/front/src/app/not-found.tsx. The Next.js page of an unknown URL and of notFound(); takes no props. */
 export declare function NotFound(): React.ReactElement;

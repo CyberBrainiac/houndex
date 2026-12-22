@@ -17,13 +17,13 @@ It reports the error once with `reportClientError(error, "boundary")`.
 ## Anatomy
 
 - `<main>`: a centered column that fills the free height, gap `space-6`, padding `space-8`, text centered.
+- Picture: `assets/Illustrations/sad-dog-error.webp` at 240×180 (`hx-illustration`), `alt=""`.
 - Title: `heading`, "Something went wrong."
-- Actions: a wrapping row with gap `space-4`. The regular primary button ("Try again": `body`, padding `space-2` by `space-4`, `radius-md`, `action` / `on-action`, `action-hover`) and a text link ("Go to the home page", underline, offset 4px).
+- Actions: a wrapping row with gap `space-4`. The regular CtaButton with `paw-bean` and `press` ("Try again") and a text link ("Go to the home page", underline, offset 4px). Both get the `focus-ring`.
 - Error ID: `small` in `muted`, "Error ID: <digest>", only when Next gives a digest.
 
 ## Do and don't
 
 - Never show the message, the name or the stack of the error: they are for the developer.
-- Known issues: the dark hover is 2.0:1; the screen renders in Arial until `<body>` gets `font-sans`.
 
-The preview is a static rendition of `flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center`, `text-2xl font-semibold`, the button `rounded-md bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-black`, the link `underline underline-offset-4` and `text-sm text-zinc-500 dark:text-zinc-400`.
+The preview shows the design template. The code today has no picture, a plain button, no focus ring and Arial text: see "Differences from the code" in the system README.

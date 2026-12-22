@@ -17,12 +17,11 @@ Shows the message of an error, and an optional "Try again" button, in place of d
 
 - `role="alert"`. A column, content aligned to the start, gap `space-3`, padding `space-4`, 1px `border`, `radius-md`.
 - Message: `body` in `foreground`.
-- Button (compact primary): `small`, padding `space-1.5` by `space-3`, `radius-md`, `action` fill, `on-action` label, `action-hover` on hover.
+- Button: the compact CtaButton with `paw-bean` and `press` ("Try again").
 
 ## Do and don't
 
 - Do let the catch point write the log. The block writes no log entry.
 - Don't show the error code, the stack or the message of a bug.
-- Known issue: in dark, the hover fill keeps zinc-700 under a black label (2.0:1).
 
-The preview is a static rendition of `flex flex-col items-start gap-3 rounded-md border border-zinc-300 p-4 dark:border-zinc-700` and the button `rounded-md bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-black`.
+The preview shows the design template. In Tailwind: `flex flex-col items-start gap-3 rounded-md border border-zinc-500 p-4`, and the CTA of CtaButton. The code today differs: see "Differences from the code" in the system README.
