@@ -4,7 +4,7 @@
 
 Use the data of the delta and of `openspec/specs/front-error-ui/spec.md`. The `describe` is the requirement name, and the `it` is the scenario name.
 
-- [ ] `apps/front/src/components/error-screen.spec.tsx` — add `describe('Readable Error ID')` with `it('Error ID colors')`. Read `className` of the element that `screen.getByText('Error ID: 2853510237')` gives.
+- [x] `apps/front/src/components/error-screen.spec.tsx` — add `describe('Readable Error ID')` with `it('Error ID colors')`. Read `className` of the element that `screen.getByText('Error ID: 2853510237')` gives.
 
 Run the test. It must fail for the expected reason: the line has no class `dark:text-zinc-400`.
 
