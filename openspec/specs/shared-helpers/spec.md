@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values, error names, white space, salary texts and Kyiv local times. Each helper has its own unit test next to it.
+The shared package `@repo/shared` gives helpers that the back app and the front app both use: waits, header values, error names, white space, salary texts, IDs, and Kyiv local times and date texts. Each helper has its own unit test next to it.
 
 Shared data of the examples:
 
@@ -126,3 +126,31 @@ Shared data of the examples:
 
 - **WHEN** `parseKyivDateTime('2026-07-01T12:00:00+03:00')` and `parseKyivDateTime('yesterday')` run
 - **THEN** both results are `null`
+
+### Requirement: ID from a text
+
+`parseId(text)` SHALL change a text of digits to a whole number from 1 to 2147483647. It SHALL give `null` for each other text.
+
+#### Scenario: Digits become an ID
+
+- **WHEN** a unit test calls `parseId('42')` and `parseId('2147483647')`
+- **THEN** the results are `42` and `2147483647`
+
+#### Scenario: Wrong ID gives null
+
+- **WHEN** a unit test calls `parseId()` with `''`, `'0'`, `'-1'`, `'1.5'`, `'1e3'`, `' 1'`, `'abc'` and `'2147483648'`
+- **THEN** each result is `null`
+
+### Requirement: Kyiv date text
+
+`formatKyivDate(iso)` SHALL give the day, the short month and the year of an ISO time in `Europe/Kyiv`. `formatKyivDateTime(iso)` SHALL also give the hour and the minute.
+
+#### Scenario: Date text in winter
+
+- **WHEN** a unit test calls the 2 helpers with `2026-12-22T08:05:00Z`
+- **THEN** the results are `22 Dec 2026` and `22 Dec 2026, 10:05`
+
+#### Scenario: Date text of the next day in Kyiv
+
+- **WHEN** a unit test calls the 2 helpers with `2026-07-01T21:30:00Z`
+- **THEN** the results are `2 Jul 2026` and `2 Jul 2026, 00:30`
