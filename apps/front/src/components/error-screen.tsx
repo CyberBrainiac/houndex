@@ -46,7 +46,7 @@ export function ErrorScreen({ error, retry }: ErrorScreenProps) {
         </Link>
       </div>
       {digest && (
-        <p className="text-sm text-zinc-500">{`Error ID: ${digest}`}</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{`Error ID: ${digest}`}</p>
       )}
     </main>
   );

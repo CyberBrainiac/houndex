@@ -24,6 +24,6 @@ It reports the error once with `reportClientError(error, "boundary")`.
 ## Do and don't
 
 - Never show the message, the name or the stack of the error: they are for the developer.
-- Known issues: `muted` is 4.1:1 in dark; the dark hover is 2.0:1; the screen renders in Arial until `<body>` gets `font-sans`.
+- Known issues: the dark hover is 2.0:1; the screen renders in Arial until `<body>` gets `font-sans`.
 
-The preview is a static rendition of `flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center`, `text-2xl font-semibold`, the button `rounded-md bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-black`, the link `underline underline-offset-4` and `text-sm text-zinc-500`.
+The preview is a static rendition of `flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center`, `text-2xl font-semibold`, the button `rounded-md bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-black`, the link `underline underline-offset-4` and `text-sm text-zinc-500 dark:text-zinc-400`.

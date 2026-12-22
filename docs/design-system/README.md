@@ -38,7 +38,7 @@ The real texts of the screens, the block and the banner are in [`frontend-error-
 - Amber means a state of the whole app: `warning-surface` with `on-warning-surface`, in ConnectionBanner only. Never use amber for decoration.
 - There is no red. An error is a neutral block or screen with plain text and a way out.
 - The grays are Tailwind zinc and the amber is Tailwind amber (Tailwind CSS 4, `oklch` values). In Tailwind, write the class pair that each token's note gives, for example `bg-zinc-900 dark:bg-zinc-100` for `action`.
-- Known gaps, kept exact from the code: `muted` is 4.1:1 on `background` in dark (below 4.5:1); `on-action` on `action-hover` is 2.0:1 in dark (the button has no dark hover class); `border` is 1.5:1 and 1.9:1, so it marks a container, never a control.
+- Known gaps, kept exact from the code: `on-action` on `action-hover` is 2.0:1 in dark (the button has no dark hover class); `border` is 1.5:1 and 1.9:1, so it marks a container, never a control.
 
 ### Type
 
