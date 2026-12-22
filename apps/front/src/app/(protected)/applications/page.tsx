@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HEADING, PAGE } from "@/components/styles";
+import { ApplicationList } from "@/features/vacancies/application-list";
 import { paths } from "@/lib/routes";
 import { requireSession } from "@/lib/session/guard";
 
@@ -10,6 +11,7 @@ export default async function ApplicationsPage() {
   return (
     <main className={PAGE}>
       <h1 className={HEADING}>Applications</h1>
+      <ApplicationList />
     </main>
   );
 }

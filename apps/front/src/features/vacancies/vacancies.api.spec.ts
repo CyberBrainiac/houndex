@@ -5,6 +5,7 @@ import { R1 } from "@/test/search-request-test-data";
 import { VACANCY_STORE } from "@/test/vacancy-test-data";
 import {
   getVacancy,
+  listApplications,
   listVacancies,
   setVacancyStatus,
   type VacancyQuery,
@@ -75,5 +76,20 @@ describe("Data of one vacancy", () => {
         message: "Vacancy 99 not found",
       });
     }
+  });
+});
+
+describe("Vacancies of the applications page", () => {
+  const applicationIds = async () =>
+    (await listApplications()).map(({ id }) => id);
+
+  it("Closed vacancy stays in the applications", async () => {
+    expect(await applicationIds()).toEqual([4, 5]);
+  });
+
+  it("Deleted search request keeps the applications", async () => {
+    resetDemoStore({ ...VACANCY_STORE, searchRequests: [] });
+
+    expect(await applicationIds()).toEqual([4, 5]);
   });
 });

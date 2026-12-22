@@ -7,6 +7,7 @@ import type {
   Vacancy,
   VacancyDetailsData,
   VacancySalary,
+  VacancyStatus,
 } from "./vacancy";
 
 // The data functions of the vacancies (openspec change 261222-0654, VF4-VF6).
@@ -98,4 +99,26 @@ export function setVacancyStatus(
   return demoCall((store) => {
     find(store, id).status = status;
   });
+}
+
+const APPLICATION_STATUSES: readonly VacancyStatus[] = [
+  "applied",
+  "interview",
+  "rejected",
+];
+
+/**
+ * The applications of the customer. A closed vacancy and a vacancy that fits no search request
+ * stay in the list (openspec change 261222-0656, AP1).
+ */
+export function listApplications({ signal }: ReadOptions = {}): Promise<
+  Vacancy[]
+> {
+  return demoCall(
+    ({ vacancies }) =>
+      vacancies
+        .filter(({ status }) => APPLICATION_STATUSES.includes(status))
+        .sort(newestFirst),
+    signal,
+  );
 }
