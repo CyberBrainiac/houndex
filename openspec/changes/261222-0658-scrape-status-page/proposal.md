@@ -1,6 +1,6 @@
 # 261222-0658 — Scrape status page
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261222-0653 (the demo store, the data functions), 261222-0654 (the date helpers), 261222-0652 (the page `/admin/scrape-status`)
 Implements: 261217-1357 (`GET /admin/scrape-status`, `ScrapeStatus`)

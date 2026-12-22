@@ -1,4 +1,4 @@
-import { wait } from "@repo/shared";
+import { wait, type ScrapeStatus } from "@repo/shared";
 import type { AgentToken } from "@/features/agent-access/agent-tokens.api";
 import type { NotificationSettings } from "@/features/notifications/notifications.api";
 import type { SearchRequest } from "@/features/search-requests/search-request";
@@ -14,6 +14,7 @@ export interface DemoStore {
   vacancies: VacancyDetailsData[];
   notificationSettings: NotificationSettings;
   agentTokens: AgentToken[];
+  scrapeStatus: ScrapeStatus;
 }
 
 /** The time of one demo call, so the person sees the loading state of a page. */

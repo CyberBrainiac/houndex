@@ -1,3 +1,4 @@
+import { createDemoScrapeStatus } from "./demo-scrape-status";
 import type { DemoStore } from "./demo-store";
 import { createDemoVacancies } from "./demo-vacancies";
 
@@ -30,5 +31,6 @@ export function createDemoData(): DemoStore {
         lastUsedAt: null,
       },
     ],
+    scrapeStatus: createDemoScrapeStatus(now),
   };
 }

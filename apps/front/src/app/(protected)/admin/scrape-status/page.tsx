@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HEADING, PAGE } from "@/components/styles";
+import { ScrapeStatusView } from "@/features/scrape-status/scrape-status-view";
 import { paths } from "@/lib/routes";
 import { requireAdmin } from "@/lib/session/guard";
 
@@ -10,6 +11,7 @@ export default async function ScrapeStatusPage() {
   return (
     <main className={PAGE}>
       <h1 className={HEADING}>Scrape status</h1>
+      <ScrapeStatusView />
     </main>
   );
 }
