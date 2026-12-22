@@ -1,6 +1,6 @@
 # 261222-0624 — Error ID contrast
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 
