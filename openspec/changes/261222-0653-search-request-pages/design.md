@@ -16,6 +16,7 @@ This file gives the decisions (§1), the shapes of the code (§2), the texts (§
 | SP8  | `parseSearchRequestForm(formData)` checks the form with a `zod` schema and gives `{ data }` or `{ errors }` with one text for each field. It uses `collapseSpaces()` and removes empty lines and repeated entries, with no difference between upper and lower case. | The check is a function with no React, so its tests are short. The back change checks the same data again.                                                                                                                      |
 | SP9  | NEW `ConfirmButton({ label, question, confirmLabel, onConfirm, pending })`. The first click shows the question, the confirm button and the button `Keep`.                                                                                                           | `window.confirm()` stops the page and has no style. Later pages use the same component.                                                                                                                                         |
 | SP10 | A failed mutation shows `getErrorMessage(error)` in an element with `role="alert"` next to the form or the button. The form keeps its values.                                                                                                                       | `docs/frontend-error-handling.md` §6, rule 2.                                                                                                                                                                                   |
+| SP11 | After a save, the component `SearchRequestSaved` replaces the form. It shows `PawTrail`, or the picture `happy-dog-saved` for the first search request of the customer. The message has `role="status"`.                                                            | The template gives these two for a success (`docs/design-system/README.md`). The customer sees that the save worked and chooses the next page.                                                                                  |
 
 ## 2. Shapes
 
@@ -61,12 +62,13 @@ export function demoError(code: ErrorCode, message: string): ApiError;
 
 `demo-data.ts` starts with 1 search request: the keywords `react` and `next.js`, the excluded word `senior` and no minimum salary.
 
-| Component           | File in `features/search-requests/` | Job                                                                 |
-| ------------------- | ----------------------------------- | ------------------------------------------------------------------- |
-| `SearchRequestList` | `search-request-list.tsx`           | The list, the limit, the delete                                     |
-| `NewSearchRequest`  | `new-search-request.tsx`            | The limit check, then the form and `createSearchRequest()`          |
-| `EditSearchRequest` | `edit-search-request.tsx`           | Loads one search request, then the form and `updateSearchRequest()` |
-| `SearchRequestForm` | `search-request-form.tsx`           | The fields, the texts of the errors, the button `Save`              |
+| Component            | File in `features/search-requests/` | Job                                                                 |
+| -------------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| `SearchRequestList`  | `search-request-list.tsx`           | The list, the limit, the delete                                     |
+| `NewSearchRequest`   | `new-search-request.tsx`            | The limit check, then the form and `createSearchRequest()`          |
+| `EditSearchRequest`  | `edit-search-request.tsx`           | Loads one search request, then the form and `updateSearchRequest()` |
+| `SearchRequestForm`  | `search-request-form.tsx`           | The fields, the texts of the errors, the button `Save`              |
+| `SearchRequestSaved` | `search-request-saved.tsx`          | The success view (SP11)                                             |
 
 ## 3. Texts
 
@@ -85,13 +87,14 @@ export function demoError(code: ErrorCode, message: string): ApiError;
 | Entry too long                | `Write 60 characters or fewer on each line.`                                                |
 | Wrong salary                  | `Write a whole number from 1 to 1000000, or leave the field empty.`                         |
 | Delete                        | Button `Delete`, question `Delete this search request?`, buttons `Delete` and `Keep`        |
+| Saved                         | `The search request is saved.`, links `Open search requests` and `Open vacancies`           |
 
 ## 4. Not in this change
 
-| Item                                            | Where it goes                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------------- |
-| Endpoints, tables and the checks of the owner   | The back change of the search requests (MVP-07, MVP-13)                |
-| Filters of each site                            | The same back change: the list of the filters is not decided           |
-| Profession templates                            | A later change of the new page (MVP-08)                                |
-| Toasts after a save                             | A change with the design system (`docs/frontend-error-handling.md` §7) |
-| Texts under a field that come from the back app | The same back change, with `details.fields`                            |
+| Item                                            | Where it goes                                                |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| Endpoints, tables and the checks of the owner   | The back change of the search requests (MVP-07, MVP-13)      |
+| Filters of each site                            | The same back change: the list of the filters is not decided |
+| Profession templates                            | A later change of the new page (MVP-08)                      |
+| Toasts                                          | A later change (`docs/frontend-error-handling.md` §7)        |
+| Texts under a field that come from the back app | The same back change, with `details.fields`                  |

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { reportClientError } from "@/lib/errors";
+import { CtaButton } from "./cta-button";
+import { DogPicture } from "./dog-picture";
+import { HEADING, MUTED, SCREEN, TEXT_LINK } from "./styles";
 
 // The screen of a page that cannot render (openspec change 261203-1042, EP3–EP5).
 // Overview: docs/frontend-error-handling.md §5.3.
@@ -31,23 +34,16 @@ export function ErrorScreen({ error, retry }: ErrorScreenProps) {
 
   // Never the message, the name or the stack: they are for the developer (EP4).
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-      <h1 className="text-2xl font-semibold">Something went wrong.</h1>
+    <main className={SCREEN}>
+      <DogPicture name="sad-dog-error" />
+      <h1 className={HEADING}>Something went wrong.</h1>
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <button
-          type="button"
-          onClick={() => retry()}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-black"
-        >
-          Try again
-        </button>
-        <Link href="/" className="underline underline-offset-4">
+        <CtaButton onClick={() => retry()}>Try again</CtaButton>
+        <Link href="/" className={TEXT_LINK}>
           Go to the home page
         </Link>
       </div>
-      {digest && (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{`Error ID: ${digest}`}</p>
-      )}
+      {digest && <p className={MUTED}>{`Error ID: ${digest}`}</p>}
     </main>
   );
 }

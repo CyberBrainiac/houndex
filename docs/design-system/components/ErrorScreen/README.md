@@ -26,4 +26,4 @@ It reports the error once with `reportClientError(error, "boundary")`.
 
 - Never show the message, the name or the stack of the error: they are for the developer.
 
-The preview shows the design template. The code today has no picture, a plain button, no focus ring and Arial text: see "Differences from the code" in the system README.
+The code is in `apps/front/src/components/error-screen.tsx`.

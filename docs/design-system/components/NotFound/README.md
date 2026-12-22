@@ -18,4 +18,4 @@ Nothing. It is the default export of `app/not-found.tsx`.
 - Title: `heading`.
 - One text link, "Go to the home page" (underline, offset 4px, `focus-ring`). No CTA: a retry cannot help.
 
-The preview shows the design template. The code today has no picture and no focus ring.
+The code is in `apps/front/src/app/not-found.tsx`.

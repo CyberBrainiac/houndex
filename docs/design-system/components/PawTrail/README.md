@@ -33,4 +33,4 @@ The success animation: five paw prints stamp down one after another, each smalle
 - Don't put the trail on a CTA, a banner or a block of data.
 - Don't recolor the prints: they are always `paw-trail`.
 
-The styles are in `components/bundle.css`. The code has no PawTrail yet: it is part of the design template.
+The styles are in `components/bundle.css`. The code is in `apps/front/src/components/paw-trail.tsx`.

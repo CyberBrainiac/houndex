@@ -121,16 +121,20 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 
 ## Differences from the code
 
-The code in `apps/front` does not have these yet. Build new UI to the template.
+The code in `apps/front` has the template (change `261222-1403`). Write a row here when the template gets a part that the code does not have yet.
 
-| Template                                                                     | Code today                                                |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `<body>` in Geist (`font-sans`)                                              | `globals.css` sets Arial on `body`                        |
-| `action-hover` is zinc-300 in dark                                           | No dark hover class: zinc-700 under a black label (2.0:1) |
-| `border` is zinc-500 (4.8:1, 4.1:1)                                          | `border-zinc-300 dark:border-zinc-700` (1.5:1, 1.9:1)     |
-| `focus-ring` on CTAs and links                                               | The browser default outline                               |
-| CtaButton with a paw and the `press` animation in ErrorBlock and ErrorScreen | A plain button                                            |
-| A dog picture on ErrorScreen and NotFound; happy dogs for success screens    | No picture                                                |
+| Template                                 | Code today                                     |
+| ---------------------------------------- | ---------------------------------------------- |
+| `paw` and `animation` of CtaButton       | Each CTA has the paw and the `press` animation |
+| `happy-dog-found`: new vacancies, a bone | No screen shows it                             |
+
+The code has these parts that the template does not describe. They use only its tokens, type styles and spacing steps.
+
+| Code in `apps/front/src/components/` | Use                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| `CtaLink` of `cta-button.tsx`        | The CTA that opens another page                                                |
+| `DogPicture` of `dog-picture.tsx`    | A dog picture from `apps/front/public/illustrations/`                          |
+| `styles.ts`                          | The class lists of a page, a heading, a text link, a card, a field, muted text |
 
 ## Not synced
 

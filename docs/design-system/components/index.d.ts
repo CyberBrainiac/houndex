@@ -21,7 +21,7 @@ export interface ErrorScreenProps {
 }
 export declare function ErrorScreen(props: ErrorScreenProps): React.ReactElement;
 
-/** Design template, not in the code yet: components/CtaButton/README.md. */
+/** apps/front/src/components/cta-button.tsx. The code has no `paw` and no `animation` yet: each CTA has both. */
 export interface CtaButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** `regular` (default): body text, 18px paw. `compact`: small text, 16px paw. */
   size?: 'regular' | 'compact';
@@ -34,7 +34,7 @@ export interface CtaButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEle
 }
 export declare function CtaButton(props: CtaButtonProps): React.ReactElement;
 
-/** Design template, not in the code yet: components/PawTrail/README.md. */
+/** apps/front/src/components/paw-trail.tsx */
 export interface PawTrailProps {
   /** Starts the stamp animation one time. Set it when a save succeeds; the prints then stay. */
   play: boolean;

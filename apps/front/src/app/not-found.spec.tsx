@@ -30,3 +30,17 @@ describe("Not found page", () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 });
+
+// Unit test of change 261222-1403. The names come from
+// openspec/specs/front-design/spec.md.
+describe("Dog pictures of the error screens", () => {
+  it("Picture of the not found page", () => {
+    const { container } = render(<NotFound />);
+
+    const picture = container.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe(
+      "/illustrations/sad-dog-not-found.webp",
+    );
+    expect(picture?.getAttribute("alt")).toBe("");
+  });
+});

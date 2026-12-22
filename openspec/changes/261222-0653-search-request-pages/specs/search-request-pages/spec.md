@@ -58,14 +58,21 @@ The button `Delete` SHALL ask `Delete this search request?` and then delete the 
 
 ### Requirement: New search request
 
-The page `/search-requests/new` SHALL show an empty form. The button `Save` SHALL create the search request and open `/search-requests`.
+The page `/search-requests/new` SHALL show an empty form. The button `Save` SHALL create the search request and show the success view: the text `The search request is saved.` in a status element and the links `Open search requests` and `Open vacancies`.
 
 #### Scenario: Customer creates a search request
 
 - **GIVEN** the customer wrote `qa` in `Keywords` and `1500` in `Minimum salary, USD`
 - **WHEN** the customer clicks `Save`
 - **THEN** the store has R1 and R2
-- **AND** the app opens `/search-requests`
+- **AND** the page shows the success view in place of the form
+- **AND** the link `Open search requests` opens `/search-requests`
+
+#### Scenario: First search request shows the happy dog
+
+- **GIVEN** the store has no search request, and the customer wrote `qa` in `Keywords`
+- **WHEN** the customer clicks `Save`
+- **THEN** the success view has the picture `/illustrations/happy-dog-saved.webp`
 
 #### Scenario: Form at the limit
 
@@ -82,14 +89,14 @@ The page `/search-requests/new` SHALL show an empty form. The button `Save` SHAL
 
 ### Requirement: Edit of a search request
 
-The page `/search-requests/[id]` SHALL show the form with the values of the search request. The button `Save` SHALL save the values and open `/search-requests`.
+The page `/search-requests/[id]` SHALL show the form with the values of the search request. The button `Save` SHALL save the values and show the success view.
 
 #### Scenario: Customer edits a search request
 
 - **GIVEN** the customer opened `/search-requests/1` and changed `Excluded words` to `lead`
 - **WHEN** the customer clicks `Save`
 - **THEN** R1 has the excluded words `['lead']` and its first keywords
-- **AND** the app opens `/search-requests`
+- **AND** the page shows the success view in place of the form
 
 #### Scenario: Unknown search request
 

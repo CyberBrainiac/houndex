@@ -1,9 +1,9 @@
 # 261222-0653 — Search request pages
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261222-0652 (the pages `/search-requests`, `/search-requests/new`, `/search-requests/[id]`, `parseId()`)
-Decisions: SP1–SP10 (`design.md` §1)
+Decisions: SP1–SP11 (`design.md` §1)
 
 ## Description
 
@@ -32,7 +32,7 @@ The back app has no search requests of customers yet, so the pages work with dem
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — 7 ADDED requirements with 22 scenarios in 2 deltas (`front-demo-data` 2/6, `search-request-pages` 5/16). Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — 7 ADDED requirements with 23 scenarios in 2 deltas (`front-demo-data` 2/6, `search-request-pages` 5/17). Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `ApiError`, `ErrorBlock`, `getErrorMessage()`, `wait()` and `collapseSpaces()` exist. The 3 pages come with change `261222-0652`. The new files are marked NEW.
 - [x] 3. No conflict — all requirements are ADDED, with names that no other delta and no spec has.
 - [x] 4. Decisions — SP1–SP10 are each in one or more requirements or tasks.

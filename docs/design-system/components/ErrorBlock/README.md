@@ -24,4 +24,4 @@ Shows the message of an error, and an optional "Try again" button, in place of d
 - Do let the catch point write the log. The block writes no log entry.
 - Don't show the error code, the stack or the message of a bug.
 
-The preview shows the design template. In Tailwind: `flex flex-col items-start gap-3 rounded-md border border-zinc-500 p-4`, and the CTA of CtaButton. The code today differs: see "Differences from the code" in the system README.
+In Tailwind: `flex flex-col items-start gap-3 rounded-md border border-zinc-500 p-4`, and the CTA of CtaButton. The code is in `apps/front/src/components/error-block.tsx`.

@@ -1,8 +1,8 @@
 # 261222-0652 — Page skeleton
 
-Status: Draft
+Status: Reviewed
 Type: Feature
-Depends on: 261222-0651 (`ROUTE_ACCESS`, `requireSession()`, `requireAdmin()`, `/sign-in`, `SignOutButton`)
+Depends on: 261222-0651 (`ROUTE_ACCESS`, `requireSession()`, `requireAdmin()`, `/sign-in`, `SignOutButton`), 261222-1403 (`CtaLink`, `DogPicture`, `styles.ts`)
 Decisions: PS1–PS10 (`design.md` §1)
 
 ## Description

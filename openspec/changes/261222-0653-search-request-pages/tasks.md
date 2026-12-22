@@ -2,7 +2,7 @@
 
 ## 1. Unit tests (step 4)
 
-Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name. Each test of a component starts with `resetDemoStore()` and renders inside `Providers`. Mock `useRouter()` of `next/navigation`.
+Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name. Each test of a component starts with `resetDemoStore()` and renders inside `Providers`.
 
 - [ ] `apps/front/src/lib/demo/demo-store.spec.ts` (NEW) — `// @vitest-environment jsdom`. Requirement: "Demo store" (except "No demo store on the Next server").
 - [ ] `apps/front/src/lib/demo/demo-store.server.spec.ts` (NEW) — environment `node`. Scenario: "No demo store on the Next server".
@@ -20,7 +20,7 @@ Run the tests. They must fail for the expected reason: the new files do not exis
 - [ ] `apps/front/src/components/confirm-button.tsx` (NEW) — `ConfirmButton` (SP9).
 - [ ] `apps/front/src/features/search-requests/search-request.ts` (NEW) — types, limits, `parseSearchRequestForm()` (SP5, SP8).
 - [ ] `apps/front/src/features/search-requests/search-requests.api.ts` (NEW) — the data functions (SP3). `createSearchRequest()` refuses a third search request with `BAD_REQUEST` and the text of the limit.
-- [ ] `apps/front/src/features/search-requests/*.tsx` (NEW) — the 4 components (SP4, SP6, SP7, SP10).
+- [ ] `apps/front/src/features/search-requests/*.tsx` (NEW) — the 5 components (SP4, SP6, SP7, SP10, SP11).
 - [ ] `apps/front/src/app/(protected)/search-requests/page.tsx`, `new/page.tsx`, `[id]/page.tsx` — render the components below the heading.
 - [ ] `openspec/project.md` §3 — the rows `apps/front/src/features/` (with the rule of the data functions, SP3) and `apps/front/src/lib/demo/`.
 - [ ] At the archive (README §9): make `openspec/specs/search-request-pages/spec.md` and `openspec/specs/front-demo-data/spec.md`.

@@ -94,3 +94,19 @@ describe("Error screen report", () => {
     expect(console.error).toHaveBeenCalledTimes(1);
   });
 });
+
+// Unit test of change 261222-1403. The names come from
+// openspec/specs/front-design/spec.md.
+describe("Dog pictures of the error screens", () => {
+  it("Picture of the error screen", () => {
+    const { container } = render(
+      <ErrorScreen error={testBug()} retry={vi.fn()} />,
+    );
+
+    const picture = container.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe(
+      "/illustrations/sad-dog-error.webp",
+    );
+    expect(picture?.getAttribute("alt")).toBe("");
+  });
+});

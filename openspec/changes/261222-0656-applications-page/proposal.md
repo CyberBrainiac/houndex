@@ -1,6 +1,6 @@
 # 261222-0656 — Applications page
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261222-0655 (`StatusControl`, `useSetStatus()`, the statuses)
 Decisions: AP1–AP4 (`design.md` §1)

@@ -15,7 +15,7 @@ This file gives the decisions (§1), the page list (§2), the folders (§3), the
 | PS7  | The addresses have no language part, for example no `/uk/vacancies`. The language is later a setting of the customer.                                                                                                                                            | One vacancy has one address in the app, in Telegram, in email and for an agent.                                                                                                                                                |
 | PS8  | `/privacy` and `/terms` show a placeholder text. The developer writes the legal text before the launch.                                                                                                                                                          | The links and the addresses exist for the sign-in page and for Google. A made-up legal text is a risk.                                                                                                                         |
 | PS9  | Each page renders one `<main>` with one `<h1>`. The layouts render no `<main>`.                                                                                                                                                                                  | `ErrorScreen` and `NotFound` have their own `<main>`. A page must not have two.                                                                                                                                                |
-| PS10 | The pages use plain HTML elements with no classes of color, type, space or shape. The logic is in components that take data as props.                                                                                                                            | The design system is in work. A style change later touches the markup only, not the logic and its tests. The tests find elements by role and text, not by class.                                                               |
+| PS10 | The pages use the components and the class lists of change `261222-1403`. The home page shows the picture `happy-dog-hello`. The logic is in components that take data as props.                                                                                 | One look comes from one place. The tests find elements by role and text, not by class, so a later change of the look does not break them.                                                                                      |
 
 ## 2. Page list
 
@@ -126,10 +126,10 @@ The layout reads `getSession()` for the item of the admin only. This is not a gu
 
 ## 5. Not in this change
 
-| Item                                              | Where it goes                                           |
-| ------------------------------------------------- | ------------------------------------------------------- |
-| Colors, type, spacing, icons, mobile menu         | The design system, then a style change                  |
-| Ukrainian and Russian texts, the language setting | A change of the translations (MVP-06)                   |
-| Profession templates                              | A change of `/search-requests/new` (MVP-08)             |
-| The page that ends the email digest from a link   | The change of the email digest (MVP-11)                 |
-| The metrics report of the developer               | The change of the metrics (MVP-15), as `/admin/metrics` |
+| Item                                              | Where it goes                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Mobile menu with an open button                   | A later change, when the navigation has more links. The links wrap to a second line on a small screen. |
+| Ukrainian and Russian texts, the language setting | A change of the translations (MVP-06)                                                                  |
+| Profession templates                              | A change of `/search-requests/new` (MVP-08)                                                            |
+| The page that ends the email digest from a link   | The change of the email digest (MVP-11)                                                                |
+| The metrics report of the developer               | The change of the metrics (MVP-15), as `/admin/metrics`                                                |

@@ -1,6 +1,6 @@
 # 261222-0657 — Settings pages
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261222-0653 (the demo store, `ConfirmButton`), 261222-0654 (the date helpers), 261222-0651 (`Session`, `endSession()`)
 Decisions: SG1–SG8 (`design.md` §1)

@@ -1,8 +1,8 @@
 # 261222-0651 — Page access
 
-Status: Draft
+Status: Reviewed
 Type: Feature
-Depends on: none
+Depends on: 261222-1403 (`CtaButton`, `styles.ts`)
 Decisions: PA1–PA11 (`design.md` §1)
 
 ## Description

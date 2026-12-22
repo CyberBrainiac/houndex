@@ -58,7 +58,7 @@ The components are `AccountSettings`, `NotificationSettingsForm`, `TelegramConne
 | Telegram, not connected | `Telegram is not connected.`, button `Connect Telegram`                                                                           |
 | Telegram, connected     | `Telegram is connected. The bot sends the new vacancies to you.`, button `Disconnect Telegram`                                    |
 | Digest form             | Checkbox `Send the digest to my email`, group `Frequency` with `2 times a day`, `1 time a day`, `1 time in 2 days`, button `Save` |
-| Digest saved            | `The settings are saved.` in an element with `role="status"`                                                                      |
+| Digest saved            | `The settings are saved.` in an element with `role="status"`, below `PawTrail` (change `261222-1403`)                             |
 | Agent access, help      | `An AI agent uses a token to read your vacancies. It cannot change them. Give a token only to an agent that you trust.`           |
 | No token                | `You have no tokens.`                                                                                                             |
 | Token item              | `<name>`, `Created: 22 Dec 2026`, `Last used: 22 Dec 2026, 10:05` or `Not used yet`, button `Revoke`                              |

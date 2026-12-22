@@ -35,4 +35,4 @@ The call to action: the primary button with a paw print before its label, and th
 - Don't move the label or the button. Only the paw moves.
 - Don't recolor the paw: it is always `on-action`.
 
-The styles are in `components/bundle.css`. The code has no CtaButton yet: it is part of the design template.
+The styles are in `components/bundle.css`. The code is in `apps/front/src/components/cta-button.tsx`. It also has `CtaLink`: the same look for a link, when the main action opens another page.

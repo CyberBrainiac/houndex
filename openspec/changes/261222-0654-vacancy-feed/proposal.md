@@ -1,6 +1,6 @@
 # 261222-0654 — Vacancy feed page
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261222-0653 (the demo store, the data functions, the search requests)
 Decisions: VF1–VF9 (`design.md` §1)
