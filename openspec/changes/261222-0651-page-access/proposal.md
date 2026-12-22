@@ -1,6 +1,6 @@
 # 261222-0651 — Page access
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261222-1403 (`CtaButton`, `styles.ts`)
 Decisions: PA1–PA11 (`design.md` §1)

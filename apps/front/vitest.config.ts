@@ -6,11 +6,19 @@ import { defineConfig } from "vitest/config";
 const sharedSource = fileURLToPath(
   new URL("../../packages/shared/src/index.ts", import.meta.url),
 );
+// Next.js handles this import itself (openspec change 261222-0651, PA11).
+const serverOnly = fileURLToPath(
+  new URL("./src/test/server-only.ts", import.meta.url),
+);
 const frontSource = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
   resolve: {
-    alias: { "@repo/shared": sharedSource, "@": frontSource },
+    alias: {
+      "@repo/shared": sharedSource,
+      "server-only": serverOnly,
+      "@": frontSource,
+    },
   },
   test: {
     globals: true,

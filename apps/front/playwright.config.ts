@@ -27,6 +27,11 @@ export default defineConfig({
     timeout: 180_000,
     reuseExistingServer: !process.env.CI,
     // `next build` needs the API URL (openspec change 261208-1523, FE5).
-    env: { CSP_MODE: "enforce", NEXT_PUBLIC_API_URL: "http://localhost:3000" },
+    env: {
+      CSP_MODE: "enforce",
+      NEXT_PUBLIC_API_URL: "http://localhost:3000",
+      // The protected pages need a demo session (openspec change 261222-0651).
+      DEMO_MODE: "true",
+    },
   },
 });

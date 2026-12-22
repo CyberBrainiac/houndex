@@ -119,3 +119,23 @@ describe("Standalone output switch", () => {
     expect((error as Error).message).toContain("NEXT_STANDALONE");
   });
 });
+
+// Unit tests of change 261222-0651.
+describe("Demo mode switch", () => {
+  it("Demo mode is on", () => {
+    expect(parseFrontEnv({ DEMO_MODE: "true" }, start)).toMatchObject({
+      DEMO_MODE: "true",
+    });
+  });
+
+  it("Demo mode is off by default", () => {
+    expect(parseFrontEnv({}, start)).not.toHaveProperty("DEMO_MODE");
+  });
+
+  it("Wrong demo mode stops (SEC-07.3)", () => {
+    const error = thrown(() => parseFrontEnv({ DEMO_MODE: "yes" }, start));
+
+    expect(error).toBeInstanceOf(FrontEnvError);
+    expect((error as Error).message).toContain("DEMO_MODE");
+  });
+});

@@ -14,6 +14,8 @@ export type FrontEnv = Readonly<{
   CSP_MODE: "enforce" | "report-only";
   /** `true` in the Docker build: Next.js makes the standalone output (openspec change 261208-1526, DI10). */
   NEXT_STANDALONE?: "true";
+  /** `true`: a person can start a demo session with demo data (openspec change 261222-0651, PA5). */
+  DEMO_MODE?: "true";
 }>;
 
 /** A wrong env variable. The message names the variable, never its value (SEC-07.3). */
@@ -60,6 +62,9 @@ function schemaOf(phase: string) {
       })
       .default("report-only"),
     NEXT_STANDALONE: z
+      .literal("true", { error: "must be true or not set" })
+      .optional(),
+    DEMO_MODE: z
       .literal("true", { error: "must be true or not set" })
       .optional(),
   });
