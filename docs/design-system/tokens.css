@@ -27,11 +27,10 @@
   --dog-paper-shade: #dccfb2; /* Illustrations only: the ground shadow under a dog. */
   --dog-cream: #f8f2e4; /* Illustrations only: muzzle, chest patch and eye highlights. */
   --dog-fur: #c99b6d; /* Illustrations only: the tan coat of the Houndex dog. */
-  --dog-fur-dark: #8b5e3c; /* Illustrations only: ears and dug-up earth. */
+  --dog-fur-dark: #8b5e3c; /* Illustrations only: the ears. */
   --dog-blush: #d88a7e; /* Illustrations only: the inside of an ear, a tongue. */
   --dog-plaster: #f2d6ae; /* Illustrations only: the plaster cross of the hurt dog. */
   --dog-tear: #a9c8d6; /* Illustrations only: a tear or a sweat drop. */
-  --dog-earth: #4a3a2e; /* Illustrations only: the inside of an empty hole. */
 }
 [data-theme="dark"] {
   --background: #0a0a0a;

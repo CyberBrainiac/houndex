@@ -7,7 +7,7 @@ This folder is the repository copy of the [Houndex design system](https://claude
 | `README.md`                           | The usage rules: voice, color, type, spacing, shape, states, motion, illustration, icons, and the differences from the code.                       |
 | `tokens.json`                         | The tokens: colors in the light and dark theme, type, spacing, radius.                                                                             |
 | `tokens.css`                          | The tokens as CSS custom properties, made from `tokens.json` by the artifact page. Do not edit it by hand.                                         |
-| `components/bundle.css`               | The shared component styles: CtaButton, the paw and its animations, the link, the focus ring, the illustration.                                    |
+| `components/bundle.css`               | The shared component styles: CtaButton, the paw and its press animation, the link, the focus ring, the illustration.                               |
 | `components/<Component>/README.md`    | When to use the component, what you supply, its anatomy with tokens.                                                                               |
 | `components/<Component>/preview.html` | The markup of the component. Open it in a browser: it links `tokens.css` and `bundle.css`. Add `data-theme="dark"` to `<html>` for the dark theme. |
 | `components/index.d.ts`               | The props of the components.                                                                                                                       |
@@ -69,16 +69,13 @@ The real texts of the screens, the block and the banner are in [`frontend-error-
 
 - Hover: the CTA changes its fill to `action-hover`. A link stays underlined.
 - Focus: a 2px solid `focus-ring` with a 2px gap (`outline-offset`) on every CTA and link, on `:focus-visible`. Never remove an outline.
-- Motion: only the paw of a CTA moves, and only with the four animations below. All of them stop under `prefers-reduced-motion: reduce`.
+- Motion: only the paw of a CTA moves, with one animation, `press`. It stops under `prefers-reduced-motion: reduce`.
 
-| Animation | Class on the CTA  | Starts on                                            | Timing                                                                               | Idea                                    |
-| --------- | ----------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------- |
-| press     | `hx-cta--press`   | click: add `is-pressed`, remove it on `animationend` | 420 ms: shrinks to 68% in the first 70 ms (ease-in), grows back in 350 ms (ease-out) | A finger presses the paw                |
-| scratch   | `hx-cta--scratch` | hover, keyboard focus                                | 560 ms ease-in-out, rotates between −34° and +6°                                     | The dog scratches at the door           |
-| stamp     | `hx-cta--stamp`   | hover, keyboard focus                                | 440 ms: drops from 180% and fades in, squashes to 86%, settles at 100%               | The paw leaves a print                  |
-| twitch    | `hx-cta--twitch`  | hover, keyboard focus                                | 400 ms in five held frames (`steps`)                                                 | A nervous cartoon jitter, drawn on twos |
+| Animation | Class on the CTA | Starts on                                            | Timing                                                                               | Idea                     |
+| --------- | ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------ |
+| press     | `hx-cta--press`  | click: add `is-pressed`, remove it on `animationend` | 420 ms: shrinks to 68% in the first 70 ms (ease-in), grows back in 350 ms (ease-out) | A finger presses the paw |
 
-- Put `press` on every CTA. Use at most one of the other three, on one CTA in a view.
+- Put `press` on every CTA. Add no other motion.
 
 ### Patterns
 
@@ -97,16 +94,17 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 - Line: one ink, `dog-ink`, 4–6px at 480×360, wobbly (an SVG displacement filter), round joins. No thin lines.
 - Shape: a big rounded head (about half the height), a small sitting body, long droopy ears, stubby legs.
 - Face: ink-blob eyes of two sizes with one dot highlight each, heavy sad brows, a blob nose, a short frown.
-- One odd detail for each dog, kind and never gross: a plaster cross, an ear inside out, a tear. No blood, no wounds, no extra heads.
+- One small story detail for each dog, kind and never gross: a plaster cross and a tear when it is hurt, a question mark when it is lost. No blood, no wounds, no extra heads.
+- Keep real dog anatomy: ears stay the `dog-fur-dark` color and hang down; they never flip inside out. Keep the ground clear: no dark blobs near the dog.
 - Color: flat `dog-*` fills with no gradients, and a light grain over the backdrop.
 - Backdrop: a `dog-paper` blob behind the dog, so the picture reads on a light and a dark page. The picture is transparent outside the blob.
 - Story: the dog acts out the screen. It is hurt for an error and lost for a page that does not exist.
 - Files: `.webp`, 480×360 (2x), shown at 240×180 (`hx-illustration`). Give it `alt=""`: the heading carries the message.
 
-| File                                          | Screen      | Detail                                                         |
-| --------------------------------------------- | ----------- | -------------------------------------------------------------- |
-| `assets/Illustrations/sad-dog-error.webp`     | ErrorScreen | A plaster cross on the head, a tear                            |
-| `assets/Illustrations/sad-dog-not-found.webp` | NotFound    | A head tilt, an ear inside out, a question mark, an empty hole |
+| File                                          | Screen      | Detail                              |
+| --------------------------------------------- | ----------- | ----------------------------------- |
+| `assets/Illustrations/sad-dog-error.webp`     | ErrorScreen | A plaster cross on the head, a tear |
+| `assets/Illustrations/sad-dog-not-found.webp` | NotFound    | A head tilt, a question mark        |
 
 ## Iconography
 
@@ -119,14 +117,14 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 
 The code in `apps/front` does not have these yet. Build new UI to the template.
 
-| Template                                                       | Code today                                                |
-| -------------------------------------------------------------- | --------------------------------------------------------- |
-| `<body>` in Geist (`font-sans`)                                | `globals.css` sets Arial on `body`                        |
-| `action-hover` is zinc-300 in dark                             | No dark hover class: zinc-700 under a black label (2.0:1) |
-| `border` is zinc-500 (4.8:1, 4.1:1)                            | `border-zinc-300 dark:border-zinc-700` (1.5:1, 1.9:1)     |
-| `focus-ring` on CTAs and links                                 | The browser default outline                               |
-| CtaButton with a paw and `press` in ErrorBlock and ErrorScreen | A plain button                                            |
-| A dog picture on ErrorScreen and NotFound                      | No picture                                                |
+| Template                                                                     | Code today                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `<body>` in Geist (`font-sans`)                                              | `globals.css` sets Arial on `body`                        |
+| `action-hover` is zinc-300 in dark                                           | No dark hover class: zinc-700 under a black label (2.0:1) |
+| `border` is zinc-500 (4.8:1, 4.1:1)                                          | `border-zinc-300 dark:border-zinc-700` (1.5:1, 1.9:1)     |
+| `focus-ring` on CTAs and links                                               | The browser default outline                               |
+| CtaButton with a paw and the `press` animation in ErrorBlock and ErrorScreen | A plain button                                            |
+| A dog picture on ErrorScreen and NotFound                                    | No picture                                                |
 
 ## Not synced
 

@@ -27,8 +27,8 @@ export interface CtaButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEle
   size?: 'regular' | 'compact';
   /** The paw print before the label. `null`: no paw. */
   paw?: 'bean' | 'scribble' | 'inkblot' | 'extra-toe' | null;
-  /** The paw animation. `press` (default) plays on click; the others on hover and keyboard focus. */
-  animation?: 'press' | 'scratch' | 'stamp' | 'twitch' | null;
+  /** The paw animation. `press` (default) plays on each click. `null`: no animation. */
+  animation?: 'press' | null;
   /** The label: a short imperative with no period. */
   children: React.ReactNode;
 }
