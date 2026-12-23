@@ -2,8 +2,8 @@
 
 Status: Draft
 Type: Feature
-Depends on: none
-Decisions: SH1–SH8 (`design.md` §1)
+Depends on: 261223-1453 (the tokens and the sizes of the call to action)
+Decisions: SH1–SH9 (`design.md` §1)
 
 ## Description
 
@@ -17,6 +17,7 @@ Today the header of the public pages has no navigation, and the header of the pr
 - The links `Vacancies`, `Applications` and `Search requests` also show on a public page to a person with a session (SH1).
 - NEW account menu with the name, the email, `Settings`, `Sign out`, and `Scrape status` for an admin (SH2, SH3).
 - NEW menu on a screen that is narrower than 768px (SH4).
+- `Sign in` in the header is the same dark call to action as on the home page (SH9).
 - The error pages and the not found page of a protected address show no header (SH6).
 - The footer gets the link `Source code` (SH7).
 
@@ -36,7 +37,7 @@ Today the header of the public pages has no navigation, and the header of the pr
 - [x] 1. Requirements and scenarios — `front-pages`: 5 ADDED requirements with 11 scenarios, 3 MODIFIED with 9 scenarios, 1 REMOVED with a reason. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `NavLinks`, `SignOutButton`, `getSession()`, `ROUTE_ACCESS` and the layouts exist. The new files are marked NEW.
 - [x] 3. No conflict — change `261223-1353` modifies only "Home page". No other open change has a delta for `front-pages`.
-- [x] 4. Decisions — SH1: "Main navigation", "Public header and footer". SH2, SH3: "Account menu". SH4: "Menu on a narrow screen". SH5: "Open and close of a header menu". SH6: "Pages of errors have no header". SH7: "Public header and footer". SH8: "Fields of the session in the header".
+- [x] 4. Decisions — SH1: "Main navigation", "Public header and footer". SH2, SH3: "Account menu". SH4: "Menu on a narrow screen". SH5: "Open and close of a header menu". SH6: "Pages of errors have no header". SH7: "Public header and footer". SH8: "Fields of the session in the header". SH9: "Public header and footer".
 - [x] 5. Tests — unit tests check 13 scenarios. 7 scenarios have the `(journey)` mark.
 - [x] 6. Migration — none (no database change).
 - [x] 7. Writing rules — no banned word, active voice, present tense. A task adds the new term to the glossary.

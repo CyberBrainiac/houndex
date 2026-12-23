@@ -149,13 +149,14 @@ The header SHALL have the link `Houndex` to `/`. A person with a session SHALL a
 
 ### Requirement: Public header and footer
 
-The header of the public pages SHALL show the link `Sign in` to a person with no session. It SHALL show the navigation and the account menu to a person with a session. The footer SHALL have the links `Privacy policy`, `Terms of use` and `Source code`.
+The header of the public pages SHALL show the call to action `Sign in` to a person with no session. It SHALL show the navigation and the account menu to a person with a session. The footer SHALL have the links `Privacy policy`, `Terms of use` and `Source code`.
 
 #### Scenario: Header with no session
 
 - **GIVEN** no session
 - **WHEN** the person opens a public page
 - **THEN** the header has only the links `Houndex` to `/` and `Sign in` to `/sign-in`
+- **AND** the link `Sign in` has the class `bg-action`, as the main action of the home page
 - **AND** the footer has the links to `/privacy`, `/terms` and `https://github.com/CyberBrainiac/houndex`
 
 #### Scenario: Header with a session
