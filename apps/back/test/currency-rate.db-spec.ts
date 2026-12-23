@@ -16,7 +16,7 @@ import { monthlySalaryUsdSql } from '../src/vacancy/salary-usd.js';
 import { draftA } from '../src/vacancy/test-utils.js';
 import { buildWorkerHandlers } from './helpers/worker-handlers.js';
 
-// Database test of the changes 261223-0915 and 261223-1521. Names come from
+// Database test of the changes 261223-0915, 261223-1521 and 261223-1523. Names come from
 // openspec/specs/currency-rate/spec.md.
 // The job runs with the real fetchJson() on a fake transport, so no request leaves the test.
 
@@ -90,6 +90,14 @@ async function savedRates(): Promise<
   );
 }
 
+/** The job with the reader and the order of the sources. */
+function jobOf(
+  reader: CurrencyRateReader,
+  order: readonly string[] = ['nbu', 'frankfurter'],
+): CurrencyRateJob {
+  return new CurrencyRateJob(prisma, reader, order);
+}
+
 /** The job with a bank that gives the status and the body. */
 function jobWith(status: number, body: string) {
   const transport = fakeTransport(response(status, body));
@@ -99,7 +107,7 @@ function jobWith(status: number, body: string) {
     transport,
   });
   const reader = new CurrencyRateReader([new NbuSource(fetchJson)], ['nbu']);
-  return { job: new CurrencyRateJob(prisma, reader), transport };
+  return { job: jobOf(reader), transport };
 }
 
 /** A reader with a fake read(). */
@@ -153,7 +161,7 @@ describe('Daily rates', () => {
       source: 'backup',
     }));
 
-    await new CurrencyRateJob(prisma, reader).handle();
+    await jobOf(reader).handle();
 
     expect(await savedRates()).toEqual({
       USD: [1, '2026-12-22', null],
@@ -168,9 +176,7 @@ describe('Daily rates', () => {
       throw error;
     });
 
-    await expect(new CurrencyRateJob(prisma, reader).handle()).rejects.toBe(
-      error,
-    );
+    await expect(jobOf(reader).handle()).rejects.toBe(error);
   });
 
   it('Failed read keeps the old rates', async () => {
@@ -193,6 +199,61 @@ describe('Daily rates', () => {
 
     expect(handler?.schedule).toBe('0 9 * * *');
     expect(handler?.queueOptions).toEqual({ retryLimit: 3, retryDelay: 600 });
+  });
+});
+
+describe('Rates at the worker start', () => {
+  const updatedAt = new Date('2026-12-23T07:00:00Z');
+
+  beforeEach(async () => {
+    vi.setSystemTime(new Date('2026-12-23T12:00:00Z'));
+    await setRates({ USD: 1, EUR: 1.1, UAH: 0.025 }, 'nbu');
+    // An old row of USD never needs a run.
+    await prisma.currencyRate.update({
+      where: { currency: 'USD' },
+      data: { updatedAt: new Date('2026-01-01T00:00:00Z') },
+    });
+    await prisma.currencyRate.updateMany({
+      where: { currency: { not: 'USD' } },
+      data: { updatedAt },
+    });
+  });
+
+  /** needsRunAtStart() with the order of the sources. */
+  function needsRun(order?: readonly string[]): Promise<boolean> {
+    return jobOf(new CurrencyRateReader([], []), order).needsRunAtStart();
+  }
+
+  it('Fresh rates need no run', async () => {
+    expect(await needsRun()).toBe(false);
+  });
+
+  it('Missing rate needs a run', async () => {
+    await prisma.currencyRate.delete({ where: { currency: 'EUR' } });
+
+    expect(await needsRun()).toBe(true);
+  });
+
+  it('New main source needs a run', async () => {
+    expect(await needsRun(['frankfurter', 'nbu'])).toBe(true);
+  });
+
+  it('Rate with no source needs a run', async () => {
+    await prisma.currencyRate.update({
+      where: { currency: 'UAH' },
+      data: { source: null, updatedAt },
+    });
+
+    expect(await needsRun()).toBe(true);
+  });
+
+  it('Old rate needs a run', async () => {
+    await prisma.currencyRate.update({
+      where: { currency: 'UAH' },
+      data: { updatedAt: new Date('2026-12-22T11:59:00Z') },
+    });
+
+    expect(await needsRun()).toBe(true);
   });
 });
 

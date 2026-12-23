@@ -1,6 +1,6 @@
 # 261223-1523 — Currency rates at the worker start
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261223-1521 (the column `currency_rate.source`, `CURRENCY_SOURCE_ORDER`)
 Decisions: CW1–CW4 (`design.md` §1)

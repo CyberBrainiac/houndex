@@ -4,10 +4,10 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] `apps/back/src/common/queue/queue.service.spec.ts` — "Run at the worker start".
-- [ ] `apps/back/test/currency-rate.db-spec.ts` — "Rates at the worker start". Set `updated_at` with SQL: Prisma writes the current time.
-- [ ] `apps/back/src/worker-bootstrap.spec.ts` — a spy makes `CurrencyRateJob.prototype.needsRunAtStart()` give `false`, because this unit test has no database.
-- [ ] Each database test that starts the full `WorkerModule` (change `261223-1518`) — the same spy. A test in CI must not send a request to a currency source.
+- [x] `apps/back/src/common/queue/queue.service.spec.ts` — "Run at the worker start".
+- [x] `apps/back/test/currency-rate.db-spec.ts` — "Rates at the worker start". Set `updatedAt` in the data: Prisma then does not write the current time.
+- [x] `apps/back/src/worker-bootstrap.spec.ts` — a spy makes `CurrencyRateJob.prototype.needsRunAtStart()` give `false`, because this unit test has no database.
+- [x] Each database test that starts the full `WorkerModule` (change `261223-1518`) — the same spy. The test of that change does not exist yet: it adds the spy itself. `test/job-worker.db-spec.ts` has only its own test handlers. A test in CI must not send a request to a currency source.
 
 Run `pnpm --filter back test queue.service` and `pnpm --filter back test:db currency-rate`. Expected failure: the queue sends no job at the start, and `needsRunAtStart()` does not exist.
 
