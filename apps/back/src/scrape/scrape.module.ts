@@ -9,6 +9,10 @@ import { ScrapeEngine } from './engine/scrape-engine.js';
 import type { SiteAdapter } from './engine/site-adapter.js';
 import { VACANCY_SINK } from './engine/vacancy-sink.js';
 import { RunLogService } from './run-log.service.js';
+import {
+  SAVED_PAGES_FOLDER,
+  SavedPagesService,
+} from './saved-pages.service.js';
 import { SAFE_FETCH } from './scrape-fetcher.js';
 import { SITE_QUERY_RUNNER } from './site-query-runner.js';
 import { DjinniAdapter } from './sites/djinni/djinni.adapter.js';
@@ -37,6 +41,11 @@ const siteAdapters: SiteAdapter[] = [
     RunLogService,
     // The snapshots of a block or a layout change (openspec change 261217-1330, SE7).
     SnapshotService,
+    // The pages of the sites as files, in development (openspec change 261223-1517).
+    {
+      provide: SavedPagesService,
+      useFactory: () => new SavedPagesService(SAVED_PAGES_FOLDER),
+    },
     { provide: SITE_ADAPTERS, useValue: siteAdapters },
     // The start check of the adapters of the enabled sites (EN3).
     AdapterRegistry,

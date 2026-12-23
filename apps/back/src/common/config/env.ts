@@ -112,6 +112,10 @@ const envSchema = z.object({
       error: 'must be 32-128 characters A-Z a-z 0-9 _ -',
     })
     .optional(),
+  // Saves each page of the scraper as a file, only in development (openspec change 261223-1517, PF1).
+  SCRAPER_SAVE_PAGES: z
+    .literal('true', { error: 'must be true or no value' })
+    .optional(),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

@@ -12,6 +12,9 @@ dist/
 # Turborepo cache
 .turbo/
 
+# The saved pages of the scraper: they can have HR contacts (openspec change 261223-1517).
+apps/back/scraped-pages/
+
 # Env files
 .env
 .env.*

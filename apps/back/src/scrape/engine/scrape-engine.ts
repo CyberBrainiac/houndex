@@ -10,6 +10,7 @@ import type {
 import type { ResponseExpectation } from '../errors/classify-response.js';
 import { pathOf, ScrapeError } from '../errors/scrape.error.js';
 import { RunLogService } from '../run-log.service.js';
+import { SavedPagesService } from '../saved-pages.service.js';
 import { SAFE_FETCH, ScrapeFetcher } from '../scrape-fetcher.js';
 import type { SafeFetchFn } from '../scrape-fetcher.js';
 import { ZERO_TOTALS } from '../site-query-runner.js';
@@ -50,6 +51,7 @@ interface EngineDeps {
   readonly runLog: RunLogService;
   readonly safeFetch: SafeFetchFn;
   readonly siteFilters: SiteFilterService;
+  readonly savedPages: SavedPagesService;
   readonly userAgent: string;
 }
 
@@ -118,7 +120,7 @@ class EngineSession {
     this.logger = new Logger(adapter.site);
     // One fetcher for the run: the retry budget and the pace cover all site queries (EN5).
     this.fetcher = new ScrapeFetcher({
-      fetch: deps.safeFetch,
+      fetch: this.fetchAndSave,
       signal: context.signal,
       headers: { 'user-agent': deps.userAgent },
       onRetry: (info) =>
@@ -138,6 +140,26 @@ class EngineSession {
       ...this.blockCheck(),
     };
   }
+
+  /**
+   * Each response of the site goes to the saved pages, also a retry, an error and a block
+   * (openspec change 261223-1517, PF5). A failed write does not stop the run (PF7).
+   */
+  private readonly fetchAndSave: SafeFetchFn = async (url, options) => {
+    const response = await this.deps.safeFetch(url, options);
+    try {
+      await this.deps.savedPages.save(this.context.run, this.queryId, response);
+    } catch (error) {
+      this.logger.warn({
+        event: 'saved-page',
+        site: this.adapter.site,
+        queryId: this.queryId,
+        path: pathOf(response.url),
+        message: `Page not saved: ${(error as NodeJS.ErrnoException).code ?? 'error'}`,
+      });
+    }
+    return response;
+  };
 
   /** Feed mode: reads the feed one time, with no site query (EN11). */
   async prepare(): Promise<RunResult> {
@@ -516,6 +538,7 @@ export class ScrapeEngine implements SiteQueryRunner {
     private readonly runLog: RunLogService,
     @Inject(SAFE_FETCH) private readonly safeFetch: SafeFetchFn,
     private readonly siteFilters: SiteFilterService,
+    private readonly savedPages: SavedPagesService,
   ) {}
 
   startRun(site: SiteId, context: RunContext): RunSession {
@@ -526,6 +549,7 @@ export class ScrapeEngine implements SiteQueryRunner {
       runLog: this.runLog,
       safeFetch: this.safeFetch,
       siteFilters: this.siteFilters,
+      savedPages: this.savedPages,
       userAgent: this.userAgent,
     });
     const run = (siteQuery: SiteQuery) => session.run(siteQuery);
