@@ -19,7 +19,7 @@ Run `pnpm --filter back test:db user-account`. Expected failure: `user-account.s
 - [x] `openspec/project.md` §3 — row `apps/back/src/user-account/`. §4 — the feature module with a controller.
 - [x] `openspec/README.md` §10 — the terms "Account" and "Identity" with `(NEW in change 261223-0911)`.
 - [x] `docs/user-data-architecture.md` — set the status of the tables to "built".
-- [ ] At the archive (README §9): make `openspec/specs/user-account/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/user-account/spec.md`.
 
 ## 3. Checks
 
