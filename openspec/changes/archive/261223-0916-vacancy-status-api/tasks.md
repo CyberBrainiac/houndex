@@ -21,7 +21,7 @@ Run `pnpm --filter back test:db user-vacancy delete-site-data`. Expected failure
 - [x] `openspec/project.md` §3 — row `apps/back/src/user-vacancy/`.
 - [x] `openspec/README.md` §10 — the terms "Status event" and "Vacancy access" with `(NEW in change 261223-0916)`.
 - [x] `docs/user-data-architecture.md` — set the status of the tables to "built".
-- [ ] At the archive (README §9): make `openspec/specs/user-vacancy/spec.md`, merge the delta into `dou-adapter`.
+- [x] At the archive (README §9): make `openspec/specs/user-vacancy/spec.md`, merge the delta into `dou-adapter`.
 
 ## 3. Checks
 

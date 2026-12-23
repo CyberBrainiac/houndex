@@ -100,7 +100,7 @@ The host of the adapter SHALL have `maxConcurrent: 1` and `minIntervalMs: 3000`,
 
 ### Requirement: Deletion of the data of a site
 
-`deleteSiteData(prisma, site)` SHALL delete, in one transaction, the `posting_match` rows and the postings of the given site, the vacancies that have no posting left, and the snapshots of the site. It SHALL NOT change the data of other sites.
+`deleteSiteData(prisma, site)` SHALL delete, in one transaction, the `posting_match` rows and the postings of the given site, the vacancies that have no posting left with their user statuses, and the snapshots of the site. It SHALL NOT change the data of other sites.
 
 #### Scenario: DOU data is deleted
 
@@ -110,6 +110,12 @@ The host of the adapter SHALL have `maxConcurrent: 1` and `minIntervalMs: 3000`,
 - **AND** the vacancy of the `dou` posting alone is deleted
 - **AND** the `dou` snapshot is deleted
 - **AND** the other vacancies, the `happymonday` postings, matches and snapshot, and the site queries are left
+
+#### Scenario: Status does not block the deletion
+
+- **GIVEN** User A has the status `applied` for the vacancy of the `dou` posting alone, and for the vacancy with the 2 postings
+- **WHEN** `deleteSiteData(prisma, 'dou')` runs
+- **THEN** `user_vacancy` has only the status of the vacancy with the `happymonday` posting
 
 #### Scenario: Unknown site is refused
 
