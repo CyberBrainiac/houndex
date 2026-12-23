@@ -1,6 +1,6 @@
 # 261223-0911 — User account tables and API
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: none
 Decisions: UA1–UA8 (`design.md` §1)

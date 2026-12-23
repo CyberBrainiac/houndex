@@ -254,3 +254,47 @@ model AlertEvent {
 
   @@map("alert_event")
 }
+
+// The customers (openspec change 261223-0911, design.md §2).
+enum UserRole {
+  admin
+}
+
+// The sign-in providers (UA5).
+enum IdentityProvider {
+  google
+}
+
+// A customer. `user` is a reserved word of PostgreSQL, so the table is `app_user` (UA1).
+model User {
+  // UUID version 7: nobody can guess it (UA2).
+  id           String         @id @default(uuid(7)) @db.Uuid
+  // The email of the last sign-in. Not unique: the identity finds the customer (UA3).
+  email        String         @db.VarChar(254)
+  name         String         @db.VarChar(100)
+  // Only the developer sets a role, with SQL (UA4).
+  roles        UserRole[]     @default([])
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  lastSignInAt DateTime?      @map("last_sign_in_at") @db.Timestamptz
+  identities   UserIdentity[]
+
+  @@map("app_user")
+}
+
+// The account of a customer at a sign-in provider (UA5). Each table with data of a customer
+// has ON DELETE CASCADE, so the deletion of the customer deletes all of it (UA8).
+model UserIdentity {
+  id             Int              @id @default(autoincrement())
+  userId         String           @map("user_id") @db.Uuid
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       IdentityProvider
+  // The `sub` of the Google ID token: it never changes.
+  providerUserId String           @map("provider_user_id") @db.VarChar(255)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  // Two first sign-ins at the same time make one customer (UA6).
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("user_identity")
+}
