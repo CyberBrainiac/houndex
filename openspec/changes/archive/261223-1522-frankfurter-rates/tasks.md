@@ -17,7 +17,7 @@ Run `pnpm --filter back test frankfurter env`. Expected failure: `frankfurter.so
 - [x] `currency-source-ids.ts` and `currency-rate.module.ts` — add the source.
 - [x] `apps/back/src/common/config/env.ts` and `apps/back/.env.example` — the new default (CF4).
 - [x] `openspec/project.md` (§3 and "Environment variables") and `docs/scraper-architecture.md` §5.3 — the second source and the default.
-- [ ] Run the reader one time with `CURRENCY_RATE_SOURCES=frankfurter` and the real API. Write the two rates in the results.
+- [x] Run the reader one time with `CURRENCY_RATE_SOURCES=frankfurter` and the real API. Write the two rates in the results.
 - [x] At the archive (README §9): merge the deltas.
 
 ## 3. Checks
@@ -61,3 +61,5 @@ Run on 2026-12-23 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, Postgre
 | `pnpm security:check`             | 0 errors, 16 review hits: the same hits as before the change |
 
 The built worker ran with `CURRENCY_RATE_SOURCES=frankfurter,nbu` in the container, where the host of Frankfurter is not open. The log has the warning of `frankfurter`, and the bank gave the rates in the same run: `source` is `nbu`.
+
+The real requests ran on 2026-12-23 from the developer PC with the compiled sources. Frankfurter gave 0.0221573 for `UAH` and 1.0702857 for `EUR` with the date 2026-12-23. The bank gave 0.0222296 and 1.0681626 with the date 2026-12-24. The difference is 0.3 %, because the bank publishes the rates of the next day in the afternoon.
