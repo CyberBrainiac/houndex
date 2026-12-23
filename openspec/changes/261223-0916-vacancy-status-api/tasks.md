@@ -17,7 +17,7 @@ Run `pnpm --filter back test:db user-vacancy delete-site-data`. Expected failure
 - [ ] NEW `apps/back/src/user-vacancy/vacancy-access.ts` — `vacancyAccessSql(userId)` with `Prisma.sql` (VS6, SEC-03.1).
 - [ ] NEW `apps/back/src/user-vacancy/user-vacancy.service.ts` — `setStatus(userId, vacancyId, status)` in one transaction (VS4, VS5).
 - [ ] NEW `apps/back/src/user-vacancy/dto/set-vacancy-status.dto.ts`, `user-vacancy.controller.ts`, `user-vacancy.module.ts`. Import the module in `app.module.ts`.
-- [ ] `docs/scraper-architecture.md` §4 — the stop procedure of DOU also deletes the statuses.
+- [ ] `docs/scraper-architecture.md` §2 — the stop procedure of DOU also deletes the statuses. §5.3, §6.3 — a later change adds the closing check.
 - [ ] `openspec/project.md` §3 — row `apps/back/src/user-vacancy/`.
 - [ ] `openspec/README.md` §10 — the terms "Status event" and "Vacancy access" with `(NEW in change 261223-0916)`.
 - [ ] `docs/user-data-architecture.md` — set the status of the tables to "built".

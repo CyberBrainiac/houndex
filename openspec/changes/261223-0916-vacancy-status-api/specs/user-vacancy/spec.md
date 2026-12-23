@@ -5,6 +5,7 @@ Shared data of the examples:
 - The database test builds the app with `createTestApp({ verifier })` on the test database, and empties the tables before each test. "User A" and "User B" are 2 `app_user` rows.
 - User A has a search request with the keyword `react`. Its `dou` site query found the vacancy V1. No search request of User B found V1.
 - The vacancy V2 exists. No search request found it.
+- "The site query found V1" means: `posting_match` has a row with the site query and the posting of V1.
 
 ## ADDED Requirements
 
@@ -50,7 +51,7 @@ Shared data of the examples:
 
 ### Requirement: Access to a vacancy
 
-A customer SHALL have access to a vacancy only with a status of this customer, or when a site query of their search requests found it. An ended link and a deleted search request SHALL also give access. No access SHALL give `404 Not Found`.
+A customer SHALL have access to a vacancy only with a status of this customer, or when a site query of their search requests found it. An ended link and a deleted search request SHALL also give access to the vacancies that the site query found before the end of the link. No access SHALL give `404 Not Found`.
 
 #### Scenario: Other user has no access (SEC-01.1)
 
@@ -63,9 +64,21 @@ A customer SHALL have access to a vacancy only with a status of this customer, o
 - **WHEN** User A sends the status `applied` for V2, and then for the ID 999999
 - **THEN** each response is `404 Not Found`
 
+#### Scenario: Vacancy that the site query found after the end of the link (SEC-01.1)
+
+- **GIVEN** User A deleted the search request, and then the site query found V2 for another customer
+- **WHEN** User A sends the status `applied` for V2
+- **THEN** the back app returns `404 Not Found`
+
 #### Scenario: Deleted search request keeps the access
 
 - **GIVEN** User A deleted the search request
+- **WHEN** User A sends the status `offer` for V1
+- **THEN** the back app returns `204 No Content`
+
+#### Scenario: Status keeps the access
+
+- **GIVEN** User A has the status `applied` for V1, and `posting_match` has no row of V1 now
 - **WHEN** User A sends the status `offer` for V1
 - **THEN** the back app returns `204 No Content`
 
