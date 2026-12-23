@@ -51,3 +51,5 @@ export { parseSalaryText } from './utils/salary.js';
 export type { SalaryCurrency, SalaryText } from './utils/salary.js';
 export { collapseSpaces } from './utils/string.js';
 export { safeHttpUrl, safeRedirectPath } from './utils/url.js';
+export { APPLICATION_STATUSES, VACANCY_STATUSES } from './vacancy-status.js';
+export type { ChosenStatus, VacancyStatus } from './vacancy-status.js';

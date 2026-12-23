@@ -1,6 +1,6 @@
 # 261223-0916 — Vacancy status tables and API
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261223-0911 (`app_user`), 261223-0914 (search request links)
 Decisions: VS1–VS7 (`design.md` §1)

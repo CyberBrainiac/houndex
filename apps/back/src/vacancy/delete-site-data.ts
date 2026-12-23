@@ -25,7 +25,8 @@ function isSite(value: string | undefined): value is SiteId {
 
 /**
  * Deletes in one transaction the matches and the postings of the site, the vacancies that have
- * no posting left, and the snapshots of the site. The site queries stay.
+ * no posting left, and the snapshots of the site. The user statuses go with their vacancies
+ * (openspec change 261223-0916, VS7). The site queries stay.
  */
 export function deleteSiteData(
   prisma: PrismaClient,

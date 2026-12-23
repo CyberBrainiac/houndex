@@ -167,6 +167,8 @@ model Vacancy {
   // `legacy:<id>` (openspec change 261217-1354, CD1, CD5).
   dedupKey   String           @map("dedup_key") @db.VarChar(520)
   postings   VacancyPosting[]
+  // openspec change 261223-0916
+  statuses   UserVacancy[]
 
   // Not unique: a repost after months and two anonymous employers have the same key (CD1).
   @@index([dedupKey])
@@ -282,6 +284,8 @@ model User {
   identities     UserIdentity[]
   // openspec change 261223-0914
   searchRequests SearchRequest[]
+  // openspec change 261223-0916
+  vacancies      UserVacancy[]
 
   @@map("app_user")
 }
@@ -374,4 +378,51 @@ model CurrencyRate {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("currency_rate")
+}
+
+// The statuses that a customer can choose (openspec change 261223-0916, VS3). `new` is not here:
+// it means that `user_vacancy` has no row (VS2). `VACANCY_STATUSES` of @repo/shared has the same list.
+enum UserVacancyStatus {
+  viewed
+  applied
+  hr_interview
+  test_task
+  tech_interview
+  c_level_interview
+  offer
+  rejected
+  not_interested
+}
+
+// The current status of a canonical vacancy for a customer (VS1). The deletion of the vacancy or
+// of the customer deletes it (VS7).
+model UserVacancy {
+  userId    String             @map("user_id") @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vacancyId Int                @map("vacancy_id")
+  vacancy   Vacancy            @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  status    UserVacancyStatus
+  // The first action of the customer.
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  // The last change of the status.
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  events    UserVacancyEvent[]
+
+  @@id([userId, vacancyId])
+  @@index([vacancyId])
+  @@map("user_vacancy")
+}
+
+// Each change of a status, for later statistics (VS4). No endpoint reads it now.
+model UserVacancyEvent {
+  id          Int               @id @default(autoincrement())
+  userId      String            @map("user_id") @db.Uuid
+  vacancyId   Int               @map("vacancy_id")
+  userVacancy UserVacancy       @relation(fields: [userId, vacancyId], references: [userId, vacancyId], onDelete: Cascade)
+  // The new status.
+  status      UserVacancyStatus
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, vacancyId])
+  @@map("user_vacancy_event")
 }

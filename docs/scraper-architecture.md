@@ -37,7 +37,7 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 - Each vacancy links to its original page (`url`). Happy Monday requires this.
 - DOU: the scraper reads the public RSS feeds with no consent request. The DOU rules (p. 2.5) forbid automated collection with no consent, and the developer accepts this risk. When DOU asks to stop, turn off the DOU adapter at once and delete the DOU vacancies:
   1. Remove `dou` from `SCRAPER_SITES` and restart the worker.
-  2. In the worker container, run `node dist/vacancy/delete-site-data.cli.js dou`. In one transaction, it deletes the DOU postings and their matches, the vacancies with no posting left and the DOU snapshots, and logs the counts. The site queries stay.
+  2. In the worker container, run `node dist/vacancy/delete-site-data.cli.js dou`. In one transaction, it deletes the DOU postings and their matches, the vacancies with no posting left with their user statuses, and the DOU snapshots, and logs the counts. The site queries stay.
 - No hard limit on the number of requests to a site. Soft pacing controls the load (section 5.2).
 
 ## 3. Main decisions
@@ -140,7 +140,7 @@ All jobs are pg-boss jobs in the worker process. The times are Kyiv time (`Europ
 | Site job           | Added by the cycle job                                                                    | Does the active site queries of its site one after another. Skips the site queries that are already done in this cycle. The engine runs behind the port `SITE_QUERY_RUNNER`.                   | Queue `scrape-site-<site>`, policy `stately`, one job at a time. `singletonKey` `cycle-<cycleId>`. `retryLimit: 2`, `retryDelay: 120`, `expireInSeconds: 7200`, `heartbeatSeconds: 60` |
 | New site query job | When a search request starts to use a site query that no run scraped in the last 16 hours | Scrapes this one site query at once, so the user does not wait for the next cycle. Skips a site query that a run did in the last 60 minutes.                                                   | Queue of its site, `singletonKey` `query-<siteQueryId>`: it waits while the site job runs. The API sends it with `ScrapeRequestService.requestNewQuery()`                              |
 | Stale check        | Cron `*/5 * * * *`                                                                        | Finds stale runs and sends `job.stale`: one event for each site in a cycle, or for each query run. It does not change a run.                                                                   | Queue `scrape-stale-check`, `retryLimit: 0` (`StaleCheckJob`, change `261217-1357`)                                                                                                    |
-| Daily maintenance  | Cron `0 3 * * *`                                                                          | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). The closing check (section 6.3) comes with the user statuses (MVP-10).                                      | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
+| Daily maintenance  | Cron `0 3 * * *`                                                                          | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). A later change adds the closing check (section 6.3).                                                        | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
 | Currency rates     | Cron `0 9 * * *`                                                                          | Reads the UAH and EUR rates of the National Bank of Ukraine (`bank.gov.ua`) and writes their USD value to `currency_rate` for the salary filter of the feed. A failed run keeps the old rates. | Queue `currency-rate`, `retryLimit: 3`, `retryDelay: 600` (`CurrencyRateJob`, change `261223-0915`)                                                                                    |
 | Digest job         | Own schedule (MVP-11, MVP-12)                                                             | Selects the new canonical vacancies for each user and sends them. Not a part of the scraper.                                                                                                   | —                                                                                                                                                                                      |
 
@@ -219,7 +219,7 @@ The log has no request bodies, no cookies, no tokens and no HR contacts (SEC-10.
 
 ### 6.1 Tables
 
-The names are a draft. The specs give the columns. The tables of the users (`search_request`, `search_request_site_query` and the statuses) are in [`user-data-architecture.md`](user-data-architecture.md).
+The names are a draft. The specs give the columns. The tables of the users (`search_request`, `search_request_site_query`, `user_vacancy` and `user_vacancy_event`) are in [`user-data-architecture.md`](user-data-architecture.md).
 
 Search and vacancy data:
 
@@ -282,7 +282,7 @@ Each adapter converts a card to the same shape:
 
 **Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query computes it, with the index `vacancy_posting_fresh_idx` on this expression. Old vacancies are never deleted (MVP-05).
 
-**Closing check** (not built yet: the change of the user statuses of MVP-10 adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", MVP-10) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
+**Closing check** (not built yet: a later change adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", table `user_vacancy`, change `261223-0916`) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 
 ## 7. Deduplication
 

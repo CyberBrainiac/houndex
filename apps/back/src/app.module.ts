@@ -32,6 +32,7 @@ import { ScrapeRequestModule } from './scrape/scrape-request.module.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
 import { SearchRequestModule } from './search-request/search-request.module.js';
 import { UserAccountModule } from './user-account/user-account.module.js';
+import { UserVacancyModule } from './user-vacancy/user-vacancy.module.js';
 
 /**
  * No sign-in exists yet, so no request has a session. In development, DEV_ADMIN_TOKEN gives an
@@ -65,6 +66,8 @@ function createSessionVerifier(): SessionVerifier {
     UserAccountModule,
     // /search-requests (openspec change 261223-0914).
     SearchRequestModule,
+    // PUT /vacancies/:id/status (openspec change 261223-0916).
+    UserVacancyModule,
   ],
   // POST /admin/scrape-cycles (openspec change 261223-1300, MC1).
   controllers: [AppController, ScrapeCycleController],
