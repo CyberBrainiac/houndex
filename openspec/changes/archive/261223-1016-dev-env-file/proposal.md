@@ -1,6 +1,6 @@
 # 261223-1016 — Env file of the back app in development
 
-Status: Tested
+Status: Archived
 Type: Feature, bug fix
 Depends on: none
 Decisions: DE1–DE4 (`design.md` §1)
