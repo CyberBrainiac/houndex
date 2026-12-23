@@ -5,6 +5,10 @@
       "dependsOn": [
         "^build"
       ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*"
+      ],
       "env": [
         "NEXT_STANDALONE"
       ],

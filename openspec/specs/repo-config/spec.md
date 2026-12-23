@@ -43,3 +43,12 @@ The task `dev` of `turbo.json` SHALL give the apps each variable of `apps/back/.
 - **GIVEN** the variable names of both `.env.example` files, with the names in comments and without the `NEXT_PUBLIC_*` names
 - **WHEN** the test reads the task `dev` of `turbo.json`
 - **THEN** `passThroughEnv` has each name
+
+### Requirement: Env files in the build cache
+
+The task `build` of `turbo.json` SHALL use the env files of an app for its cache key, also the files that Git ignores. A change of an env file SHALL start a new build.
+
+#### Scenario: Build task reads the env files
+
+- **WHEN** the test reads the task `build` of `turbo.json`
+- **THEN** `inputs` has `$TURBO_DEFAULT$` and `.env*`

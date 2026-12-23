@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// Tests of the changes 261208-1525 and 261223-1016. Names come from
+// Tests of the changes 261208-1525, 261223-1016 and 261223-1038. Names come from
 // openspec/specs/repo-config/spec.md.
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -77,5 +77,14 @@ describe('Env variables of the dev task', () => {
     for (const name of names) {
       assert.ok(tasks.dev.passThroughEnv?.includes(name), name);
     }
+  });
+});
+
+describe('Env files in the build cache', () => {
+  it('Build task reads the env files', async () => {
+    const { tasks } = JSON.parse(await read('turbo.json'));
+
+    assert.ok(tasks.build.inputs?.includes('$TURBO_DEFAULT$'));
+    assert.ok(tasks.build.inputs?.includes('.env*'));
   });
 });
