@@ -4,7 +4,7 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/user-account.db-spec.ts` — all requirements. Build the app with `createTestApp({ verifier })`.
+- [x] NEW `apps/back/test/user-account.db-spec.ts` — all requirements. Build the app with `createTestApp({ verifier })`.
 
 Run `pnpm --filter back test:db user-account`. Expected failure: `user-account.service.ts` does not exist.
 
