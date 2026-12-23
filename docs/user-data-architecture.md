@@ -225,15 +225,15 @@ flowchart LR
   E["0915<br/>currency rates"] --> G
 ```
 
-| Change        | Title                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| `261223-0911` | [User account tables and API](../openspec/changes/archive/261223-0911-user-account/proposal.md)          |
-| `261223-0912` | [Site filter catalog](../openspec/changes/archive/261223-0912-site-filter-catalog/proposal.md)           |
-| `261223-0913` | [Site filters in the scraper requests](../openspec/changes/261223-0913-site-filter-requests/proposal.md) |
-| `261223-0914` | [Search request tables and API](../openspec/changes/261223-0914-search-request-api/proposal.md)          |
-| `261223-0915` | [Currency rates for the salary filter](../openspec/changes/261223-0915-currency-rates/proposal.md)       |
-| `261223-0916` | [Vacancy status tables and API](../openspec/changes/261223-0916-vacancy-status-api/proposal.md)          |
-| `261223-0917` | [Vacancy feed API](../openspec/changes/261223-0917-vacancy-feed-api/proposal.md)                         |
+| Change        | Title                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `261223-0911` | [User account tables and API](../openspec/changes/archive/261223-0911-user-account/proposal.md)                  |
+| `261223-0912` | [Site filter catalog](../openspec/changes/archive/261223-0912-site-filter-catalog/proposal.md)                   |
+| `261223-0913` | [Site filters in the scraper requests](../openspec/changes/archive/261223-0913-site-filter-requests/proposal.md) |
+| `261223-0914` | [Search request tables and API](../openspec/changes/261223-0914-search-request-api/proposal.md)                  |
+| `261223-0915` | [Currency rates for the salary filter](../openspec/changes/261223-0915-currency-rates/proposal.md)               |
+| `261223-0916` | [Vacancy status tables and API](../openspec/changes/261223-0916-vacancy-status-api/proposal.md)                  |
+| `261223-0917` | [Vacancy feed API](../openspec/changes/261223-0917-vacancy-feed-api/proposal.md)                                 |
 
 ## 7. Not in these changes
 

@@ -21,7 +21,7 @@ Run `pnpm --filter back test site-params scrape-engine adapter`. Expected failur
 - [x] Delete `apps/back/src/scrape/sites/site-filters.ts` (FR5).
 - [x] `docs/scraper-architecture.md` — the two lines "Filters of … come with the search requests of the users" of the sites, and the steps "To connect a new site".
 - [x] `openspec/README.md` §10 — the term "Site parameter" with `(NEW in change 261223-0913)`.
-- [ ] At the archive (README §9): merge the deltas into `site-filter`, `djinni-adapter`, `dou-adapter` and `scrape-engine`.
+- [x] At the archive (README §9): merge the deltas into `site-filter`, `djinni-adapter`, `dou-adapter` and `scrape-engine`.
 
 ## 3. Checks
 

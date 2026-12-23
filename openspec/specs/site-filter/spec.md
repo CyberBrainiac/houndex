@@ -2,11 +2,12 @@
 
 ## Purpose
 
-The system keeps the search filters of each site as JSON in the database. Each filter has a stable name for Houndex and a site key that the site can change. An admin changes a site key with one request, and each old version stays. A customer reads the filters for the form of a search request.
+The system keeps the search filters of each site as JSON in the database. Each filter has a stable name for Houndex and a site key that the site can change. An admin changes a site key with one request, and each old version stays. A customer reads the filters for the form of a search request. The scraper changes the stable filters of a site query to the site keys of today.
 
 Shared data of the examples:
 
 - `exp` is the filter `{ name: 'exp_level', label: 'Experience', param: 'exp_level', multiple: true, options: [{ value: '2y', label: '2 years', siteValue: '2y' }, { value: '3y', label: '3 years', siteValue: '3y' }] }`.
+- `renamed` is `exp` with `param: 'experience'` and the `siteValue` `24` for the option `2y`.
 - The database test builds the app with `createTestApp({ verifier })`, and empties `site_filter_catalog` before each test. "User A" has no role. "Admin" has the role `admin`.
 - "Version 1" is the `djinni` catalog with the version 1 and the filters `[exp]`.
 
@@ -158,3 +159,31 @@ The service SHALL check the JSON of a row before it uses the row. For a wrong ro
 - **GIVEN** `djinni` has the versions 1 and 2
 - **WHEN** the test runs `seedSiteFilterCatalogs()`
 - **THEN** `djinni` has 2 versions
+
+### Requirement: Parameters of a site
+
+`toSiteParams(catalog, filters)` SHALL give the site key and the site value of each filter, in the order of the filters. It SHALL give nothing for a retired item, and nothing for an item that the catalog does not have. `SiteFilterService.paramsOf()` SHALL log an error for a missing item.
+
+#### Scenario: Stable filter gets the site key
+
+- **WHEN** `toSiteParams([renamed], [{ name: 'exp_level', value: '2y' }])` runs
+- **THEN** the result is `[{ param: 'experience', value: '24' }]`
+
+#### Scenario: Retired option gives no parameter
+
+- **GIVEN** the option `2y` of `exp` is retired
+- **WHEN** `toSiteParams()` runs with the filters `2y` and `3y` of `exp_level`
+- **THEN** the result is `[{ param: 'exp_level', value: '3y' }]`
+
+#### Scenario: Unknown filter gives no parameter
+
+- **GIVEN** the active `djinni` catalog is `[exp]`
+- **WHEN** `paramsOf('djinni', filters)` runs with the filters `city` `kyiv` and `exp_level` `2y`
+- **THEN** the result is `[{ param: 'exp_level', value: '2y' }]`
+- **AND** the log has 1 `error` line with `djinni` and `city`
+
+#### Scenario: Site query with no filters reads no catalog
+
+- **WHEN** `paramsOf('djinni', [])` runs
+- **THEN** the result is an empty list
+- **AND** the database gets no query
