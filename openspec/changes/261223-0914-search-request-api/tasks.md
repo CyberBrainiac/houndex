@@ -1,0 +1,58 @@
+# Tasks — 261223-0914 Search request tables and API
+
+## 1. Unit tests (step 4)
+
+Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
+
+- [ ] NEW `apps/back/src/search-request/site-query-split.spec.ts` — "Division into site queries".
+- [ ] NEW `apps/back/test/search-request.db-spec.ts` — the other requirements of `search-request`. Build the app with `createTestApp({ verifier })` and a fake `QueueSender`.
+- [ ] `apps/back/test/site-query.db-spec.ts` — "Active site queries".
+
+Run `pnpm --filter back test site-query-split` and `pnpm --filter back test:db search-request site-query`. Expected failure: the files of `apps/back/src/search-request/` do not exist, and a linked site query is not active.
+
+## 2. Code (step 5)
+
+- [ ] `apps/back/prisma/schema.prisma` — models `SearchRequest`, `SearchRequestSiteQuery` (`design.md` §2) (SA1–SA6).
+- [ ] Run `pnpm --filter back db:migrate --name search_request`. Add the partial unique index by hand (SA6). Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database.
+- [ ] NEW `packages/shared/src/search-request.ts` — `SEARCH_REQUEST_LIMITS`, `SearchRequest`, `SearchSiteFilter` (SA7). Export them from `packages/shared/src/index.ts`.
+- [ ] NEW `apps/back/src/common/dto/id-param.dto.ts` — `IdParamDto`: `id` from 1 to 2147483647.
+- [ ] NEW `apps/back/src/search-request/dto/save-search-request.dto.ts` — the checks of `design.md` §3.
+- [ ] NEW `apps/back/src/search-request/site-query-split.ts` — `splitSearchRequest()`.
+- [ ] NEW `apps/back/src/search-request/search-request.service.ts` — the flow of `design.md` §4, with the owner filter in each query (SEC-01.1) (SA3, SA4, SA8, SA9, SA11).
+- [ ] NEW `apps/back/src/search-request/search-request.controller.ts`, `search-request.module.ts`. Import the module in `app.module.ts`.
+- [ ] `apps/back/src/site-query/site-query.service.ts` — `ACTIVE` (SA10).
+- [ ] `docs/scraper-architecture.md` §1, §6.1, §6.3 — the active rule and the tables are built.
+- [ ] `openspec/project.md` §3 — row `apps/back/src/search-request/`. §4 — `IdParamDto`.
+- [ ] `openspec/README.md` §10 — the terms "Search request link" and "Ended link" with `(NEW in change 261223-0914)`. Update "Active site query" and "Search request".
+- [ ] `docs/user-data-architecture.md` — set the status of the tables to "built".
+- [ ] At the archive (README §9): make `openspec/specs/search-request/spec.md`, merge the delta into `site-query`.
+
+## 3. Checks
+
+```bash
+pnpm --filter @repo/shared test
+```
+
+```bash
+pnpm --filter back test
+```
+
+```bash
+pnpm --filter back test:e2e
+```
+
+```bash
+pnpm --filter back test:db
+```
+
+```bash
+pnpm lint
+```
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm security:check
+```

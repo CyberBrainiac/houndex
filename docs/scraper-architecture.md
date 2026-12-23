@@ -74,14 +74,14 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - `baseSalary` is there only when the vacancy has an exact salary. Other cards show only a salary level (`$` to `$$$$`) in the HTML: the adapter does not read it, because it is not a range and the HTML changes more often than the JSON.
 - `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty, in English).
 - An anonymous vacancy has no company.
-- Filters of Djinni come with the search requests of the users (MVP-07). Until then, the adapter refuses a site query with a filter.
+- Filters of Djinni come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
 - `robots.txt` allows `/jobs`.
 
 **DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
-- Filters of DOU come with the search requests of the users (MVP-07). Until then, the adapter refuses a site query with a filter.
+- Filters of DOU come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
 - Cloudflare is in front of the site, but it sends no challenge to the server.
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
@@ -210,14 +210,14 @@ The log has no request bodies, no cookies, no tokens and no HR contacts (SEC-10.
 
 ### 6.1 Tables
 
-The names are a draft. The specs give the columns.
+The names are a draft. The specs give the columns. The tables of the users (`search_request`, `search_request_site_query` and the statuses) are in [`user-data-architecture.md`](user-data-architecture.md).
 
 Search and vacancy data:
 
 ```mermaid
 erDiagram
-  search_request ||--o{ user_site_query : "is split into"
-  site_query ||--o{ user_site_query : "is shared by"
+  search_request ||--o{ search_request_site_query : "is split into"
+  site_query ||--o{ search_request_site_query : "is shared by"
   site_query ||--o{ posting_match : "finds"
   vacancy_posting ||--o{ posting_match : "is found by"
   vacancy ||--|{ vacancy_posting : "is published as"
@@ -233,19 +233,19 @@ erDiagram
   scrape_run ||--o{ scrape_snapshot : "saves"
 ```
 
-| Table                  | Content                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_request`       | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
-| `site_query`           | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
-| `user_site_query`      | Link between a search request and a site query.                                                                                                                                                                                                                                                            |
-| `scrape_cycle`         | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
-| `scrape_run`           | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
-| `scrape_run_query`     | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
-| `vacancy_posting`      | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
-| `vacancy`              | Canonical vacancy: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings).                                                                                                                                                                                                      |
-| `posting_match`        | Which site query found which posting, and `created_at`: when it found the posting first. The filter "keywords that found it" (MVP-09) and the digest use it.                                                                                                                                               |
-| `scrape_snapshot`      | A saved response: run, site, URL, status, headers, gzipped body, error class, `created_at` (section 8.2).                                                                                                                                                                                                  |
-| `alert_event` (outbox) | The alert events, so an event is not lost when the process crashes. `sent_at` is `null` until the alert channel sends the row (section 9).                                                                                                                                                                 |
+| Table                       | Content                                                                                                                                                                                                                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_request`            | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
+| `site_query`                | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
+| `search_request_site_query` | Link between a search request and a site query, with its history (planned: change `261223-0914`).                                                                                                                                                                                                          |
+| `scrape_cycle`              | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
+| `scrape_run`                | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
+| `scrape_run_query`          | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
+| `vacancy_posting`           | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
+| `vacancy`                   | Canonical vacancy: dedup key (normal index, not unique), `last_seen_at` (the latest of its postings).                                                                                                                                                                                                      |
+| `posting_match`             | Which site query found which posting, and `created_at`: when it found the posting first. The filter "keywords that found it" (MVP-09) and the digest use it.                                                                                                                                               |
+| `scrape_snapshot`           | A saved response: run, site, URL, status, headers, gzipped body, error class, `created_at` (section 8.2).                                                                                                                                                                                                  |
+| `alert_event` (outbox)      | The alert events, so an event is not lost when the process crashes. `sent_at` is `null` until the alert channel sends the row (section 9).                                                                                                                                                                 |
 
 ### 6.2 Common vacancy shape
 
