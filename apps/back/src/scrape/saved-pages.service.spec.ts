@@ -7,7 +7,7 @@ import type { SavedPagesRun } from './saved-pages.service.js';
 import { res } from './test-utils.js';
 
 // Unit tests of change 261223-1517. Names come from
-// openspec/changes/261223-1517-saved-scraper-pages/specs/scrape-engine/spec.md.
+// openspec/specs/scrape-engine/spec.md.
 // The service writes to a temporary folder in place of apps/back/scraped-pages/.
 
 const RUN: SavedPagesRun = { id: 31, site: 'djinni' };
