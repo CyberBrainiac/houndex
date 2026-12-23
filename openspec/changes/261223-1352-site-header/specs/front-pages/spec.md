@@ -84,7 +84,7 @@ An error or a `notFound()` of a protected page SHALL show the error screen or th
 
 #### Scenario: Protected part has no error files
 
-- **WHEN** the test reads the files of the folder `apps/front/src/app/(protected)`
+- **WHEN** the test reads the files of the folder `apps/front/src/app/(app)`
 - **THEN** the folder has no `error.tsx` and no `not-found.tsx`
 
 #### Scenario: Not found page of a protected address has no header (journey)

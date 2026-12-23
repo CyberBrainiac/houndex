@@ -21,6 +21,9 @@ export const ROUTE_ACCESS: Readonly<Record<string, RouteAccess>> = {
   "/admin/scrape-status": "admin",
 };
 
+/** The repository on GitHub. The footer and the home page link to it (openspec change 261223-1352, SH7). */
+export const SOURCE_CODE_URL = "https://github.com/CyberBrainiac/houndex";
+
 /** The addresses of the pages. Links, redirects and tests use them. */
 export const paths = {
   home: "/",
