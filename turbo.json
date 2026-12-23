@@ -19,6 +19,18 @@
       "persistent": true,
       "dependsOn": [
         "^build"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "DATABASE_POOL_MAX",
+        "PORT",
+        "CORS_ORIGIN",
+        "APP_VERSION",
+        "TRUST_PROXY",
+        "LOG_FORMAT",
+        "SCRAPER_SITES",
+        "CSP_MODE",
+        "DEMO_MODE"
       ]
     },
     "lint": {}

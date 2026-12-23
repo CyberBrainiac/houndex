@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './configure-app.js';
 import { parseEnv } from './common/config/env.js';
+import { loadEnvFile } from './common/config/load-env-file.js';
 import { createLogger } from './common/logging/create-logger.js';
 import {
   handleStartupError,
@@ -10,6 +11,8 @@ import {
 } from './common/errors/process-error-handlers.js';
 
 async function bootstrap() {
+  // apps/back/.env, in development only (openspec change 261223-1016, DE1).
+  loadEnvFile();
   // A wrong env variable stops the start (SEC-07.3) (openspec change 261207-1139, EV3).
   const env = parseEnv();
   // The log format of LOG_FORMAT (openspec change 261208-1522, JL2).

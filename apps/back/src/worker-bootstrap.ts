@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { parseEnv } from './common/config/env.js';
+import { loadEnvFile } from './common/config/load-env-file.js';
 import { createLogger } from './common/logging/create-logger.js';
 import { WorkerModule } from './worker.module.js';
 
@@ -10,6 +11,8 @@ import { WorkerModule } from './worker.module.js';
  * the start before the context exists (SEC-07.3) (openspec change 261217-1319, JW1).
  */
 export async function bootstrapWorker(): Promise<INestApplicationContext> {
+  // apps/back/.env, in development only (openspec change 261223-1016, DE1).
+  loadEnvFile();
   const env = parseEnv();
   // The handler list depends on the env (openspec change 261217-1325, SR5).
   const app = await NestFactory.createApplicationContext(

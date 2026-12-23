@@ -147,7 +147,7 @@ The back app and the worker use PostgreSQL 18 through Prisma 7. Each database ha
    psql -U postgres -v pw=<password> -f scripts/dev-db/create-databases.sql
    ```
 
-3. Copy `apps/back/.env.example` to `apps/back/.env` and set `DATABASE_URL=postgresql://houndex:<password>@localhost:5432/houndex`. The Prisma CLI reads this file. Set the same variable in the shell that starts the back app.
+3. Copy `apps/back/.env.example` to `apps/back/.env` and set `DATABASE_URL=postgresql://houndex:<password>@localhost:5432/houndex`. The Prisma CLI, `pnpm dev` and `pnpm --filter back dev:worker` read this file. A variable of the shell wins over the file. The other commands, for example `start:prod`, read only the shell.
 4. Apply the migrations:
 
    ```bash

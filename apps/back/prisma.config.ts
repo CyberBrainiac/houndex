@@ -3,8 +3,8 @@ import { defineConfig } from 'prisma/config';
 
 // The config of the Prisma CLI (openspec change 261217-1318, DB2).
 // Prisma 7 reads no .env file. On the developer PC, the CLI reads DATABASE_URL from
-// apps/back/.env. A variable of the shell or of CI wins over the file. The back app
-// itself reads no .env file (openspec change 261207-1139, EV4).
+// apps/back/.env. A variable of the shell or of CI wins over the file. In development,
+// the back app and the worker load the same file with loadEnvFile() (openspec change 261223-1016, DE1).
 const envFile = new URL('./.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
