@@ -2,12 +2,19 @@ import type { SalaryCurrency } from "@repo/shared";
 
 // The vacancy of the feed and its texts (openspec change 261222-0654, VF9, design.md §2, §3).
 
-/** The labels of the statuses, in the order of the filter. `new`: the customer did nothing yet. */
+/**
+ * The labels of the statuses, in the order of the hiring process (openspec change 261223-0746, HS1).
+ * `new`: the customer did nothing yet.
+ */
 export const STATUS_LABELS = {
   new: "New",
   viewed: "Viewed",
   applied: "Applied",
-  interview: "Interview",
+  hr_interview: "HR interview",
+  test_task: "Test task",
+  tech_interview: "Tech interview",
+  c_level_interview: "C level interview",
+  offer: "Offer",
   rejected: "Rejected",
   not_interested: "Not interested",
 } as const;
@@ -24,6 +31,20 @@ export type ChosenStatus = Exclude<VacancyStatus, "new">;
 export const CHOSEN_STATUSES = VACANCY_STATUSES.filter(
   (status): status is ChosenStatus => status !== "new",
 );
+
+/**
+ * The statuses of an application. The latest hiring stage needs the attention of the customer first
+ * (openspec change 261223-0746, HS3, HS4).
+ */
+export const APPLICATION_STATUSES: readonly VacancyStatus[] = [
+  "offer",
+  "c_level_interview",
+  "tech_interview",
+  "test_task",
+  "hr_interview",
+  "applied",
+  "rejected",
+];
 
 export const SITE_NAMES = {
   djinni: "Djinni",

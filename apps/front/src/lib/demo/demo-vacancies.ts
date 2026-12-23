@@ -98,7 +98,7 @@ const DEMO_VACANCIES: DemoVacancy[] = [
     company: "Fetch Market Demo",
     salary: [2200, 3000, "USD"],
     cities: ["Kharkiv"],
-    status: "interview",
+    status: "tech_interview",
   },
   {
     title: "Next.js engineer, content platform",

@@ -2,12 +2,12 @@ import type { SearchRequest } from "@/features/search-requests/search-request";
 import { demoError } from "@/lib/demo/demo-error";
 import { demoCall, type DemoStore } from "@/lib/demo/demo-store";
 import type { FeedFilters } from "./feed-filters";
-import type {
-  ChosenStatus,
-  Vacancy,
-  VacancyDetailsData,
-  VacancySalary,
-  VacancyStatus,
+import {
+  APPLICATION_STATUSES,
+  type ChosenStatus,
+  type Vacancy,
+  type VacancyDetailsData,
+  type VacancySalary,
 } from "./vacancy";
 
 // The data functions of the vacancies (openspec change 261222-0654, VF4-VF6).
@@ -100,12 +100,6 @@ export function setVacancyStatus(
     find(store, id).status = status;
   });
 }
-
-const APPLICATION_STATUSES: readonly VacancyStatus[] = [
-  "applied",
-  "interview",
-  "rejected",
-];
 
 /**
  * The applications of the customer. A closed vacancy and a vacancy that fits no search request

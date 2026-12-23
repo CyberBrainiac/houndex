@@ -15,12 +15,12 @@ Run the tests. They must fail for the expected reason: the new statuses do not e
 
 ## 2. Code (step 5)
 
-- [ ] `apps/front/src/features/vacancies/vacancy.ts` — the 10 statuses in `STATUS_LABELS`, and `APPLICATION_STATUSES` (HS1, HS2, HS4).
-- [ ] `apps/front/src/features/vacancies/vacancies.api.ts` — `listApplications()` uses `APPLICATION_STATUSES` of `vacancy.ts` (HS4).
-- [ ] `apps/front/src/features/vacancies/application-list.tsx` — one section for each value of `APPLICATION_STATUSES` (HS3).
-- [ ] `apps/front/src/lib/demo/demo-vacancies.ts` — replace `interview` with `tech_interview` (HS2).
-- [ ] `openspec/README.md` §10 — the new meanings of "Vacancy status" and "Application".
-- [ ] At the archive (README §9): replace the requirements in `openspec/specs/vacancy-pages/spec.md`.
+- [x] `apps/front/src/features/vacancies/vacancy.ts` — the 10 statuses in `STATUS_LABELS`, and `APPLICATION_STATUSES` (HS1, HS2, HS4).
+- [x] `apps/front/src/features/vacancies/vacancies.api.ts` — `listApplications()` uses `APPLICATION_STATUSES` of `vacancy.ts` (HS4).
+- [x] `apps/front/src/features/vacancies/application-list.tsx` — one section for each value of `APPLICATION_STATUSES` (HS3).
+- [x] `apps/front/src/lib/demo/demo-vacancies.ts` — replace `interview` with `tech_interview` (HS2).
+- [x] `openspec/README.md` §10 — the new meanings of "Vacancy status" and "Application".
+- [x] At the archive (README §9): replace the requirements in `openspec/specs/vacancy-pages/spec.md`.
 
 ## 3. Checks
 
@@ -43,3 +43,9 @@ pnpm lint
 ## 4. Results
 
 Step 4 (before the code): 5 of 30 tests failed, because the new statuses did not exist. The scenario "Filters match no vacancy" passed before the code: no vacancy has the status `offer`.
+
+Step 5 (after the code):
+
+- `pnpm --filter front test`: 272 of 272 tests passed.
+- `pnpm --filter front test:journey`: 12 of 12 tests passed.
+- `pnpm build` and `pnpm lint` passed.

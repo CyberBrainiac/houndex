@@ -10,10 +10,7 @@ import { paths } from "@/lib/routes";
 import { SourceLinks } from "./source-links";
 import { StatusControl } from "./status-control";
 import { listApplications } from "./vacancies.api";
-import { STATUS_LABELS, type Vacancy } from "./vacancy";
-
-/** The interviews need the attention of the customer first (openspec change 261222-0656, AP2). */
-const SECTIONS = ["interview", "applied", "rejected"] as const;
+import { APPLICATION_STATUSES, STATUS_LABELS, type Vacancy } from "./vacancy";
 
 function ApplicationSection({
   label,
@@ -66,7 +63,7 @@ export function ApplicationList() {
       </>
     );
   }
-  return SECTIONS.map((status) => {
+  return APPLICATION_STATUSES.map((status) => {
     const items = data.filter((vacancy) => vacancy.status === status);
     if (items.length === 0) return null;
     return (
