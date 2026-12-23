@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The worker is the second process of the back app. It runs the background jobs of the job handlers from pg-boss queues in PostgreSQL, with retries, schedules in Kyiv time and a graceful stop. The API sends jobs and checks for open jobs through a queue with no worker, which connects at its first use.
+The worker is the second process of the back app. It runs the background jobs of the job handlers from pg-boss queues in PostgreSQL, with retries, schedules in Kyiv time, runs at the worker start and a graceful stop. The API sends jobs and checks for open jobs through a queue with no worker, which connects at its first use.
 
 Shared data of the examples:
 
@@ -10,6 +10,7 @@ Shared data of the examples:
 - A unit test gives `QueueService` a fake pg-boss through `PG_BOSS_FACTORY`. The fake records each call.
 - `TestJobHandler` (test helper) has the queue `test-job`, the options `{ retryLimit: 1, retryDelay: 0 }` and no schedule. Its `handle()` does what the test sets.
 - A database test starts the worker with `TestJobHandler` on the test database and sends jobs with a second pg-boss object.
+- `StartHandler` is a handler with the queue `test-start`. The test sets the result of its `needsRunAtStart()`.
 
 ## Requirements
 
@@ -205,3 +206,37 @@ When the stop starts, `QueueService` SHALL stop pg-boss with a graceful stop of 
 - **GIVEN** the queue `test-job` has a `completed` job and a `failed` job
 - **WHEN** `hasOpenJobs('test-job')` runs
 - **THEN** the result is `false`
+
+### Requirement: Run at the worker start
+
+After `QueueService` sets the schedules, it SHALL call `needsRunAtStart()` of each handler that has this method. When the result is `true` and the queue has no open job, it SHALL send one job with the data `{}` to the queue. An error of the check or of the send SHALL NOT stop the start. `QueueService` SHALL log it with the source `job` and the queue name as the location.
+
+#### Scenario: Handler gets a job at the start
+
+- **GIVEN** `needsRunAtStart()` gives `true`, and the queue `test-start` has no job
+- **WHEN** `QueueService` starts with `StartHandler`
+- **THEN** the fake gets one `send('test-start', {})` call after the `work()` call of the queue
+
+#### Scenario: Handler needs no run
+
+- **GIVEN** `needsRunAtStart()` gives `false`
+- **WHEN** `QueueService` starts with `StartHandler`
+- **THEN** the fake gets no `send()` call
+
+#### Scenario: Handler with no start check
+
+- **WHEN** `QueueService` starts with `TestJobHandler`
+- **THEN** the fake gets no `send()` call
+
+#### Scenario: Open job stops the second job
+
+- **GIVEN** `needsRunAtStart()` gives `true`, and the queue `test-start` has a job with the state `retry`
+- **WHEN** `QueueService` starts with `StartHandler`
+- **THEN** the fake gets no `send()` call
+
+#### Scenario: Failed check does not stop the start
+
+- **GIVEN** `needsRunAtStart()` throws `new Error('boom')`
+- **WHEN** `QueueService` starts with `StartHandler`
+- **THEN** the start resolves, and the fake gets no `send()` call
+- **AND** the error logger gets an `AppError` with `source: 'job'` and `location: 'test-start'`

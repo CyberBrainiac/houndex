@@ -373,8 +373,11 @@ model CurrencyRate {
   // `USD`, `EUR` or `UAH`, as in vacancy_posting.salary_currency.
   currency  String   @id @db.Char(3)
   usdRate   Decimal  @map("usd_rate") @db.Decimal(18, 10)
-  // The date of the bank.
+  // The date of the currency source.
   rateDate  DateTime @map("rate_date") @db.Date
+  // The ID of the currency source that gave the rate (openspec change 261223-1521, CA7). Null: a
+  // fixed rate (USD), or a rate from before the column.
+  source    String?  @db.VarChar(20)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("currency_rate")

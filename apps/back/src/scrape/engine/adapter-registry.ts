@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { parseEnv } from '../../common/config/env.js';
-import { ALLOWED_HOSTS } from '../../common/outbound/allowed-hosts.js';
+import { isAllowedHost } from '../../common/outbound/index.js';
 import type { SiteId } from '../../site-query/site-query.types.js';
 import type { SiteAdapter } from './site-adapter.js';
 
@@ -44,14 +44,7 @@ export class AdapterRegistry implements OnModuleInit {
       }
     }
     for (const adapter of this.adapters) {
-      const { host, maxConcurrent, minIntervalMs } = adapter.host;
-      const allowed = ALLOWED_HOSTS.some(
-        (h) =>
-          h.host === host &&
-          h.maxConcurrent === maxConcurrent &&
-          h.minIntervalMs === minIntervalMs,
-      );
-      if (!allowed) {
+      if (!isAllowedHost(adapter.host)) {
         throw new AdapterRegistryError(
           `The host of the adapter of the site ${adapter.site} is not in ALLOWED_HOSTS with the same limits`,
         );

@@ -10,16 +10,16 @@ Status: approved on 2026-12-23. Built: all changes of section 6.
 
 New tables:
 
-| Table                       | Content                                                                                                                     | Change        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `app_user`                  | The customer: email, name, roles.                                                                                           | `261223-0911` |
-| `user_identity`             | The Google account of a customer. (`provider`, `provider_user_id`) is unique.                                               | `261223-0911` |
-| `site_filter_catalog`       | The filters of a site as JSON, one row for each version. (`site`, `version`) is unique.                                     | `261223-0912` |
-| `search_request`            | The search request: keywords, excluded words, minimum salary in USD, chosen site filters.                                   | `261223-0914` |
-| `search_request_site_query` | The link between a search request and a site query, with the site keys of that time. `ended_at` is null for an active link. | `261223-0914` |
-| `currency_rate`             | The USD value of 1 unit of `USD`, `EUR` and `UAH`.                                                                          | `261223-0915` |
-| `user_vacancy`              | The current status of a vacancy for a customer.                                                                             | `261223-0916` |
-| `user_vacancy_event`        | Each change of a status.                                                                                                    | `261223-0916` |
+| Table                       | Content                                                                                                                     | Change                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `app_user`                  | The customer: email, name, roles.                                                                                           | `261223-0911`                |
+| `user_identity`             | The Google account of a customer. (`provider`, `provider_user_id`) is unique.                                               | `261223-0911`                |
+| `site_filter_catalog`       | The filters of a site as JSON, one row for each version. (`site`, `version`) is unique.                                     | `261223-0912`                |
+| `search_request`            | The search request: keywords, excluded words, minimum salary in USD, chosen site filters.                                   | `261223-0914`                |
+| `search_request_site_query` | The link between a search request and a site query, with the site keys of that time. `ended_at` is null for an active link. | `261223-0914`                |
+| `currency_rate`             | The USD value of 1 unit of `USD`, `EUR` and `UAH`.                                                                          | `261223-0915`, `261223-1521` |
+| `user_vacancy`              | The current status of a vacancy for a customer.                                                                             | `261223-0916`                |
+| `user_vacancy_event`        | Each change of a status.                                                                                                    | `261223-0916`                |
 
 Existing tables: `site_query`, `posting_match`, `vacancy_posting` and `vacancy` ([`scraper-architecture.md`](scraper-architecture.md) §6.1).
 
@@ -116,6 +116,7 @@ erDiagram
     char currency PK
     numeric usd_rate
     date rate_date
+    varchar source
   }
 ```
 

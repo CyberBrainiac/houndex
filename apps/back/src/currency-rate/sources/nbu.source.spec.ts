@@ -1,5 +1,5 @@
-import { toUsdRates } from './nbu-rates.js';
-import type { BankRate } from './nbu-rates.js';
+import { toUsdRates } from './nbu.source.js';
+import type { BankRate } from './nbu.source.js';
 
 // Unit test of change 261223-0915. Names come from
 // openspec/changes/261223-0915-currency-rates/specs/currency-rate/spec.md.

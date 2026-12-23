@@ -1,6 +1,7 @@
 import { ConsoleLogger, Logger } from '@nestjs/common';
 import type { INestApplicationContext } from '@nestjs/common';
 import { EnvError } from './common/config/env.js';
+import { CurrencyRateJob } from './currency-rate/currency-rate.job.js';
 import { bootstrapWorker } from './worker-bootstrap.js';
 
 // Unit tests of change 261217-1319. Names come from
@@ -33,6 +34,10 @@ beforeEach(() => {
   // (no variable) enables all sites, and each site has one (openspec change 261217-1331, EN3;
   // 261217-1338; 261217-1343; 261217-1344).
   vi.stubEnv('SCRAPER_SITES', undefined);
+  // This unit test has no database for the start check of the rates (openspec change 261223-1523).
+  vi.spyOn(CurrencyRateJob.prototype, 'needsRunAtStart').mockResolvedValue(
+    false,
+  );
   logSpy = vi.spyOn(Logger, 'log').mockImplementation(() => {});
   vi.spyOn(ConsoleLogger.prototype, 'log').mockImplementation(() => {});
 });
