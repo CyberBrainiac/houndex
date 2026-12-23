@@ -1,6 +1,6 @@
 # 261223-1353 — Home page layout
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261223-1453 (the tokens and the size `large`), 261223-1352 (the site header, the footer and `SOURCE_CODE_URL`)
 Decisions: HL1–HL10 (`design.md` §1)

@@ -1,6 +1,6 @@
 # 261223-1453 — Warm coat look
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: none
 Decisions: WL1–WL6 (`design.md` §1)
