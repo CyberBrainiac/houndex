@@ -12,7 +12,7 @@ import { expectSafeError } from './helpers/expect-safe.js';
 import { createTestApp } from './helpers/test-app.js';
 
 // Database test (http) of change 261223-1516. Names come from
-// openspec/changes/261223-1516-search-progress/specs/search-progress/spec.md.
+// openspec/specs/search-progress/spec.md.
 // The app runs on the test database with a mock SessionVerifier and a fake QueueSender.
 
 const USER_A: SessionUser = {

@@ -7,7 +7,7 @@ import { failure, type MockBackApp, type MockData } from "@/test/mock-back-app";
 import { V1, VACANCY_STORE } from "@/test/vacancy-test-data";
 
 // Unit tests of change 261223-1516. Names come from
-// openspec/changes/261223-1516-search-progress/specs/vacancy-pages/spec.md.
+// openspec/specs/vacancy-pages/spec.md.
 
 const RUNS_TEXT = "Houndex searches the sites now. New vacancies show here.";
 /** The titles of V1, V3 and V4. */
