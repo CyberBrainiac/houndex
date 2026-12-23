@@ -17,8 +17,8 @@ const currencySources: CurrencyRateSource[] = [
 ];
 
 /**
- * The provider that CurrencyRateJob injects in the worker (openspec changes 261223-0915, CR4,
- * and 261223-1521, CA3).
+ * The providers that CurrencyRateJob injects in the worker (openspec changes 261223-1521, CA3,
+ * and 261223-1523, CW3).
  */
 @Module({
   providers: [
@@ -29,6 +29,6 @@ const currencySources: CurrencyRateSource[] = [
     },
     CurrencyRateReader,
   ],
-  exports: [CurrencyRateReader],
+  exports: [CurrencyRateReader, CURRENCY_SOURCE_ORDER],
 })
 export class CurrencyRateModule {}

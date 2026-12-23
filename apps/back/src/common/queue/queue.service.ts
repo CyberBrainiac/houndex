@@ -24,6 +24,7 @@ import { QUEUE_NAME } from './job-handler.js';
 
 // The job queue of the worker: one pg-boss object (openspec change 261217-1319, JW3–JW9).
 // The send-only queue of the API (openspec change 261217-1325, SR12).
+// The runs at the worker start (openspec change 261223-1523).
 
 /** Makes the pg-boss object. A unit test gives a fake (JW4). */
 export const PG_BOSS_FACTORY = Symbol('PG_BOSS_FACTORY');
@@ -94,7 +95,7 @@ export class QueueService
     );
   }
 
-  /** Starts pg-boss, makes the queues, starts their workers and sets the schedules (JW6, JW7). */
+  /** Starts pg-boss, makes the queues, starts their workers, sets the schedules and sends the start jobs (JW6, JW7). */
   async onApplicationBootstrap(): Promise<void> {
     if (this.role.role === 'api') {
       // No connection at start: the back app starts with no database (SR12).
@@ -128,6 +129,7 @@ export class QueueService
       );
     }
     await this.setSchedules();
+    await this.sendStartJobs();
   }
 
   /** Sends a job. The API queue starts pg-boss at its first send (SR12). Null: the policy refused the job. */
@@ -251,6 +253,22 @@ export class QueueService
       ...definitions.filter((d) => !d.queueOptions.deadLetter),
       ...definitions.filter((d) => d.queueOptions.deadLetter),
     ];
+  }
+
+  /**
+   * Sends one job for each handler that needs a run now, when its queue has no open job (CW1,
+   * CW2). An error goes to the log and does not stop the start (CW4).
+   */
+  private async sendStartJobs(): Promise<void> {
+    for (const handler of this.handlers) {
+      try {
+        if (!(await handler.needsRunAtStart?.())) continue;
+        if (await this.hasOpenJobs(handler.queue)) continue;
+        await this.send(handler.queue, {});
+      } catch (error) {
+        this.log(toAppError(error, { source: 'job', location: handler.queue }));
+      }
+    }
   }
 
   /** Sets the schedules in Kyiv time and removes each schedule that no handler has (JW7). */

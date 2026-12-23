@@ -1,10 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/database/prisma.service.js';
 import type {
   JobHandler,
   JobQueueOptions,
 } from '../common/queue/job-handler.js';
-import { CurrencyRateReader } from './currency-rate-reader.js';
+import {
+  CURRENCY_SOURCE_ORDER,
+  CurrencyRateReader,
+} from './currency-rate-reader.js';
 
 export const CURRENCY_RATE_QUEUE = 'currency-rate';
 /** 09:00 Kyiv time, before the first cycle of the day. */
@@ -14,6 +17,11 @@ export const CURRENCY_RATE_QUEUE_OPTIONS: JobQueueOptions = {
   retryLimit: 3,
   retryDelay: 600,
 };
+
+/** The rows that the job writes. The row of USD is fixed. */
+const JOB_CURRENCIES = ['UAH', 'EUR'] as const;
+/** The worker start reads older rates again: 24 hours. */
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Saves the rates of the first good currency source each day (openspec changes 261223-0915, CR4,
@@ -30,7 +38,23 @@ export class CurrencyRateJob implements JobHandler {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: CurrencyRateReader,
+    @Inject(CURRENCY_SOURCE_ORDER) private readonly order: readonly string[],
   ) {}
+
+  /**
+   * True when a rate is missing, older than 24 hours or not from the main source: 09:00 is then
+   * too late (openspec change 261223-1523, CW3).
+   */
+  async needsRunAtStart(): Promise<boolean> {
+    const freshRates = await this.prisma.currencyRate.count({
+      where: {
+        currency: { in: [...JOB_CURRENCIES] },
+        source: this.order[0],
+        updatedAt: { gte: new Date(Date.now() - MAX_AGE_MS) },
+      },
+    });
+    return freshRates < JOB_CURRENCIES.length;
+  }
 
   async handle(): Promise<void> {
     const { rateDate, rates, source } = await this.reader.read(new Date());
