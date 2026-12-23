@@ -1,6 +1,6 @@
 # 261223-1514 — Development session
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: none
 Decisions: DS1–DS10 (`design.md` §1)

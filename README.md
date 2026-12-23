@@ -248,9 +248,9 @@ pnpm --filter back test:e2e
 pnpm --filter back test:db
 ```
 
-### Admin endpoints in development
+### Sign in in development
 
-The back app has no sign-in yet, so the admin endpoints return `401 Unauthorized`. In development, a token in `apps/back/.env` gives an admin session:
+The app has no real sign-in yet, so the endpoints of a customer and of an admin return `401 Unauthorized`. In development, one token gives the session of the developer, with the role `admin`:
 
 1. Make a token:
 
@@ -258,8 +258,9 @@ The back app has no sign-in yet, so the admin endpoints return `401 Unauthorized
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
    ```
 
-2. Add the line `DEV_ADMIN_TOKEN=<token>` to `apps/back/.env`, and start `pnpm dev` again.
-3. Send the token with each request (in PowerShell, write `curl.exe`):
+2. Add the line `DEV_ADMIN_TOKEN=<token>` to `apps/back/.env` and to `apps/front/.env.local`, and start `pnpm dev` again.
+3. Open <http://localhost:3001/sign-in> and click `Continue as the developer`. The back app makes the account `Developer`.
+4. To call the back app with no browser, send the token with each request (in PowerShell, write `curl.exe`):
 
    ```bash
    curl http://localhost:3000/admin/scrape-status -H "Authorization: Bearer <token>"

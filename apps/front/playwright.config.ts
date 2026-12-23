@@ -24,7 +24,8 @@ export default defineConfig({
   webServer: [
     // The mock back app (openspec change 261223-1514, DS9).
     {
-      command: "node journey/mock-back-app.ts",
+      command:
+        "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON journey/mock-back-app.ts",
       url: "http://localhost:3100/health",
       reuseExistingServer: !process.env.CI,
     },

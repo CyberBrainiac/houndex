@@ -86,6 +86,11 @@ describe("Request URL and headers", () => {
   });
 
   it("Request sends the session cookie", async () => {
+    // A response body can be read only 1 time.
+    fetchMock.mockImplementation(async () =>
+      jsonResponse(200, { success: true, data: [], statusCode: 200 }),
+    );
+
     await api.get("/vacancies");
     await api.post("/companies", { name: "Acme" });
 

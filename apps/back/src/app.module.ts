@@ -23,6 +23,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
+import { PrismaService } from './common/database/prisma.service.js';
 import { HealthModule } from './health/health.module.js';
 import { SiteFilterModule } from './site-filter/site-filter.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
@@ -37,12 +38,13 @@ import { VacancyFeedModule } from './vacancy-feed/vacancy-feed.module.js';
 
 /**
  * No sign-in exists yet, so no request has a session. In development, DEV_ADMIN_TOKEN gives an
- * admin session (openspec change 261223-1259, DA4). The sign-in change replaces this function.
+ * admin session (openspec changes 261223-1259, DA4; 261223-1514). The sign-in change replaces
+ * this function.
  */
-function createSessionVerifier(): SessionVerifier {
+function createSessionVerifier(prisma: PrismaService): SessionVerifier {
   const token = parseEnv().DEV_ADMIN_TOKEN;
   return isDevelopment() && token
-    ? new DevAdminVerifier(token)
+    ? new DevAdminVerifier(token, prisma)
     : new NoSessionVerifier();
 }
 
@@ -83,7 +85,11 @@ function createSessionVerifier(): SessionVerifier {
     // Deny by default (SEC-01.3) and the role check (SEC-01.4) (openspec change 261207-1137, AG3, AG4).
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
-    { provide: SESSION_VERIFIER, useFactory: createSessionVerifier },
+    {
+      provide: SESSION_VERIFIER,
+      useFactory: createSessionVerifier,
+      inject: [PrismaService],
+    },
     AppService,
     // The global exception filter (openspec change 261126-1154, EF2).
     { provide: ERROR_HANDLERS, useValue: backErrorHandlers },

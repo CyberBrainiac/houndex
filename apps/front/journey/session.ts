@@ -13,7 +13,9 @@ export async function signInAsCustomer(
     {
       name: "__Host-session",
       value: randomUUID(),
-      url: "http://localhost:3001",
+      // Chromium refuses a `__Host-` cookie for an http address here, but it sends the cookie to
+      // http://localhost (all ports).
+      url: "https://localhost",
       httpOnly: true,
       secure: true,
       sameSite: "Lax",

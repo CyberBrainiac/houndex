@@ -14,8 +14,8 @@ export type FrontEnv = Readonly<{
   CSP_MODE: "enforce" | "report-only";
   /** `true` in the Docker build: Next.js makes the standalone output (openspec change 261208-1526, DI10). */
   NEXT_STANDALONE?: "true";
-  /** `true`: a person can start a demo session with demo data (openspec change 261222-0651, PA5). */
-  DEMO_MODE?: "true";
+  /** The token of the back app in development, for the sign-in page (openspec change 261223-1514, DS7). */
+  DEV_ADMIN_TOKEN?: string;
 }>;
 
 /** A wrong env variable. The message names the variable, never its value (SEC-07.3). */
@@ -64,8 +64,11 @@ function schemaOf(phase: string) {
     NEXT_STANDALONE: z
       .literal("true", { error: "must be true or not set" })
       .optional(),
-    DEMO_MODE: z
-      .literal("true", { error: "must be true or not set" })
+    DEV_ADMIN_TOKEN: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{32,128}$/, {
+        error: "must have 32 to 128 characters of A-Z a-z 0-9 _ -",
+      })
       .optional(),
   });
 }

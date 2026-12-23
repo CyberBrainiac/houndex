@@ -2,10 +2,10 @@ import { CtaLink } from "@/components/cta-button";
 import { DogPicture } from "@/components/dog-picture";
 import { HEADING, SCREEN } from "@/components/styles";
 import { paths } from "@/lib/routes";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 
 export default async function HomePage() {
-  const session = await getSession();
+  const session = await getOptionalSession();
   return (
     <main className={SCREEN}>
       <DogPicture name="happy-dog-hello" />

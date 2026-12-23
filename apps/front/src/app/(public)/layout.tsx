@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { TEXT_LINK } from "@/components/styles";
 import { paths } from "@/lib/routes";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 
 /** The header and the footer of the public pages (openspec change 261222-0652, PS2). */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
-  const session = await getSession();
+  const session = await getOptionalSession();
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-500 p-4">
