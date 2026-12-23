@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// Tests of change 261208-1525. Names come from
-// openspec/changes/261208-1525-editorconfig/specs/repo-config/spec.md.
+// Tests of the changes 261208-1525 and 261223-1016. Names come from
+// openspec/specs/repo-config/spec.md.
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (file) => readFile(join(REPO, file), 'utf8');
@@ -57,5 +57,25 @@ describe('Editor settings', () => {
     const editor = sections(await read('.editorconfig'));
 
     assert.equal(editor['*.md'].trim_trailing_whitespace, 'false');
+  });
+});
+
+/** The variable names of an .env.example text, with the names in comments (`# PORT=3000`). */
+function envNames(text) {
+  return [...text.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
+}
+
+describe('Env variables of the dev task', () => {
+  it('Dev task passes the variables of both apps', async () => {
+    const { tasks } = JSON.parse(await read('turbo.json'));
+    const names = [
+      ...envNames(await read('apps/back/.env.example')),
+      ...envNames(await read('apps/front/.env.example')),
+    ].filter((name) => !name.startsWith('NEXT_PUBLIC_'));
+
+    assert.ok(names.includes('DATABASE_URL'));
+    for (const name of names) {
+      assert.ok(tasks.dev.passThroughEnv?.includes(name), name);
+    }
   });
 });

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv as parseEnvFile } from 'node:util';
 import { EnvError, parseEnv } from './env.js';
 
 // Unit tests of change 261207-1139. Names come from
@@ -153,5 +155,19 @@ describe('Scraper sites variable', () => {
     expect(error).toBeInstanceOf(EnvError);
     expect((error as EnvError).message).toContain('SCRAPER_SITES');
     expect((error as EnvError).message).not.toContain('workua');
+  });
+});
+
+// Change 261223-1016.
+describe('Env example of the back app', () => {
+  it('Copy of the example passes the check (SEC-07.3)', () => {
+    const example = readFileSync(
+      new URL('../../../.env.example', import.meta.url),
+      'utf8',
+    );
+
+    expect(parseEnv({ ...parseEnvFile(example), ...base })).toEqual(
+      parseEnv(base),
+    );
   });
 });
