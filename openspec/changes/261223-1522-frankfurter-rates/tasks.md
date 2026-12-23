@@ -12,11 +12,11 @@ Run `pnpm --filter back test frankfurter env`. Expected failure: `frankfurter.so
 
 ## 2. Code (step 5)
 
-- [ ] `apps/back/src/common/outbound/allowed-hosts.ts` — `api.frankfurter.dev` (CF3, SEC-08.1).
-- [ ] NEW `apps/back/src/currency-rate/sources/frankfurter.source.ts` — the URL, the schema and `FrankfurterSource` (CF1, CF2, SEC-08.5).
-- [ ] `currency-source-ids.ts` and `currency-rate.module.ts` — add the source.
-- [ ] `apps/back/src/common/config/env.ts` and `apps/back/.env.example` — the new default (CF4).
-- [ ] `openspec/project.md` (§3 and "Environment variables") and `docs/scraper-architecture.md` §5.3 — the second source and the default.
+- [x] `apps/back/src/common/outbound/allowed-hosts.ts` — `api.frankfurter.dev` (CF3, SEC-08.1).
+- [x] NEW `apps/back/src/currency-rate/sources/frankfurter.source.ts` — the URL, the schema and `FrankfurterSource` (CF1, CF2, SEC-08.5).
+- [x] `currency-source-ids.ts` and `currency-rate.module.ts` — add the source.
+- [x] `apps/back/src/common/config/env.ts` and `apps/back/.env.example` — the new default (CF4).
+- [x] `openspec/project.md` (§3 and "Environment variables") and `docs/scraper-architecture.md` §5.3 — the second source and the default.
 - [ ] Run the reader one time with `CURRENCY_RATE_SOURCES=frankfurter` and the real API. Write the two rates in the results.
 - [ ] At the archive (README §9): merge the deltas.
 

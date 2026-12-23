@@ -103,7 +103,7 @@ const envSchema = z.object({
       { error: CURRENCY_SOURCES_ERROR },
     )
     .transform((value) => toList(value) as CurrencySourceId[])
-    .default((): CurrencySourceId[] => ['nbu']),
+    .default((): CurrencySourceId[] => ['nbu', 'frankfurter']),
   // The admin session of the developer, only in development. Optional: no value, no session
   // (openspec change 261223-1259, DA1).
   DEV_ADMIN_TOKEN: z

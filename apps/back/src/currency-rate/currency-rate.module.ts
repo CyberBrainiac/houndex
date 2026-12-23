@@ -7,10 +7,14 @@ import {
   CurrencyRateReader,
 } from './currency-rate-reader.js';
 import type { CurrencyRateSource } from './currency-rate-source.js';
+import { FrankfurterSource } from './sources/frankfurter.source.js';
 import { NbuSource } from './sources/nbu.source.js';
 
 /** All currency sources. CURRENCY_RATE_SOURCES gives the used ones and their order. */
-const currencySources: CurrencyRateSource[] = [new NbuSource(fetchJson)];
+const currencySources: CurrencyRateSource[] = [
+  new NbuSource(fetchJson),
+  new FrankfurterSource(fetchJson),
+];
 
 /**
  * The provider that CurrencyRateJob injects in the worker (openspec changes 261223-0915, CR4,
