@@ -1,6 +1,6 @@
 # Design — 261223-0911 User account tables and API
 
-The full picture of the user tables is in [`docs/user-data-architecture.md`](../../../docs/user-data-architecture.md).
+The full picture of the user tables is in [`docs/user-data-architecture.md`](../../../../docs/user-data-architecture.md).
 
 ## 1. Decisions
 

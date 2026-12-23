@@ -227,7 +227,7 @@ flowchart LR
 
 | Change        | Title                                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------------------- |
-| `261223-0911` | [User account tables and API](../openspec/changes/261223-0911-user-account/proposal.md)                  |
+| `261223-0911` | [User account tables and API](../openspec/changes/archive/261223-0911-user-account/proposal.md)          |
 | `261223-0912` | [Site filter catalog](../openspec/changes/261223-0912-site-filter-catalog/proposal.md)                   |
 | `261223-0913` | [Site filters in the scraper requests](../openspec/changes/261223-0913-site-filter-requests/proposal.md) |
 | `261223-0914` | [Search request tables and API](../openspec/changes/261223-0914-search-request-api/proposal.md)          |
