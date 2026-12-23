@@ -235,7 +235,7 @@ describe('Admin session in development', () => {
     for (const headers of [
       { Authorization: `Bearer ${token}` },
       { Cookie: `__Host-session=${token}` },
-    ]) {
+    ] as Record<string, string>[]) {
       expectSafeError(await getAdmin(headers), 401);
     }
   });

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { SiteSearchProgress } from '@repo/shared';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import type { MockInstance } from 'vitest';
 import type { SessionUser } from '../src/common/auth/session-user.js';
 import type { SessionVerifier } from '../src/common/auth/session-verifier.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
@@ -32,6 +33,7 @@ let user: SessionUser | null;
 const verifier: SessionVerifier = { verify: async () => user };
 /** The queues with an open job, for example `scrape-site-dou`. */
 let openQueues: Set<string>;
+let hasOpenJobs: MockInstance<QueueSender['hasOpenJobs']>;
 /** The ID of R1. */
 let r1: number;
 
@@ -52,9 +54,9 @@ beforeEach(async () => {
   });
   vi.spyOn(QueueSender.prototype, 'send').mockResolvedValue('job-1');
   openQueues = new Set();
-  vi.spyOn(QueueSender.prototype, 'hasOpenJobs').mockImplementation(
-    async (queue) => openQueues.has(queue),
-  );
+  hasOpenJobs = vi
+    .spyOn(QueueSender.prototype, 'hasOpenJobs')
+    .mockImplementation(async (queue) => openQueues.has(queue));
   user = USER_A;
   r1 = await save('post', '/search-requests', ['react']);
 });
@@ -162,12 +164,10 @@ describe('State of the search on each site', () => {
   });
 
   it('Search that ends during the request is done', async () => {
-    vi.mocked(QueueSender.prototype.hasOpenJobs).mockImplementation(
-      async (queue) => {
-        if (queue === 'scrape-site-dou') await scraped('dou', 'react', 0);
-        return false;
-      },
-    );
+    hasOpenJobs.mockImplementation(async (queue) => {
+      if (queue === 'scrape-site-dou') await scraped('dou', 'react', 0);
+      return false;
+    });
 
     expect(await progressOf('dou')).toMatchObject({ state: 'done' });
   });

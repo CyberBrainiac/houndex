@@ -117,7 +117,7 @@ describe("Search progress on the feed", () => {
     const app = startMockBackApp(VACANCY_STORE);
     app.answer(
       "GET /search-progress",
-      failure(500, "INTERNAL_ERROR", "Internal server error"),
+      failure(500, "INTERNAL_SERVER_ERROR", "Internal Server Error"),
     );
     renderFeature(<VacancyFeed filters={{ page: 1 }} />);
     // The API layer sends a failed GET request again.

@@ -213,6 +213,7 @@ All endpoints need a session. The `/admin` endpoints need the role `admin`. A mi
 | `GET /search-requests/:id`       | One search request                                                     | `261223-0914` |
 | `PUT /search-requests/:id`       | Changes it                                                             | `261223-0914` |
 | `DELETE /search-requests/:id`    | Deletes it and keeps its history                                       | `261223-0914` |
+| `GET /search-progress`           | The state of the search on each site: `searching`, `done` or `failed`  | `261223-1516` |
 | `PUT /vacancies/:id/status`      | Sets the status of a vacancy                                           | `261223-0916` |
 | `GET /vacancies`                 | The feed. Filters: `status`, `minSalary`, `keyword`, `searchRequestId` | `261223-0917` |
 | `GET /vacancies/:id`             | All data of a vacancy and `foundBy`                                    | `261223-0917` |
