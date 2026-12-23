@@ -4,8 +4,8 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/site-filter/site-filter-rules.spec.ts` — "Rules of a catalog".
-- [ ] NEW `apps/back/test/site-filter.db-spec.ts` — the other requirements. Build the app with `createTestApp({ verifier })`.
+- [x] NEW `apps/back/src/site-filter/site-filter-rules.spec.ts` — "Rules of a catalog".
+- [x] NEW `apps/back/test/site-filter.db-spec.ts` — the other requirements. Build the app with `createTestApp({ verifier })`.
 
 Run `pnpm --filter back test site-filter` and `pnpm --filter back test:db site-filter`. Expected failure: the files of `apps/back/src/site-filter/` do not exist.
 
