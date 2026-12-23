@@ -25,7 +25,7 @@ Run `pnpm --filter back test vacancy-view` and `pnpm --filter back test:db vacan
 - [x] `openspec/project.md` §1 — the features that exist. §3 — row `apps/back/src/vacancy-feed/`. §4 — the maximum of `skip`.
 - [x] `openspec/README.md` §10 — the term "Main posting" with `(NEW in change 261223-0917)`.
 - [x] `docs/user-data-architecture.md` — set the status of the endpoints to "built".
-- [ ] At the archive (README §9): make `openspec/specs/vacancy-feed/spec.md`, merge the delta into `input-validation`.
+- [x] At the archive (README §9): make `openspec/specs/vacancy-feed/spec.md`, merge the delta into `input-validation`.
 
 ## 3. Checks
 

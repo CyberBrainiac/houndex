@@ -1,6 +1,6 @@
 # 261223-0917 — Vacancy feed API
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261223-0914 (search request links), 261223-0915 (`monthlySalaryUsdSql()`), 261223-0916 (`user_vacancy`, `vacancyAccessSql()`)
 Decisions: VA1–VA9 (`design.md` §1)
