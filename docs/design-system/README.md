@@ -97,7 +97,7 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 - Shape: a big rounded head (about half the height), a small sitting body, long droopy ears, stubby legs.
 - Face: two ink-blob eyes of the same size, each with one dot highlight in the same place, and a blob nose. A sad dog has heavy sad brows, a short frown and its tail down. A happy dog has raised brows, pink cheeks, a smile with the tongue out and a wagging tail.
 - One small story detail for each dog, kind and never gross: a plaster cross and a tear when it is hurt, a question mark when it is lost, a heart, a bone or a waving paw when it is happy. No blood, no wounds, no extra heads.
-- Keep real dog anatomy: ears stay the `dog-fur-dark` color and hang down; they never flip inside out. Keep the ground clear: no dark blobs near the dog.
+- Keep real dog anatomy: ears stay the `dog-fur-dark` color and hang down; they never flip inside out. A raised paw bends at the elbow and stays close to the chest, pads toward the viewer. Keep the ground clear: no dark blobs near the dog.
 - Color: flat `dog-*` fills with no gradients, and a light grain over the backdrop.
 - Backdrop: a `dog-paper` blob behind the dog, so the picture reads on a light and a dark page. The picture is transparent outside the blob.
 - Story: the dog acts out the screen. It is hurt for an error, lost for a page that does not exist, and happy for a success.
