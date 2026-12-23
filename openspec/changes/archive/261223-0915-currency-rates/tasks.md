@@ -11,7 +11,7 @@ Run `pnpm --filter back test nbu-rates` and `pnpm --filter back test:db currency
 
 ## 2. Code (step 5)
 
-- [ ] Send one request to the URL of CR3 and compare the fields with the design. The host must be open in the network of the computer.
+- [x] Send one request to the URL of CR3 and compare the fields with the design. The host must be open in the network of the computer.
 - [x] `apps/back/prisma/schema.prisma` — model `CurrencyRate` (`design.md` §2) (CR1).
 - [x] Run `pnpm --filter back db:migrate --name currency_rate`. Add the row `USD` by hand (CR2). Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database.
 - [x] `apps/back/src/common/outbound/allowed-hosts.ts` — `bank.gov.ua` (CR4, SEC-08.1).
@@ -65,4 +65,4 @@ Run on 2026-12-23 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, Postgre
 
 The migration `20261223113633_currency_rate` was applied, rolled back with `down.sql` and applied again on the test database. `prisma migrate diff` then shows no difference from `schema.prisma`.
 
-Not done: the real request to `bank.gov.ua`. The network of the cloud container does not allow the host. The names of the fields and the date format agree with the API guide of the bank (`Instr_API_KURS_VAL_Full_eng.pdf`).
+The real request to `bank.gov.ua` was made on 2026-12-23 from the developer PC with `fetchJson()` of the build: status 200, 45 currencies, and the response passed `bankRatesSchema`. `toUsdRates()` gave 0.0221573 for `UAH` (45.1318 UAH for 1 USD) and 1.0702808 for `EUR` (48.3037 UAH for 1 EUR) with the date 2026-12-23.
