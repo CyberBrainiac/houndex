@@ -134,6 +134,12 @@ The main posting SHALL give the title, the company, the salary, the place, the d
 - **WHEN** `toVacancy()` runs
 - **THEN** `salary` is null, and `closed` is false
 
+#### Scenario: Latest posting and then the lowest ID comes first
+
+- **GIVEN** a vacancy has 3 active postings with no salary: an old one, and 2 newer ones with the same publication date
+- **WHEN** `toVacancy()` runs
+- **THEN** the title comes from the newer posting with the lower ID
+
 ### Requirement: Data of one vacancy
 
 `GET /vacancies/:id` SHALL return `200 OK` with all data of a vacancy that the session user has access to, also when it is closed, old or hidden. `foundBy` SHALL name each search request, site, keyword and filter list that found it. It SHALL NOT name a search that ended before the match. No access SHALL give `404 Not Found`. The request SHALL NOT change the status.

@@ -4,9 +4,9 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/vacancy-feed/vacancy-view.spec.ts` — "Main posting of a vacancy".
-- [ ] NEW `apps/back/test/vacancy-feed.db-spec.ts` — the other requirements. Build the app with `createTestApp({ verifier })`. Set the time with `vi.setSystemTime()`.
-- [ ] `apps/back/test/input-validation.e2e-spec.ts` — "Page size".
+- [x] NEW `apps/back/src/vacancy-feed/vacancy-view.spec.ts` — "Main posting of a vacancy".
+- [x] NEW `apps/back/test/vacancy-feed.db-spec.ts` — the other requirements. Build the app with `createTestApp({ verifier })`. Set the time with `vi.setSystemTime()`.
+- [x] `apps/back/test/input-validation.e2e-spec.ts` — "Page size".
 
 Run `pnpm --filter back test vacancy-view` and `pnpm --filter back test:db vacancy-feed`. Run `pnpm --filter back test:e2e input-validation`. Expected failure: the files of `apps/back/src/vacancy-feed/` do not exist, and a large `skip` gives `200`.
 

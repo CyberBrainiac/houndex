@@ -1,6 +1,6 @@
 # 261223-0917 — Vacancy feed API
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261223-0914 (search request links), 261223-0915 (`monthlySalaryUsdSql()`), 261223-0916 (`user_vacancy`, `vacancyAccessSql()`)
 Decisions: VA1–VA9 (`design.md` §1)
@@ -31,7 +31,7 @@ Today the scraper saves the vacancies, but no endpoint gives them to the front a
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `vacancy-feed` (NEW): 6 ADDED requirements, 28 scenarios. `input-validation`: 1 MODIFIED, 3 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `vacancy-feed` (NEW): 6 ADDED requirements, 29 scenarios. `input-validation`: 1 MODIFIED, 3 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `PageQueryDto`, `freshPostingSql()` exist. `normalizeText()` is the new name of `clean()` in `site-query.service.ts`. `monthlySalaryUsdSql()`, `vacancyAccessSql()` and the lists of the statuses come from the changes in `Depends on`. The other names are marked NEW.
 - [x] 3. No conflict — `GET /vacancies/:id` and `PUT /vacancies/:id/status` (change `261223-0916`) are different routes.
 - [x] 4. Decisions — VA1–VA3: "Feed of a customer". VA4: "Filters of the feed". VA5: "Pages of the lists". VA6: "Main posting of a vacancy". VA7: "Data of one vacancy". VA8: "Applications of a customer". VA9: "List has no private fields".
