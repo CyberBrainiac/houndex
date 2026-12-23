@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A daily job of the worker keeps the scraper data small: at 03:00 Kyiv time it deletes the page snapshots that are older than 30 days, in short statements. The closing check of the postings comes with the user statuses (MVP-10).
+A daily job of the worker keeps the scraper data small: at 03:00 Kyiv time it deletes the page snapshots that are older than 30 days, in short statements. A later change adds the closing check of the postings with a user status (MVP-10).
 
 Shared data of the examples:
 

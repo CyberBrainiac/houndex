@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { SafeResponse } from '../../common/outbound/index.js';
+import type { SiteFilterService } from '../../site-filter/site-filter.service.js';
 import type { SiteQuery } from '../../site-query/site-query.types.js';
 import { ScrapeError } from '../errors/scrape.error.js';
 import type { RunLogService } from '../run-log.service.js';
@@ -23,10 +24,10 @@ import {
 } from './test-adapter.js';
 import type { DraftState, VacancySink } from './vacancy-sink.js';
 
-// Unit tests of change 261217-1331. Names come from
-// openspec/changes/261217-1331-scrape-engine/specs/scrape-engine/spec.md.
-// The engine gets a fake safeFetch() with the fixture pages, a fake sink and a fake
-// SnapshotService. `today` is 2026-12-17.
+// Unit tests of the changes 261217-1331 and 261223-0913. Names come from
+// openspec/specs/scrape-engine/spec.md.
+// The engine gets a fake safeFetch() with the fixture pages, a fake sink, a fake
+// SnapshotService and a fake SiteFilterService. `today` is 2026-12-17.
 
 const P1 = listUrl('node.js', null);
 const P2 = listUrl('node.js', 'p2');
@@ -82,6 +83,9 @@ function setup(adapter: SiteAdapter, routes: Routes) {
       async () => null,
     ),
   };
+  const siteFilters = {
+    paramsOf: vi.fn<SiteFilterService['paramsOf']>(async () => []),
+  };
   const controller = new AbortController();
   const progress = vi.fn(async () => {});
   const context: RunContext = {
@@ -95,6 +99,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     snapshots as unknown as SnapshotService,
     runLog as unknown as RunLogService,
     fetch,
+    siteFilters as unknown as SiteFilterService,
   );
   const session: RunSession = engine.startRun('dou', context);
   const urls = () => fetch.mock.calls.map((call) => call[0]);
@@ -106,6 +111,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     sink,
     snapshots,
     runLog,
+    siteFilters,
     controller,
     context,
     progress,
@@ -237,6 +243,30 @@ describe('Stop rules', () => {
     const warnings = JSON.stringify(warnSpy.mock.calls);
     expect(warnings).toContain('loop');
     expect(warnings).toContain('dou');
+  });
+});
+
+describe('Parameters of a site query', () => {
+  it('Each page gets the parameters', async () => {
+    const adapter = testAdapter();
+    const listRequest = vi.spyOn(adapter, 'listRequest');
+    const { session, siteFilters } = setup(adapter, {
+      [P1]: page(P1, listPage(freshCards(2, 'a'), 'p2')),
+      [P2]: page(P2, listPage(freshCards(2, 'b'))),
+    });
+    const params = [{ param: 'exp', value: '1-3' }];
+    siteFilters.paramsOf.mockResolvedValue(params);
+    const filters = [{ name: 'exp', value: '1-3' }];
+    const query = { ...siteQuery(), filters };
+
+    await session.run(query);
+
+    expect(siteFilters.paramsOf).toHaveBeenCalledTimes(1);
+    expect(siteFilters.paramsOf).toHaveBeenCalledWith('dou', filters);
+    expect(listRequest.mock.calls).toEqual([
+      [query, null, params],
+      [query, 'p2', params],
+    ]);
   });
 });
 

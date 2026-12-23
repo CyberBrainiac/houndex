@@ -1,5 +1,6 @@
 // Public entry of @repo/shared. Export every shared file from here.
 // Relative imports need the .js extension (nodenext).
+export type { Account } from './account.js';
 export type {
   ApiResponse,
   BaseResponse,
@@ -29,6 +30,13 @@ export type {
   ScrapeSiteStatus,
   ScrapeStatus,
 } from './scrape-status.js';
+export { SEARCH_REQUEST_LIMITS } from './search-request.js';
+export type { SearchRequest, SearchSiteFilter } from './search-request.js';
+export type {
+  SiteFilterGroup,
+  SiteFilterInfo,
+  SiteFilterOption,
+} from './site-filter.js';
 export { wait } from './utils/async.js';
 export {
   formatKyivDate,
@@ -43,3 +51,13 @@ export { parseSalaryText } from './utils/salary.js';
 export type { SalaryCurrency, SalaryText } from './utils/salary.js';
 export { collapseSpaces } from './utils/string.js';
 export { safeHttpUrl, safeRedirectPath } from './utils/url.js';
+export { APPLICATION_STATUSES, VACANCY_STATUSES } from './vacancy-status.js';
+export type { ChosenStatus, VacancyStatus } from './vacancy-status.js';
+export type {
+  Vacancy,
+  VacancyDetails,
+  VacancyFoundBy,
+  VacancyPage,
+  VacancySalary,
+  VacancySource,
+} from './vacancy.js';

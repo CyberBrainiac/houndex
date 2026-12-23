@@ -3,12 +3,11 @@ import { ALLOWED_HOSTS } from '../../../common/outbound/allowed-hosts.js';
 import { HostLimiter } from '../../../common/outbound/host-limiter.js';
 import type { SiteQuery } from '../../../site-query/site-query.types.js';
 import { postingDraftSchema } from '../../engine/posting-draft.js';
-import { ScrapeError } from '../../errors/scrape.error.js';
 import { res } from '../../test-utils.js';
 import { DjinniAdapter } from './djinni.adapter.js';
 
-// Unit tests of change 261217-1344. Names come from
-// openspec/changes/261217-1344-djinni-adapter/specs/djinni-adapter/spec.md.
+// Unit tests of the changes 261217-1344 and 261223-0913. Names come from
+// openspec/specs/djinni-adapter/spec.md.
 
 const SEARCH =
   'https://djinni.co/jobs/?all_keywords=node.js&search_type=basic-search';
@@ -29,13 +28,13 @@ function pageRes(name: string, url = SEARCH) {
   );
 }
 
-/** The `djinni` site query with the keyword `node.js` and the filters. */
-function query(filters: object[] = []): SiteQuery {
+/** The `djinni` site query with the keyword `node.js`. */
+function query(): SiteQuery {
   return {
     id: 1,
     site: 'djinni',
     keyword: 'node.js',
-    filters,
+    filters: [],
     hash: '0'.repeat(64),
     pinned: true,
     createdAt: new Date('2026-12-17T10:00:00Z'),
@@ -66,24 +65,22 @@ afterEach(() => {
 
 describe('Search request of Djinni', () => {
   it('First page of a keyword', () => {
-    expect(adapter.listRequest(query(), null).url).toBe(SEARCH);
+    expect(adapter.listRequest(query(), null, []).url).toBe(SEARCH);
   });
 
   it('Next page of a keyword', () => {
-    expect(adapter.listRequest(query(), '2').url).toBe(`${SEARCH}&page=2`);
+    expect(adapter.listRequest(query(), '2', []).url).toBe(`${SEARCH}&page=2`);
   });
 
-  it('Djinni filter is refused', () => {
-    const run = () =>
-      adapter.listRequest(query([{ name: 'exp_level', value: '2y' }]), null);
+  it('Djinni filters go to the URL', () => {
+    const params = [
+      { param: 'exp_level', value: '2y' },
+      { param: 'exp_level', value: '3y' },
+    ];
 
-    expect(run).toThrow(ScrapeError);
-    expect(run).toThrow(/exp_level/);
-    try {
-      run();
-    } catch (error) {
-      expect((error as ScrapeError).kind).toBe('internal');
-    }
+    expect(adapter.listRequest(query(), '2', params).url).toBe(
+      `${SEARCH}&exp_level=2y&exp_level=3y&page=2`,
+    );
   });
 });
 

@@ -34,6 +34,8 @@ class FakeBoss extends EventEmitter {
   schedule = vi.fn(async () => {});
   unschedule = vi.fn(async () => {});
   getSchedules = vi.fn(async () => this.schedules);
+  /** The queue has no job. */
+  findJobs = vi.fn(async (_name: string, _options?: object) => []);
   send = vi.fn(async (_name: string, _data?: object, _options?: object) => {
     this.calls.push('send');
     return 'job-1';
@@ -292,5 +294,20 @@ describe('Send-only queue in the API', () => {
 
     expect(boss.start).toHaveBeenCalledTimes(2);
     expect(boss.send).toHaveBeenCalledTimes(1);
+  });
+
+  // Change 261223-1300.
+  it('First read of the jobs starts the API queue', async () => {
+    const service = new QueueService(factory, [], log, {
+      role: 'api',
+      queues: [{ queue: 'scrape-site-dou', queueOptions: options }],
+    });
+    await service.onApplicationBootstrap();
+
+    const result = await service.hasOpenJobs('scrape-site-dou');
+
+    expect(result).toBe(false);
+    expect(boss.start).toHaveBeenCalledTimes(1);
+    expect(boss.createQueue).toHaveBeenCalledWith('scrape-site-dou', options);
   });
 });

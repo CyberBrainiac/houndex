@@ -5,6 +5,7 @@ import { PgBoss } from 'pg-boss';
 import { DatabaseModule } from '../src/common/database/database.module.js';
 import type { JobContext } from '../src/common/queue/job-handler.js';
 import { QueueModule } from '../src/common/queue/queue.module.js';
+import { QueueSender } from '../src/common/queue/queue-sender.js';
 import { TestJobHandler } from './helpers/test-job.handler.js';
 import type { TestJobData } from './helpers/test-job.handler.js';
 
@@ -148,5 +149,54 @@ describe('Graceful stop of jobs', () => {
     expect(await waitForState(handler.queue, id, 'completed')).toBe(
       'completed',
     );
+  });
+});
+
+// Change 261223-1300: the queue of the API reads the jobs, and no worker runs.
+describe('Open jobs of a queue', () => {
+  let queue: string;
+
+  beforeEach(async () => {
+    queue = newQueue();
+    queues.push(queue);
+    const queueOptions = { retryLimit: 1, retryDelay: 60 };
+    worker = await Test.createTestingModule({
+      imports: [QueueModule.forApi([{ queue, queueOptions }])],
+    }).compile();
+    await sender.createQueue(queue, queueOptions);
+  });
+
+  const hasOpenJobs = () =>
+    (worker as INestApplicationContext).get(QueueSender).hasOpenJobs(queue);
+
+  it('Open job is found', async () => {
+    const id = (await sender.send(queue, { n: 1 })) as string;
+    expect(await waitForState(queue, id, 'created')).toBe('created');
+    expect(await hasOpenJobs()).toBe(true);
+
+    await sender.fetch(queue);
+    expect(await waitForState(queue, id, 'active')).toBe('active');
+    expect(await hasOpenJobs()).toBe(true);
+
+    await sender.fail(queue, id);
+    expect(await waitForState(queue, id, 'retry')).toBe('retry');
+    expect(await hasOpenJobs()).toBe(true);
+  });
+
+  it('Ended job is not open', async () => {
+    const completed = (await sender.send(queue, { n: 1 })) as string;
+    await sender.fetch(queue);
+    await sender.complete(queue, completed);
+    const failed = (await sender.send(
+      queue,
+      { n: 2 },
+      { retryLimit: 0 },
+    )) as string;
+    await sender.fetch(queue);
+    await sender.fail(queue, failed);
+    expect(await waitForState(queue, completed, 'completed')).toBe('completed');
+    expect(await waitForState(queue, failed, 'failed')).toBe('failed');
+
+    expect(await hasOpenJobs()).toBe(false);
   });
 });

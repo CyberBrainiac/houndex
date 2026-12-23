@@ -4,13 +4,13 @@ This page explains how the vacancy scrapers work: the parts, the data flow, the 
 
 The OpenSpec changes hold the requirements, the table schemas and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: architecture decided on 2026-12-17. No code exists yet. The research behind the decisions (the site checks, the tool and queue comparison, the test run from the server on 2026-12-15) is in the git history of this file, commit `66db33e`.
+Status: architecture decided on 2026-12-17. Built, except the alert channel, the closing check and the future work (section 13). The research behind the decisions (the site checks, the tool and queue comparison, the test run from the server on 2026-12-15) is in the git history of this file, commit `66db33e`.
 
 ## 1. Terms
 
 | Term              | Meaning                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search request    | A saved request of a user (MVP-07): keywords, filters, exclusion words, minimum salary.                                                           |
+| Search request    | A saved request of a user (MVP-07, change `261223-0914`): keywords, filters, exclusion words, minimum salary.                                     |
 | Site query        | One site, one normalized keyword and the sorted filters of that site. Equal site queries of different users are stored and scraped once (MVP-13). |
 | Adapter           | The code of one site: request build, response parse, card schema, conversion to the common vacancy shape.                                         |
 | Cycle             | One scheduled scrape of all enabled sites (10:00 and 18:00, Kyiv time).                                                                           |
@@ -37,7 +37,7 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - Each vacancy links to its original page (`url`). Happy Monday requires this.
 - DOU: the scraper reads the public RSS feeds with no consent request. The DOU rules (p. 2.5) forbid automated collection with no consent, and the developer accepts this risk. When DOU asks to stop, turn off the DOU adapter at once and delete the DOU vacancies:
   1. Remove `dou` from `SCRAPER_SITES` and restart the worker.
-  2. In the worker container, run `node dist/vacancy/delete-site-data.cli.js dou`. In one transaction, it deletes the DOU postings and their matches, the vacancies with no posting left and the DOU snapshots, and logs the counts. The site queries stay.
+  2. In the worker container, run `node dist/vacancy/delete-site-data.cli.js dou`. In one transaction, it deletes the DOU postings and their matches, the vacancies with no posting left with their user statuses, and the DOU snapshots, and logs the counts. The site queries stay.
 - No hard limit on the number of requests to a site. Soft pacing controls the load (section 5.2).
 
 ## 3. Main decisions
@@ -74,14 +74,14 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - `baseSalary` is there only when the vacancy has an exact salary. Other cards show only a salary level (`$` to `$$$$`) in the HTML: the adapter does not read it, because it is not a range and the HTML changes more often than the JSON.
 - `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty, in English).
 - An anonymous vacancy has no company.
-- Filters of Djinni come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
+- The filters of a site query go to the URL before `page`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`). Djinni ignores an unknown filter key or value and returns all vacancies of the keyword.
 - `robots.txt` allows `/jobs`.
 
 **DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
-- Filters of DOU come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
+- The filters of a site query go to the URL after `search`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`).
 - Cloudflare is in front of the site, but it sends no challenge to the server.
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
@@ -134,14 +134,23 @@ flowchart LR
 
 All jobs are pg-boss jobs in the worker process. The times are Kyiv time (`Europe/Kyiv`).
 
-| Job                | When                                       | What it does                                                                                                                                                                 | Settings                                                                                                                                                                               |
-| ------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cycle job          | Cron `0 10,18 * * *`                       | Makes a `scrape_cycle` row for the start hour with a deadline 50 minutes later (for example 10:50), and adds one site job for each enabled site (`SCRAPER_SITES`).           | Queue `scrape-cycle`, `retryLimit: 2`, `retryDelay: 60`. A retry in the same hour reuses the cycle (unique `slot`)                                                                     |
-| Site job           | Added by the cycle job                     | Does the active site queries of its site one after another. Skips the site queries that are already done in this cycle. The engine runs behind the port `SITE_QUERY_RUNNER`. | Queue `scrape-site-<site>`, policy `stately`, one job at a time. `singletonKey` `cycle-<cycleId>`. `retryLimit: 2`, `retryDelay: 120`, `expireInSeconds: 7200`, `heartbeatSeconds: 60` |
-| New site query job | When a user makes a site query that is new | Scrapes this one site query at once, so the user does not wait for the next cycle. Skips a site query that a run did in the last 60 minutes.                                 | Queue of its site, `singletonKey` `query-<siteQueryId>`: it waits while the site job runs. The API sends it with `ScrapeRequestService.requestNewQuery()`                              |
-| Stale check        | Cron `*/5 * * * *`                         | Finds stale runs and sends `job.stale`: one event for each site in a cycle, or for each query run. It does not change a run.                                                 | Queue `scrape-stale-check`, `retryLimit: 0` (`StaleCheckJob`, change `261217-1357`)                                                                                                    |
-| Daily maintenance  | Cron `0 3 * * *`                           | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). The closing check (section 6.3) comes with the user statuses (MVP-10).                    | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
-| Digest job         | Own schedule (MVP-11, MVP-12)              | Selects the new canonical vacancies for each user and sends them. Not a part of the scraper.                                                                                 | —                                                                                                                                                                                      |
+| Job                | When                                                                                      | What it does                                                                                                                                                                                   | Settings                                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cycle job          | Cron `0 10,18 * * *`                                                                      | Makes a `scrape_cycle` row for the start hour with a deadline 50 minutes later (for example 10:50), and adds one site job for each enabled site (`SCRAPER_SITES`).                             | Queue `scrape-cycle`, `retryLimit: 2`, `retryDelay: 60`. A retry in the same hour reuses the cycle (unique `slot`)                                                                     |
+| Site job           | Added by the cycle job                                                                    | Does the active site queries of its site one after another. Skips the site queries that are already done in this cycle. The engine runs behind the port `SITE_QUERY_RUNNER`.                   | Queue `scrape-site-<site>`, policy `stately`, one job at a time. `singletonKey` `cycle-<cycleId>`. `retryLimit: 2`, `retryDelay: 120`, `expireInSeconds: 7200`, `heartbeatSeconds: 60` |
+| New site query job | When a search request starts to use a site query that no run scraped in the last 16 hours | Scrapes this one site query at once, so the user does not wait for the next cycle. Skips a site query that a run did in the last 60 minutes.                                                   | Queue of its site, `singletonKey` `query-<siteQueryId>`: it waits while the site job runs. The API sends it with `ScrapeRequestService.requestNewQuery()`                              |
+| Stale check        | Cron `*/5 * * * *`                                                                        | Finds stale runs and sends `job.stale`: one event for each site in a cycle, or for each query run. It does not change a run.                                                                   | Queue `scrape-stale-check`, `retryLimit: 0` (`StaleCheckJob`, change `261217-1357`)                                                                                                    |
+| Daily maintenance  | Cron `0 3 * * *`                                                                          | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). A later change adds the closing check (section 6.3).                                                        | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
+| Currency rates     | Cron `0 9 * * *`                                                                          | Reads the UAH and EUR rates of the National Bank of Ukraine (`bank.gov.ua`) and writes their USD value to `currency_rate` for the salary filter of the feed. A failed run keeps the old rates. | Queue `currency-rate`, `retryLimit: 3`, `retryDelay: 600` (`CurrencyRateJob`, change `261223-0915`)                                                                                    |
+| Digest job         | Own schedule (MVP-11, MVP-12)                                                             | Selects the new canonical vacancies for each user and sends them. Not a part of the scraper.                                                                                                   | —                                                                                                                                                                                      |
+
+**Manual cycle** (change `261223-1300`). The admin starts a cycle with `POST /admin/scrape-cycles`. The back app makes the `scrape_cycle` row and sends the site jobs itself, with the same code as the cycle job (`apps/back/src/scrape/scrape-cycle.ts`).
+
+- The response is `202` with `cycleId` and `sites`. The endpoint of section 5.4 shows the progress.
+- One scrape at a time: while the queue of an enabled site has an open job (`created`, `retry` or `active`, also a query job), the response is `409` with the code `SCRAPE_IN_PROGRESS`.
+- The `slot` is the start of the minute. With the start of the hour, a second start in the same hour skips all site queries, because the cycle has done them.
+- A scheduled cycle does not check for a manual cycle. Its site jobs wait in the queues of the sites.
+- A customer cannot start a cycle. The new site queries of a customer get query jobs.
 
 A site job in one cycle:
 
@@ -210,7 +219,7 @@ The log has no request bodies, no cookies, no tokens and no HR contacts (SEC-10.
 
 ### 6.1 Tables
 
-The names are a draft. The specs give the columns. The tables of the users (`search_request`, `search_request_site_query` and the statuses) are in [`user-data-architecture.md`](user-data-architecture.md).
+The names are a draft. The specs give the columns. The tables of the users (`search_request`, `search_request_site_query`, `user_vacancy` and `user_vacancy_event`) are in [`user-data-architecture.md`](user-data-architecture.md).
 
 Search and vacancy data:
 
@@ -235,10 +244,10 @@ erDiagram
 
 | Table                       | Content                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_request`            | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
-| `site_query`                | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
-| `search_request_site_query` | Link between a search request and a site query, with its history (planned: change `261223-0914`).                                                                                                                                                                                                          |
-| `scrape_cycle`              | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
+| `search_request`            | The search request of a user (MVP-07, change `261223-0914`). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                            |
+| `site_query`                | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned or when a search request has an active link to it.                                                                               |
+| `search_request_site_query` | Link between a search request and a site query. An active link has no `ended_at`; an ended link stays as the history (change `261223-0914`).                                                                                                                                                               |
+| `scrape_cycle`              | One cycle: `slot` (unique: the start hour, or the start minute of a manual cycle), start time, deadline.                                                                                                                                                                                                   |
 | `scrape_run`                | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
 | `scrape_run_query`          | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
 | `vacancy_posting`           | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
@@ -263,7 +272,7 @@ Each adapter converts a card to the same shape:
 
 ### 6.3 Data flow
 
-1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash or makes new ones, and links them to the search request (MVP-13).
+1. A user saves a search request (MVP-07). The system splits it into site queries, finds the existing ones by the hash or makes new ones, and links them to the search request (MVP-13). It asks the worker to scrape the site queries that were not active.
 2. The cycle job adds one site job for each enabled site.
 3. For each site query, the engine requests the result pages until a stop rule is true. The adapter parses the cards, zod checks each card, and the adapter converts it to the common shape.
 4. For a new posting, the engine requests the vacancy page when the list has no full text and no HR email. The Happy Monday feed, the DOU RSS and the Djinni JSON-LD give the full text, so the vacancy page is needed only for the HR email (section 13).
@@ -271,9 +280,9 @@ Each adapter converts a card to the same shape:
 6. The job writes its totals to `scrape_run`.
 7. The digest job selects the new canonical vacancies that the site queries of a user found after the last digest, applies the exclusion words and the minimum salary, and sends them.
 
-**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query computes it, with the index `vacancy_posting_fresh_idx` on this expression. Old vacancies are never deleted (MVP-05).
+**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
 
-**Closing check** (not built yet: the change of the user statuses of MVP-10 adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", MVP-10) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
+**Closing check** (not built yet: a later change adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", table `user_vacancy`, change `261223-0916`) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 
 ## 7. Deduplication
 
@@ -406,7 +415,7 @@ The message of an event has no line breaks, at most 200 characters, and no query
 - The admin endpoint uses the role check of the access control and the global error filter: no stack, no SQL (SEC-05.5, SEC-10.1).
 - The worker network reaches only the site hosts and PostgreSQL (SEC-08.8).
 
-**To connect a new site:** add the adapter file, the saved pages of the site as test fixtures, the host in the allowlist, the filter table of the site, and the site ID in `SCRAPER_SITES`. The rest of the code is shared.
+**To connect a new site:** add the adapter file, the saved pages of the site as test fixtures, the host in the allowlist, the filters of the site in the site filter catalog (`site-filter.seed.ts`, and the own parameters of the adapter in `site-filter-rules.ts`), and the site ID in `SCRAPER_SITES`. The rest of the code is shared.
 
 **Adapter contract (summary).** The code is `SiteAdapter` in [`apps/back/src/scrape/engine/site-adapter.ts`](../apps/back/src/scrape/engine/site-adapter.ts) (change `261217-1331`); the engine is `scrape-engine.ts` next to it. An adapter has:
 

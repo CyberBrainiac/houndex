@@ -4,7 +4,7 @@ This page describes the data of a customer: the account, the search requests, th
 
 The OpenSpec changes (section 6) hold the requirements, all columns and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: approved on 2026-12-23. No code exists yet.
+Status: approved on 2026-12-23. Built: all changes of section 6.
 
 ## 1. Tables
 
@@ -121,30 +121,34 @@ erDiagram
 
 ## 3. Decisions
 
-| Decision                                                                                                                           | Reason                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| The ID of a customer is a UUID. The other tables have integer IDs.                                                                 | The session has a text ID, and nobody can guess a UUID. |
-| The sign-in accounts are in `user_identity`, apart from `app_user`.                                                                | The email can change, the ID of the provider does not.  |
-| A search request connects to a vacancy through `site_query` and `posting_match`. It has no direct link.                            | The scraper writes this data already.                   |
-| The excluded words and the minimum salary apply only in the feed.                                                                  | Customers with the same keyword share one site query.   |
-| An edit of a search request ends the old links and adds new ones. No link is deleted.                                              | The links are the history of the search.                |
-| The link stores the site keys as JSON (`site_params`). No search reads them.                                                       | They are a record for statistics.                       |
-| A deleted search request stays with `deleted_at`.                                                                                  | A vacancy still shows which search found it.            |
-| Each filter has a stable name (`name`, `value`) and a site key (`param`, `siteValue`). Search requests store only the stable name. | A new key of a site changes only the catalog.           |
-| A change of the catalog adds a version. No version changes.                                                                        | The catalog has a full history and needs no migration.  |
-| The catalog is checked at each write and each read. A wrong row falls back to the version before it.                               | One wrong row does not stop the scraper.                |
-| A filter that the site removed stays in the catalog with `retired: true`. The scraper sends no key for it.                         | A stored choice always has a meaning.                   |
-| The status `new` is not stored. It means that `user_vacancy` has no row.                                                           | The table holds only the actions of the customers.      |
-| The feed is a query on read. No table holds it.                                                                                    | The feed is never out of date.                          |
-| A customer can open a vacancy only when it has their status or their search found it. Else the answer is `404`.                    | Nobody can read all vacancies by their IDs (SEC-01.1).  |
-| The feed compares the salary for a month in USD. A job reads the rates of the National Bank of Ukraine each day at 09:00.          | The sites use UAH, USD and EUR.                         |
-| The deletion of an account deletes all its data with `ON DELETE CASCADE`. The shared tables have no customer ID.                   | One statement deletes everything.                       |
+| Decision                                                                                                                                                                             | Reason                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| The ID of a customer is a UUID. The other tables have integer IDs.                                                                                                                   | The session has a text ID, and nobody can guess a UUID. |
+| The sign-in accounts are in `user_identity`, apart from `app_user`.                                                                                                                  | The email can change, the ID of the provider does not.  |
+| A search request connects to a vacancy through `site_query` and `posting_match`. It has no direct link.                                                                              | The scraper writes this data already.                   |
+| The excluded words and the minimum salary apply only in the feed.                                                                                                                    | Customers with the same keyword share one site query.   |
+| An edit of a search request ends the old links and adds new ones. No link is deleted.                                                                                                | The links are the history of the search.                |
+| The link stores the site keys as JSON (`site_params`). No search reads them.                                                                                                         | They are a record for statistics.                       |
+| A deleted search request stays with `deleted_at`.                                                                                                                                    | A vacancy still shows which search found it.            |
+| Each filter has a stable name (`name`, `value`) and a site key (`param`, `siteValue`). Search requests store only the stable name.                                                   | A new key of a site changes only the catalog.           |
+| A change of the catalog adds a version. No version changes.                                                                                                                          | The catalog has a full history and needs no migration.  |
+| The catalog is checked at each write and each read. A wrong row falls back to the version before it.                                                                                 | One wrong row does not stop the scraper.                |
+| A filter that the site removed stays in the catalog with `retired: true`. The scraper sends no key for it.                                                                           | A stored choice always has a meaning.                   |
+| The status `new` is not stored. It means that `user_vacancy` has no row.                                                                                                             | The table holds only the actions of the customers.      |
+| The feed is a query on read. No table holds it.                                                                                                                                      | The feed is never out of date.                          |
+| A customer can open a vacancy only when it has their status or their search found it. An ended link counts for the vacancies that it found before its end. Else the answer is `404`. | Nobody can read all vacancies by their IDs (SEC-01.1).  |
+| One posting of a vacancy, the main posting, gives its text, salary and date: active first, then with a salary, then the latest.                                                      | 2 sites can show different data for one vacancy.        |
+| The feed compares the salary for a month in USD. A job reads the rates of the National Bank of Ukraine each day at 09:00.                                                            | The sites use UAH, USD and EUR.                         |
+| The deletion of an account deletes all its data with `ON DELETE CASCADE`. The shared tables have no customer ID.                                                                     | One statement deletes everything.                       |
 
 **Limits:** 2 search requests for a customer. A search request has 1–10 keywords, 0–20 excluded words and 0–30 site filters.
 
 **Statuses:** `new`, `viewed`, `applied`, `hr_interview`, `test_task`, `tech_interview`, `c_level_interview`, `offer`, `rejected`, `not_interested`.
 
-**Known limit:** Djinni ignores an unknown key and gives all vacancies, so a renamed key gives no error.
+**Known limits:**
+
+- Djinni ignores an unknown key and gives all vacancies, so a renamed key gives no error.
+- After the first deploy, a salary in UAH or EUR passes no minimum salary until the first run of the rate job at 09:00.
 
 ## 4. Data flow
 
@@ -225,15 +229,15 @@ flowchart LR
   E["0915<br/>currency rates"] --> G
 ```
 
-| Change        | Title                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| `261223-0911` | [User account tables and API](../openspec/changes/261223-0911-user-account/proposal.md)                  |
-| `261223-0912` | [Site filter catalog](../openspec/changes/261223-0912-site-filter-catalog/proposal.md)                   |
-| `261223-0913` | [Site filters in the scraper requests](../openspec/changes/261223-0913-site-filter-requests/proposal.md) |
-| `261223-0914` | [Search request tables and API](../openspec/changes/261223-0914-search-request-api/proposal.md)          |
-| `261223-0915` | [Currency rates for the salary filter](../openspec/changes/261223-0915-currency-rates/proposal.md)       |
-| `261223-0916` | [Vacancy status tables and API](../openspec/changes/261223-0916-vacancy-status-api/proposal.md)          |
-| `261223-0917` | [Vacancy feed API](../openspec/changes/261223-0917-vacancy-feed-api/proposal.md)                         |
+| Change        | Title                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `261223-0911` | [User account tables and API](../openspec/changes/archive/261223-0911-user-account/proposal.md)                  |
+| `261223-0912` | [Site filter catalog](../openspec/changes/archive/261223-0912-site-filter-catalog/proposal.md)                   |
+| `261223-0913` | [Site filters in the scraper requests](../openspec/changes/archive/261223-0913-site-filter-requests/proposal.md) |
+| `261223-0914` | [Search request tables and API](../openspec/changes/archive/261223-0914-search-request-api/proposal.md)          |
+| `261223-0915` | [Currency rates for the salary filter](../openspec/changes/archive/261223-0915-currency-rates/proposal.md)       |
+| `261223-0916` | [Vacancy status tables and API](../openspec/changes/archive/261223-0916-vacancy-status-api/proposal.md)          |
+| `261223-0917` | [Vacancy feed API](../openspec/changes/archive/261223-0917-vacancy-feed-api/proposal.md)                         |
 
 ## 7. Not in these changes
 

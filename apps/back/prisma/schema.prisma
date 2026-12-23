@@ -29,7 +29,7 @@ model SiteQuery {
   filters       Json      @default("[]")
   // SHA-256 (hex) of the canonical JSON of site, keyword and filters (SQ2).
   hash          String    @unique @db.Char(64)
-  // Active while true, until the search requests of the users exist (SQ6).
+  // Active while true, also with no search request (SQ6).
   pinned        Boolean   @default(false)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastScrapedAt DateTime? @map("last_scraped_at") @db.Timestamptz
@@ -39,6 +39,8 @@ model SiteQuery {
   runQueries  ScrapeRunQuery[]
   // The postings that the site query found (openspec change 261217-1337).
   matches     PostingMatch[]
+  // The search requests that use it. A link with no end makes it active (openspec change 261223-0914).
+  links       SearchRequestSiteQuery[]
 
   @@index([site, id])
   @@map("site_query")
@@ -165,6 +167,8 @@ model Vacancy {
   // `legacy:<id>` (openspec change 261217-1354, CD1, CD5).
   dedupKey   String           @map("dedup_key") @db.VarChar(520)
   postings   VacancyPosting[]
+  // openspec change 261223-0916
+  statuses   UserVacancy[]
 
   // Not unique: a repost after months and two anonymous employers have the same key (CD1).
   @@index([dedupKey])
@@ -253,4 +257,172 @@ model AlertEvent {
   sentAt    DateTime? @map("sent_at") @db.Timestamptz
 
   @@map("alert_event")
+}
+
+// The customers (openspec change 261223-0911, design.md §2).
+enum UserRole {
+  admin
+}
+
+// The sign-in providers (UA5).
+enum IdentityProvider {
+  google
+}
+
+// A customer. `user` is a reserved word of PostgreSQL, so the table is `app_user` (UA1).
+model User {
+  // UUID version 7: nobody can guess it (UA2).
+  id             String          @id @default(uuid(7)) @db.Uuid
+  // The email of the last sign-in. Not unique: the identity finds the customer (UA3).
+  email          String          @db.VarChar(254)
+  name           String          @db.VarChar(100)
+  // Only the developer sets a role, with SQL (UA4).
+  roles          UserRole[]      @default([])
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  lastSignInAt   DateTime?       @map("last_sign_in_at") @db.Timestamptz
+  identities     UserIdentity[]
+  // openspec change 261223-0914
+  searchRequests SearchRequest[]
+  // openspec change 261223-0916
+  vacancies      UserVacancy[]
+
+  @@map("app_user")
+}
+
+// The account of a customer at a sign-in provider (UA5). Each table with data of a customer
+// has ON DELETE CASCADE, so the deletion of the customer deletes all of it (UA8).
+model UserIdentity {
+  id             Int              @id @default(autoincrement())
+  userId         String           @map("user_id") @db.Uuid
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       IdentityProvider
+  // The `sub` of the Google ID token: it never changes.
+  providerUserId String           @map("provider_user_id") @db.VarChar(255)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  // Two first sign-ins at the same time make one customer (UA6).
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("user_identity")
+}
+
+// The filters of a site as JSON: one row for each version (openspec change 261223-0912, SF1).
+// A new key of a site is a new row, not a migration. A row never changes (SF2).
+model SiteFilterCatalog {
+  id        Int      @id @default(autoincrement())
+  site      Site
+  version   Int
+  // The shape of design.md §3. The service checks it at each read (SF4).
+  filters   Json
+  // The reason of the change.
+  note      String?  @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  // Two admins cannot save the same version (SF8).
+  @@unique([site, version])
+  @@map("site_filter_catalog")
+}
+
+// A search request of a customer (openspec change 261223-0914, SA1). The excluded words and the
+// minimum salary apply only to the feed of the customer: no site query has them.
+model SearchRequest {
+  id           Int                      @id @default(autoincrement())
+  userId       String                   @map("user_id") @db.Uuid
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // As the customer wrote them. A site query has them in lower case.
+  keywords     String[]                 @db.VarChar(60)
+  excludeWords String[]                 @default([]) @map("exclude_words") @db.VarChar(60)
+  minSalaryUsd Int?                     @map("min_salary_usd")
+  // A list of { site, name, value } with the stable names of the catalog (SA2).
+  siteFilters  Json                     @default("[]") @map("site_filters")
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+  // Not null: the endpoints treat the row as missing. The row stays for the history (SA3).
+  deletedAt    DateTime?                @map("deleted_at") @db.Timestamptz
+  links        SearchRequestSiteQuery[]
+
+  @@index([userId])
+  @@map("search_request")
+}
+
+// The use of a site query by a search request, from created_at to ended_at (SA4). An ended link
+// stays and never changes: it is the history of the search request. The migration has a unique
+// index of the active links that Prisma cannot write (SA6).
+model SearchRequestSiteQuery {
+  id              Int           @id @default(autoincrement())
+  searchRequestId Int           @map("search_request_id")
+  searchRequest   SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
+  siteQueryId     Int           @map("site_query_id")
+  siteQuery       SiteQuery     @relation(fields: [siteQueryId], references: [id])
+  // A list of { param, value }: the site keys at the time of the link, for statistics (SA5).
+  siteParams      Json          @default("[]") @map("site_params")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  // Null: an active link.
+  endedAt         DateTime?     @map("ended_at") @db.Timestamptz
+
+  @@index([searchRequestId])
+  @@index([siteQueryId])
+  @@map("search_request_site_query")
+}
+
+// The USD value of 1 unit of a currency (openspec change 261223-0915, CR1). The job writes over
+// the rows of UAH and EUR each day: no history. migration.sql adds the row of USD (CR2) and the
+// check that a rate is more than 0.
+model CurrencyRate {
+  // `USD`, `EUR` or `UAH`, as in vacancy_posting.salary_currency.
+  currency  String   @id @db.Char(3)
+  usdRate   Decimal  @map("usd_rate") @db.Decimal(18, 10)
+  // The date of the bank.
+  rateDate  DateTime @map("rate_date") @db.Date
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("currency_rate")
+}
+
+// The statuses that a customer can choose (openspec change 261223-0916, VS3). `new` is not here:
+// it means that `user_vacancy` has no row (VS2). `VACANCY_STATUSES` of @repo/shared has the same list.
+enum UserVacancyStatus {
+  viewed
+  applied
+  hr_interview
+  test_task
+  tech_interview
+  c_level_interview
+  offer
+  rejected
+  not_interested
+}
+
+// The current status of a canonical vacancy for a customer (VS1). The deletion of the vacancy or
+// of the customer deletes it (VS7).
+model UserVacancy {
+  userId    String             @map("user_id") @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vacancyId Int                @map("vacancy_id")
+  vacancy   Vacancy            @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  status    UserVacancyStatus
+  // The first action of the customer.
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  // The last change of the status.
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  events    UserVacancyEvent[]
+
+  @@id([userId, vacancyId])
+  @@index([vacancyId])
+  @@map("user_vacancy")
+}
+
+// Each change of a status, for later statistics (VS4). No endpoint reads it now.
+model UserVacancyEvent {
+  id          Int               @id @default(autoincrement())
+  userId      String            @map("user_id") @db.Uuid
+  vacancyId   Int               @map("vacancy_id")
+  userVacancy UserVacancy       @relation(fields: [userId, vacancyId], references: [userId, vacancyId], onDelete: Cascade)
+  // The new status.
+  status      UserVacancyStatus
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, vacancyId])
+  @@map("user_vacancy_event")
 }

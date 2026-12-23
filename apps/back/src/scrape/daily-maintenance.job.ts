@@ -23,8 +23,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The daily maintenance of the scraper: it deletes the old snapshots
- * (openspec change 261217-1358, FM3). The closing check of the postings comes with the user
- * statuses (MVP-10, FM4).
+ * (openspec change 261217-1358, FM3). A later change adds the closing check of the postings
+ * with a user status (FM4).
  */
 @Injectable()
 export class DailyMaintenanceJob implements JobHandler {

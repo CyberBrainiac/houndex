@@ -7,11 +7,12 @@ import {
 } from '../src/vacancy/delete-site-data.js';
 
 // Database test of change 261217-1343 (DO11). Names come from
-// openspec/changes/261217-1343-dou-adapter/specs/dou-adapter/spec.md.
+// openspec/specs/dou-adapter/spec.md (also change 261223-0916, VS7).
 // Vacancies: 1 with the dou posting `d1`, 2 with the happymonday posting `h1`, 3 with the dou
 // posting `d2` and the happymonday posting `h2`. Site queries: 1 dou, 2 happymonday.
 
 const NOW = new Date('2026-12-17T10:00:00Z');
+const USER_A = '01900000-0000-7000-8000-00000000000a';
 
 let prisma: PrismaService;
 
@@ -21,7 +22,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   // The IDs start at 1 again. CASCADE also empties the tables that point to these tables.
-  await prisma.$executeRaw`TRUNCATE posting_match, vacancy_posting, vacancy, site_query, scrape_snapshot RESTART IDENTITY CASCADE`;
+  await prisma.$executeRaw`TRUNCATE app_user, posting_match, vacancy_posting, vacancy, site_query, scrape_snapshot RESTART IDENTITY CASCADE`;
   await addSiteQuery('dou');
   await addSiteQuery('happymonday');
   for (let i = 0; i < 3; i++) {
@@ -133,6 +134,24 @@ describe('Deletion of the data of a site', () => {
     expect(snapshots.map((snapshot) => snapshot.site)).toEqual(['happymonday']);
     // The site queries stay: the search requests of the users own them.
     expect(await prisma.siteQuery.count()).toBe(2);
+  });
+
+  it('Status does not block the deletion', async () => {
+    await prisma.user.create({
+      data: { id: USER_A, email: 'a@example.com', name: 'Ada' },
+    });
+    await prisma.userVacancy.createMany({
+      data: [1, 3].map((vacancyId) => ({
+        userId: USER_A,
+        vacancyId,
+        status: 'applied' as const,
+      })),
+    });
+
+    await deleteSiteData(prisma, 'dou');
+
+    const statuses = await prisma.userVacancy.findMany();
+    expect(statuses.map((row) => row.vacancyId)).toEqual([3]);
   });
 
   it('Unknown site is refused', async () => {

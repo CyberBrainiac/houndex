@@ -3,8 +3,8 @@ import { seedSiteQueries } from '../src/site-query/site-query.seed.js';
 import { SiteQueryService } from '../src/site-query/site-query.service.js';
 import type { SiteQueryDraft } from '../src/site-query/site-query.types.js';
 
-// Database test of change 261217-1324. Names come from
-// openspec/changes/261217-1324-site-queries/specs/site-query/spec.md.
+// Database test of the changes 261217-1324 and 261223-0914. Names come from
+// openspec/specs/site-query/spec.md.
 
 const draft: SiteQueryDraft = {
   site: 'dou',
@@ -26,8 +26,8 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  // The IDs start at 1 again. CASCADE also empties the tables that point to site_query.
-  await prisma.$executeRaw`TRUNCATE site_query RESTART IDENTITY CASCADE`;
+  // The IDs start at 1 again. CASCADE also empties the tables that point to these tables.
+  await prisma.$executeRaw`TRUNCATE site_query, app_user RESTART IDENTITY CASCADE`;
 });
 
 afterAll(async () => {
@@ -95,6 +95,36 @@ describe('Active site queries', () => {
     const result = await service.listActive('djinni');
 
     expect(result.map((q) => q.id)).toEqual([row2]);
+  });
+
+  it('Linked site query is active', async () => {
+    const row1 = await addRow('dou', 'one', false);
+    const row2 = await addRow('dou', 'two', false);
+    await prisma.user.create({
+      data: {
+        email: 'a@example.com',
+        name: 'Ada',
+        searchRequests: {
+          create: {
+            keywords: ['one'],
+            links: {
+              create: [
+                { siteQueryId: row1 },
+                // An ended link of the same site query does not stop it.
+                { siteQueryId: row1, endedAt: new Date() },
+                { siteQueryId: row2, endedAt: new Date() },
+              ],
+            },
+          },
+        },
+      },
+    });
+
+    const result = await service.listActive('dou');
+
+    expect(result.map((q) => q.id)).toEqual([row1]);
+    expect(await service.findActive('dou', row1)).not.toBeNull();
+    expect(await service.findActive('dou', row2)).toBeNull();
   });
 });
 
