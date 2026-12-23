@@ -4,10 +4,10 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/currency-rate/currency-rate-reader.spec.ts` — "Rates from the first good source", "Currency source check".
-- [ ] Move `apps/back/src/currency-rate/nbu-rates.spec.ts` to `sources/nbu.source.spec.ts` — "Rates of the bank" with no change of the tests.
-- [ ] `apps/back/src/common/config/env.spec.ts` — "Currency rate sources variable".
-- [ ] `apps/back/test/currency-rate.db-spec.ts` — "Daily rates". Make the job with a reader. Set only `Date` with the fake timers of Vitest: the rate check reads the time.
+- [x] NEW `apps/back/src/currency-rate/currency-rate-reader.spec.ts` — "Rates from the first good source", "Currency source check".
+- [x] Move `apps/back/src/currency-rate/nbu-rates.spec.ts` to `sources/nbu.source.spec.ts` — "Rates of the bank" with no change of the tests.
+- [x] `apps/back/src/common/config/env.spec.ts` — "Currency rate sources variable".
+- [x] `apps/back/test/currency-rate.db-spec.ts` — "Daily rates". Make the job with a reader. Set only `Date` with the fake timers of Vitest: the rate check reads the time.
 
 Run `pnpm --filter back test currency-rate nbu env` and `pnpm --filter back test:db currency-rate`. Expected failure: `currency-rate-reader.ts` and `sources/nbu.source.ts` do not exist, and `parseEnv()` gives no `CURRENCY_RATE_SOURCES`.
 

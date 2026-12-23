@@ -7,15 +7,17 @@ import {
   fakeTransport,
   response,
 } from '../src/common/outbound/test-utils.js';
+import { CurrencyRateReader } from '../src/currency-rate/currency-rate-reader.js';
 import { CurrencyRateJob } from '../src/currency-rate/currency-rate.job.js';
+import { NbuSource } from '../src/currency-rate/sources/nbu.source.js';
 import type { PostingDraft } from '../src/scrape/engine/posting-draft.js';
 import { IngestService } from '../src/vacancy/ingest.service.js';
 import { monthlySalaryUsdSql } from '../src/vacancy/salary-usd.js';
 import { draftA } from '../src/vacancy/test-utils.js';
 import { buildWorkerHandlers } from './helpers/worker-handlers.js';
 
-// Database test of change 261223-0915. Names come from
-// openspec/changes/261223-0915-currency-rates/specs/currency-rate/spec.md.
+// Database test of the changes 261223-0915 and 261223-1521. Names come from
+// openspec/specs/currency-rate/spec.md.
 // The job runs with the real fetchJson() on a fake transport, so no request leaves the test.
 
 const bank = [
@@ -23,6 +25,7 @@ const bank = [
   { cc: 'EUR', rate: 44, exchangedate: '23.12.2026' },
   { cc: 'PLN', rate: 10, exchangedate: '23.12.2026' },
 ];
+const NOW = new Date('2026-12-23T07:00:00Z');
 const OLD_DATE = new Date('2026-12-22T00:00:00Z');
 
 let prisma: PrismaService;
@@ -33,14 +36,18 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
+  // The rate check reads the date. Only Date is fake: the database needs the real timers.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   await prisma.$executeRaw`TRUNCATE posting_match, vacancy_posting, vacancy, site_query RESTART IDENTITY CASCADE`;
   await setRates({ USD: 1, EUR: 1.1, UAH: 0.025 });
   vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+  vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
 });
 
 afterEach(async () => {
   await moduleRef?.close();
   moduleRef = undefined;
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -51,24 +58,34 @@ afterAll(async () => {
 });
 
 /** Replaces all rows of `currency_rate`. */
-async function setRates(rates: Record<string, number>): Promise<void> {
+async function setRates(
+  rates: Record<string, number>,
+  source: string | null = null,
+): Promise<void> {
   await prisma.currencyRate.deleteMany();
   await prisma.currencyRate.createMany({
     data: Object.entries(rates).map(([currency, usdRate]) => ({
       currency,
       usdRate,
       rateDate: OLD_DATE,
+      source: currency === 'USD' ? null : source,
     })),
   });
 }
 
-/** The rows of `currency_rate`: the rate and the day of each currency. */
-async function savedRates(): Promise<Record<string, [number, string]>> {
+/** The rows of `currency_rate`: the rate, the day and the source of each currency. */
+async function savedRates(): Promise<
+  Record<string, [number, string, string | null]>
+> {
   const rows = await prisma.currencyRate.findMany();
   return Object.fromEntries(
     rows.map((row) => [
       row.currency,
-      [Number(row.usdRate), row.rateDate.toISOString().slice(0, 10)],
+      [
+        Number(row.usdRate),
+        row.rateDate.toISOString().slice(0, 10),
+        row.source,
+      ],
     ]),
   );
 }
@@ -81,7 +98,15 @@ function jobWith(status: number, body: string) {
     lookup: fakeLookup(),
     transport,
   });
-  return { job: new CurrencyRateJob(prisma, fetchJson), transport };
+  const reader = new CurrencyRateReader([new NbuSource(fetchJson)], ['nbu']);
+  return { job: new CurrencyRateJob(prisma, reader), transport };
+}
+
+/** A reader with a fake read(). */
+function readerWith(read: CurrencyRateReader['read']): CurrencyRateReader {
+  const reader = new CurrencyRateReader([], []);
+  vi.spyOn(reader, 'read').mockImplementation(read);
+  return reader;
 }
 
 /** Saves a posting with each salary, and gives their monthly salaries in USD, in this order. */
@@ -111,13 +136,41 @@ describe('Daily rates', () => {
     await job.handle();
 
     expect(await savedRates()).toEqual({
-      USD: [1, '2026-12-22'],
-      UAH: [0.025, '2026-12-23'],
-      EUR: [1.1, '2026-12-23'],
+      USD: [1, '2026-12-22', null],
+      UAH: [0.025, '2026-12-23', 'nbu'],
+      EUR: [1.1, '2026-12-23', 'nbu'],
     });
     expect(transport.mock.calls.map(([sent]) => sent.url.href)).toEqual([
       'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchangenew?json',
     ]);
+  });
+
+  it('Backup rates replace the main rates', async () => {
+    await setRates({ USD: 1, EUR: 1.1, UAH: 0.025 }, 'nbu');
+    const reader = readerWith(async () => ({
+      rateDate: new Date('2026-12-23T00:00:00Z'),
+      rates: { UAH: 0.02, EUR: 1.2 },
+      source: 'backup',
+    }));
+
+    await new CurrencyRateJob(prisma, reader).handle();
+
+    expect(await savedRates()).toEqual({
+      USD: [1, '2026-12-22', null],
+      UAH: [0.02, '2026-12-23', 'backup'],
+      EUR: [1.2, '2026-12-23', 'backup'],
+    });
+  });
+
+  it('Job gives the read error to the queue', async () => {
+    const error = new AggregateError([new Error('no answer')]);
+    const reader = readerWith(async () => {
+      throw error;
+    });
+
+    await expect(new CurrencyRateJob(prisma, reader).handle()).rejects.toBe(
+      error,
+    );
   });
 
   it('Failed read keeps the old rates', async () => {
@@ -125,7 +178,7 @@ describe('Daily rates', () => {
     const { job } = jobWith(500, '<h1>Internal Server Error</h1>');
 
     await expect(job.handle()).rejects.toMatchObject({
-      reason: 'INVALID_RESPONSE',
+      errors: [{ reason: 'INVALID_RESPONSE' }],
     });
 
     expect(before).toHaveLength(3);

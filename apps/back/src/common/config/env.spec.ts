@@ -158,6 +158,38 @@ describe('Scraper sites variable', () => {
   });
 });
 
+// Change 261223-1521. Names come from
+// openspec/changes/261223-1521-currency-rate-sources/specs/back-config/spec.md.
+describe('Currency rate sources variable', () => {
+  /** The message of the EnvError for the value. */
+  function messageFor(value: string): string {
+    const error = thrown(() =>
+      parseEnv({ ...base, CURRENCY_RATE_SOURCES: value }),
+    );
+    expect(error).toBeInstanceOf(EnvError);
+    return (error as EnvError).message;
+  }
+
+  it('Missing currency sources are the default (SEC-07.3)', () => {
+    expect(parseEnv(base)).toMatchObject({ CURRENCY_RATE_SOURCES: ['nbu'] });
+  });
+
+  it('Empty currency sources stop the start (SEC-07.3)', () => {
+    expect(messageFor('')).toContain('CURRENCY_RATE_SOURCES');
+  });
+
+  it('Unknown currency source stops the start (SEC-07.3)', () => {
+    const message = messageFor('nbu,mybank');
+
+    expect(message).toContain('CURRENCY_RATE_SOURCES');
+    expect(message).not.toContain('mybank');
+  });
+
+  it('Repeated currency source stops the start (SEC-07.3)', () => {
+    expect(messageFor('nbu,nbu')).toContain('CURRENCY_RATE_SOURCES');
+  });
+});
+
 // Change 261223-1259.
 describe('Development admin token variable', () => {
   it('Missing token has no value (SEC-07.3)', () => {
