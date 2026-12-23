@@ -1,6 +1,6 @@
 # 261223-0912 — Site filter catalog
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: SF1–SF10 (`design.md` §1)

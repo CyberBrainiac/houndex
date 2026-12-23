@@ -26,7 +26,7 @@ Run `pnpm --filter back test site-filter` and `pnpm --filter back test:db site-f
 - [x] `openspec/project.md` §3 — row `apps/back/src/site-filter/`. §4 — `IsPlainText()` in the row "DTO". §8 — the seed also writes the filter catalogs.
 - [x] `openspec/README.md` §10 — the terms "Site filter", "Site filter catalog", "Site key" and "Retired filter" with `(NEW in change 261223-0912)`.
 - [x] `docs/user-data-architecture.md` — set the status of the table to "built".
-- [ ] At the archive (README §9): make `openspec/specs/site-filter/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/site-filter/spec.md`.
 
 ## 3. Checks
 
