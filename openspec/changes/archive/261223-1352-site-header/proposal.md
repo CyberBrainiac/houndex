@@ -1,6 +1,6 @@
 # 261223-1352 — Site header
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261223-1453 (the tokens and the sizes of the call to action)
 Decisions: SH1–SH9 (`design.md` §1)

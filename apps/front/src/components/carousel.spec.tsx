@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Carousel } from "./carousel";
 
 // Unit tests of change 261223-1353. Names come from
-// openspec/changes/261223-1353-home-page-layout/specs/front-pages/spec.md.
+// openspec/specs/front-pages/spec.md.
 
 const ITEMS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
   title: `Card ${n}`,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Journey tests of change 261223-1353. Names come from
-// openspec/changes/261223-1353-home-page-layout/specs/front-pages/spec.md.
+// openspec/specs/front-pages/spec.md.
 
 const SCREENS = [
   { width: 1280, visible: 5 },

@@ -24,7 +24,7 @@ Run the tests. They must fail for the expected reason: the page has the old head
 - [x] `docs/design-system/README.md` "Differences from the code" — remove the row of the home page and `Carousel`.
 - [x] `openspec/project.md` §3 — the folder `apps/front/src/features/home/`.
 - [x] `openspec/README.md` §10 — the terms "Template card" and "Carousel".
-- [ ] At the archive (README §9): the first heading of `/` in the page list of `openspec/specs/front-pages/spec.md` is `A good nose for IT vacancies.`
+- [x] At the archive (README §9): the first heading of `/` in the page list of `openspec/specs/front-pages/spec.md` is `A good nose for IT vacancies.`
 
 ## 3. Checks
 

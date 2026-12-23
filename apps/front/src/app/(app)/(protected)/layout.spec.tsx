@@ -12,7 +12,7 @@ import { Providers } from "../../providers";
 import ProtectedLayout, { metadata } from "./layout";
 
 // Unit tests of the changes 261222-0652 and 261223-1352. Names come from
-// openspec/changes/261223-1352-site-header/specs/front-pages/spec.md.
+// openspec/specs/front-pages/spec.md.
 
 vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 vi.mock("@/lib/session/actions", () => ({ endSession: vi.fn() }));

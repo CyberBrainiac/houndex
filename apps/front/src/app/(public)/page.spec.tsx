@@ -5,7 +5,7 @@ import { DEMO_CUSTOMER } from "@/test/session-test-utils";
 import HomePage from "./page";
 
 // Unit tests of change 261223-1353. Names come from
-// openspec/changes/261223-1353-home-page-layout/specs/front-pages/spec.md.
+// openspec/specs/front-pages/spec.md.
 
 vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 

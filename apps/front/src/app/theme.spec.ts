@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 // Unit tests of change 261223-1453. Names come from
-// openspec/changes/261223-1453-warm-coat-look/specs/front-design/spec.md.
+// openspec/specs/front-design/spec.md.
 
 const source = path.resolve(import.meta.dirname, "..");
 const template = path.resolve(source, "../../../docs/design-system/tokens.css");

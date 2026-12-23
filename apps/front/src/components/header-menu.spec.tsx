@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HeaderMenu } from "./header-menu";
 
 // Unit tests of change 261223-1352. Names come from
-// openspec/changes/261223-1352-site-header/specs/front-pages/spec.md.
+// openspec/specs/front-pages/spec.md.
 
 const panel = () => screen.queryByText("Text of the panel");
 
