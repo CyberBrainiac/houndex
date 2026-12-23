@@ -1,6 +1,6 @@
 # 261223-0915 — Currency rates for the salary filter
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: CR1–CR5 (`design.md` §1)

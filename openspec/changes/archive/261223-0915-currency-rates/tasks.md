@@ -21,7 +21,7 @@ Run `pnpm --filter back test nbu-rates` and `pnpm --filter back test:db currency
 - [x] `docs/scraper-architecture.md` §5.3 — the row of the job. `openspec/project.md` §3 — the row of the folder.
 - [x] `openspec/README.md` §10 — the term "Currency rate" with `(NEW in change 261223-0915)`.
 - [x] `docs/user-data-architecture.md` — set the status of the table to "built".
-- [ ] At the archive (README §9): make `openspec/specs/currency-rate/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/currency-rate/spec.md`.
 
 ## 3. Checks
 
