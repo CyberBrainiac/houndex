@@ -57,6 +57,13 @@ Shared data of the examples:
 - **THEN** the back app returns `400 Bad Request` with the error code `BAD_REQUEST` and the message `You have 2 of 2 search requests. Delete one to create another.`
 - **AND** `site_query` has no row with the keyword `vue`
 
+#### Scenario: Session with no customer row creates nothing
+
+- **GIVEN** `app_user` has no row for the session user
+- **WHEN** this user sends `POST /search-requests` with `body`
+- **THEN** the back app returns `401 Unauthorized`
+- **AND** `site_query` has no row
+
 #### Scenario: Parallel requests do not pass the limit
 
 - **GIVEN** User A has R1
@@ -65,7 +72,7 @@ Shared data of the examples:
 
 ### Requirement: Checks of a search request
 
-`POST` and `PUT` SHALL refuse a wrong body with `400 Bad Request` and the error code `VALIDATION_FAILED`, and SHALL write nothing. They SHALL trim the entries and remove the repeated entries.
+`POST` and `PUT` SHALL refuse a wrong body with `400 Bad Request` and the error code `VALIDATION_FAILED`, and SHALL write nothing. Before the checks, they SHALL trim the entries, collapse their spaces and remove the repeated entries.
 
 #### Scenario: Entries are cleaned
 
@@ -74,7 +81,7 @@ Shared data of the examples:
 
 #### Scenario: Wrong fields are refused (SEC-02.1)
 
-- **WHEN** User A sends `body` with no keyword, then with 11 keywords, then with a keyword of 61 characters, then with `minSalaryUsd: 0`
+- **WHEN** User A sends `body` with no keyword, then with 11 keywords, then with a keyword of 61 characters, then with a keyword of 60 `İ` (120 characters in lower case), then with `minSalaryUsd: 0`
 - **THEN** each response is `400 Bad Request` with the error code `VALIDATION_FAILED`
 
 #### Scenario: User ID in the body is rejected (SEC-01.5)
@@ -118,6 +125,12 @@ Shared data of the examples:
 - **THEN** R1 has 3 active links to the site queries of `vue`
 - **AND** R1 has 3 links with an `ended_at` to the site queries of `react`
 
+#### Scenario: Old keyword comes back
+
+- **GIVEN** User A has R1, and changed its keyword to `Vue`
+- **WHEN** User A sends `PUT /search-requests/<R1>` with `body`
+- **THEN** R1 has 3 active links to the site queries of `react`, and 6 links with an `ended_at`
+
 #### Scenario: Change of the salary keeps the links
 
 - **WHEN** User A sends `PUT /search-requests/<R1>` with `body` and `minSalaryUsd: 1500`
@@ -144,6 +157,12 @@ Shared data of the examples:
 - **WHEN** User A sends `DELETE /search-requests/<R1>`, and then `GET /search-requests`
 - **THEN** the responses are `204 No Content` and an empty list
 - **AND** the `search_request` row has a `deleted_at`, and its 3 links have an `ended_at`
+
+#### Scenario: Parallel change and deletion leave no active link
+
+- **WHEN** User A sends `PUT /search-requests/<R1>` with the keyword `Vue` and `DELETE /search-requests/<R1>` at the same time
+- **THEN** the deletion returns `204 No Content`
+- **AND** R1 has a `deleted_at` and no active link
 
 #### Scenario: Site query of nobody stops
 

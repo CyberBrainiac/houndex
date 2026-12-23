@@ -19,10 +19,11 @@ Run `pnpm --filter back test site-query-split` and `pnpm --filter back test:db s
 - [ ] NEW `apps/back/src/search-request/dto/save-search-request.dto.ts` — the checks of `design.md` §3.
 - [ ] NEW `apps/back/src/search-request/site-query-split.ts` — `splitSearchRequest()`.
 - [ ] NEW `apps/back/src/search-request/search-request.service.ts` — the flow of `design.md` §4, with the owner filter in each query (SEC-01.1) (SA3, SA4, SA8, SA9, SA11).
+- [ ] NEW `apps/back/src/scrape/scrape-request.module.ts` — the send-only queue and `ScrapeRequestService`. Import it in `app.module.ts` in place of `QueueModule.forApi()` (SA12).
 - [ ] NEW `apps/back/src/search-request/search-request.controller.ts`, `search-request.module.ts`. Import the module in `app.module.ts`.
 - [ ] `apps/back/src/site-query/site-query.service.ts` — `ACTIVE` (SA10).
 - [ ] `docs/scraper-architecture.md` §1, §6.1, §6.3 — the active rule and the tables are built.
-- [ ] `openspec/project.md` §3 — row `apps/back/src/search-request/`. §4 — `IdParamDto`.
+- [ ] `openspec/project.md` §1 — the features that exist. §3 — row `apps/back/src/search-request/`. §4 — `IdParamDto`.
 - [ ] `openspec/README.md` §10 — the terms "Search request link" and "Ended link" with `(NEW in change 261223-0914)`. Update "Active site query" and "Search request".
 - [ ] `docs/user-data-architecture.md` — set the status of the tables to "built".
 - [ ] At the archive (README §9): make `openspec/specs/search-request/spec.md`, merge the delta into `site-query`.
