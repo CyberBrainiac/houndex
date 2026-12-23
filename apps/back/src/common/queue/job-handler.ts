@@ -35,6 +35,11 @@ export interface QueueDefinition {
 export interface JobHandler<T = unknown> extends QueueDefinition {
   /** A cron expression in Kyiv time, for example `0 10 * * *` (JW7). */
   readonly schedule?: string;
+  /**
+   * True when the worker must send one job to the queue at its start, for example for missing
+   * data (openspec change 261223-1523, CW1).
+   */
+  needsRunAtStart?(): Promise<boolean>;
   /** A throw logs the error, and the queue retries the job (JW8). */
   handle(job: JobContext<T>): Promise<void>;
 }

@@ -20,4 +20,6 @@ export const ALLOWED_HOSTS: readonly AllowedHost[] = [
   { host: 'djinni.co', maxConcurrent: 1, minIntervalMs: 3000 },
   // The rates of the National Bank of Ukraine: one request a day (openspec change 261223-0915, CR4).
   { host: 'bank.gov.ua', maxConcurrent: 1, minIntervalMs: 1000 },
+  // The backup of these rates: one request when the bank fails (openspec change 261223-1522, CF3).
+  { host: 'api.frankfurter.dev', maxConcurrent: 1, minIntervalMs: 1000 },
 ];

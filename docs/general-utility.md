@@ -108,3 +108,9 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 | ----------------- | ------------------------------------- | -------------------------------------------------------- |
 | `isDevelopment()` | `apps/back/src/common/environment.ts` | True when the back app runs with `NODE_ENV=development`. |
 | `isJsonLog()`     | `apps/back/src/common/environment.ts` | True when `LOG_FORMAT` is `json`.                        |
+
+### 4.10 Outbound requests
+
+| Function              | File                                               | What it does                                                                   |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `isAllowedHost(host)` | `apps/back/src/common/outbound/is-allowed-host.ts` | True when `ALLOWED_HOSTS` has the host with the same limits (allowlist check). |

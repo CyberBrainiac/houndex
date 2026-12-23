@@ -35,7 +35,9 @@ class FakeBoss extends EventEmitter {
   unschedule = vi.fn(async () => {});
   getSchedules = vi.fn(async () => this.schedules);
   /** The queue has no job. */
-  findJobs = vi.fn(async (_name: string, _options?: object) => []);
+  findJobs = vi.fn(
+    async (_name: string, _options?: object): Promise<object[]> => [],
+  );
   send = vi.fn(async (_name: string, _data?: object, _options?: object) => {
     this.calls.push('send');
     return 'job-1';
@@ -170,6 +172,64 @@ describe('Schedules in Kyiv time', () => {
     await start([new TestJobHandler()]);
 
     expect(boss.unschedule).toHaveBeenCalledWith('old-job');
+  });
+});
+
+// Change 261223-1523. Names come from
+// openspec/changes/261223-1523-rates-at-worker-start/specs/job-worker/spec.md.
+describe('Run at the worker start', () => {
+  /** A handler with the queue `test-start` and the start check. */
+  function startHandler(needsRunAtStart: () => Promise<boolean>): JobHandler {
+    return handler('test-start', { needsRunAtStart });
+  }
+
+  it('Handler gets a job at the start', async () => {
+    await start([startHandler(async () => true)]);
+
+    expect(boss.send.mock.calls).toEqual([['test-start', {}]]);
+    expect(boss.send.mock.invocationCallOrder[0]).toBeGreaterThan(
+      boss.work.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('Handler needs no run', async () => {
+    await start([startHandler(async () => false)]);
+
+    expect(boss.send).not.toHaveBeenCalled();
+  });
+
+  it('Handler with no start check', async () => {
+    await start([new TestJobHandler()]);
+
+    expect(boss.send).not.toHaveBeenCalled();
+  });
+
+  it('Open job stops the second job', async () => {
+    boss.findJobs.mockImplementation(async (_name, options) =>
+      (options as { where: { state: string } }).where.state === 'retry'
+        ? [{ id: 'job-1' }]
+        : [],
+    );
+
+    await start([startHandler(async () => true)]);
+
+    expect(boss.send).not.toHaveBeenCalled();
+  });
+
+  it('Failed check does not stop the start', async () => {
+    const result = start([
+      startHandler(async () => {
+        throw new Error('boom');
+      }),
+    ]);
+
+    await expect(result).resolves.toBeInstanceOf(QueueService);
+    expect(boss.send).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatchObject({
+      source: 'job',
+      location: 'test-start',
+    });
   });
 });
 
