@@ -131,16 +131,12 @@ The style ideas come from Mewgenics (Edmund McMillen and Tyler Glaiel, 2026), to
 
 ## Differences from the code
 
-The code in `apps/front` still has the look before this one: zinc grays and one radius of 6px (change `261222-1403`). Write a row here when the template gets a part that the code does not have yet, and remove it when the code has it.
+The code in `apps/front` has this look since change `261223-1453`. Write a row here when the template gets a part that the code does not have yet, and remove it when the code has it.
 
-| Template                                              | Code today                                     | Change                    |
-| ----------------------------------------------------- | ---------------------------------------------- | ------------------------- |
-| The colors, the radii and the type styles             | Zinc classes with `dark:` pairs, `rounded-md`  | `261223-1453`             |
-| CtaButton: the size `large`, `radius-pill`, 44px high | Two sizes with `rounded-md`                    | `261223-1453`             |
-| SiteHeader                                            | Two headers in the layouts, with an edge       | `261223-1352`             |
-| The home page and Carousel                            | A picture, a title and two paragraphs          | `261223-1353`             |
-| LanguageMenu                                          | The app has one language                       | The translations (MVP-06) |
-| `paw` and `animation` of CtaButton                    | Each CTA has the paw and the `press` animation | –                         |
+| Template                           | Code today                                     | Change                    |
+| ---------------------------------- | ---------------------------------------------- | ------------------------- |
+| LanguageMenu                       | The app has one language                       | The translations (MVP-06) |
+| `paw` and `animation` of CtaButton | Each CTA has the paw and the `press` animation | –                         |
 
 The code has these parts that the template does not describe. They use only its tokens, type styles and spacing steps.
 
