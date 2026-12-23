@@ -4,9 +4,9 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] Before the tests, send one request to the URL of CF1 and compare the fields, the direction and the dates with CF2. The rates must agree with the rates of `bank.gov.ua` for the same date, with a difference of 1 % at most. When they do not agree, stop and correct the change first. The host must be open in the network of the computer.
-- [ ] NEW `apps/back/src/currency-rate/sources/frankfurter.source.spec.ts` — "Rates of Frankfurter".
-- [ ] `apps/back/src/common/config/env.spec.ts` — "Currency rate sources variable".
+- [x] Before the tests, send one request to the URL of CF1 and compare the fields, the direction and the dates with CF2. The rates must agree with the rates of `bank.gov.ua` for the same date, with a difference of 1 % at most. When they do not agree, stop and correct the change first. The host must be open in the network of the computer. Result (2026-12-23, from the developer PC): status 200, `EUR` 0.93433 and `UAH` 45.1318 for 1 USD, both with the date 2026-12-23. The bank gives 45.1318 UAH for 1 USD and 48.3037 UAH for 1 EUR on this date, so the rates agree. `EUR` comes before `UAH`: the code finds a rate by `quote`.
+- [x] NEW `apps/back/src/currency-rate/sources/frankfurter.source.spec.ts` — "Rates of Frankfurter".
+- [x] `apps/back/src/common/config/env.spec.ts` — "Currency rate sources variable".
 
 Run `pnpm --filter back test frankfurter env`. Expected failure: `frankfurter.source.ts` does not exist, and the default has only `nbu`.
 

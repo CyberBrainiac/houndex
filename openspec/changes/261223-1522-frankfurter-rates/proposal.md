@@ -1,6 +1,6 @@
 # 261223-1522 — Frankfurter as the backup currency source
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261223-1521 (`CurrencyRateSource`, `CurrencyRateReader`, `CURRENCY_RATE_SOURCES`)
 Decisions: CF1–CF4 (`design.md` §1)
