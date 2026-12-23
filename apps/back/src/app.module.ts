@@ -4,11 +4,15 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthGuard } from './common/auth/auth.guard.js';
+import { DevAdminVerifier } from './common/auth/dev-admin-verifier.js';
 import { RolesGuard } from './common/auth/roles.guard.js';
 import {
   NoSessionVerifier,
   SESSION_VERIFIER,
 } from './common/auth/session-verifier.js';
+import type { SessionVerifier } from './common/auth/session-verifier.js';
+import { parseEnv } from './common/config/env.js';
+import { isDevelopment } from './common/environment.js';
 import { backErrorHandlers } from './common/errors/error-handlers.js';
 import { logError } from './common/errors/error-logger.js';
 import { ERROR_HANDLERS, ERROR_LOGGER } from './common/errors/error.tokens.js';
@@ -26,6 +30,17 @@ import { siteQueueDefinitions } from './scrape/scrape-queues.js';
 import { ScrapeRequestService } from './scrape/scrape-request.service.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
 import { SITE_IDS } from './site-query/site-query.types.js';
+
+/**
+ * No sign-in exists yet, so no request has a session. In development, DEV_ADMIN_TOKEN gives an
+ * admin session (openspec change 261223-1259, DA4). The sign-in change replaces this function.
+ */
+function createSessionVerifier(): SessionVerifier {
+  const token = parseEnv().DEV_ADMIN_TOKEN;
+  return isDevelopment() && token
+    ? new DevAdminVerifier(token)
+    : new NoSessionVerifier();
+}
 
 @Module({
   imports: [
@@ -53,7 +68,7 @@ import { SITE_IDS } from './site-query/site-query.types.js';
     // Deny by default (SEC-01.3) and the role check (SEC-01.4) (openspec change 261207-1137, AG3, AG4).
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
-    { provide: SESSION_VERIFIER, useClass: NoSessionVerifier },
+    { provide: SESSION_VERIFIER, useFactory: createSessionVerifier },
     AppService,
     // The global exception filter (openspec change 261126-1154, EF2).
     { provide: ERROR_HANDLERS, useValue: backErrorHandlers },

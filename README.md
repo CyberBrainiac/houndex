@@ -248,6 +248,23 @@ pnpm --filter back test:e2e
 pnpm --filter back test:db
 ```
 
+### Admin endpoints in development
+
+The back app has no sign-in yet, so the admin endpoints return `401 Unauthorized`. In development, a token in `apps/back/.env` gives an admin session:
+
+1. Make a token:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+2. Add the line `DEV_ADMIN_TOKEN=<token>` to `apps/back/.env`, and start `pnpm dev` again.
+3. Send the token with each request (in PowerShell, write `curl.exe`):
+
+   ```bash
+   curl http://localhost:3000/admin/scrape-status -H "Authorization: Bearer <token>"
+   ```
+
 ---
 
 ## 🐳 Docker

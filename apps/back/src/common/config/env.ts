@@ -92,6 +92,14 @@ const envSchema = z.object({
     .refine(isSiteList, { error: SITES_ERROR })
     .transform(toSiteList)
     .default(() => [...SITES]),
+  // The admin session of the developer, only in development. Optional: no value, no session
+  // (openspec change 261223-1259, DA1).
+  DEV_ADMIN_TOKEN: z
+    .string({ error: 'must be 32-128 characters A-Z a-z 0-9 _ -' })
+    .regex(/^[A-Za-z0-9_-]{32,128}$/, {
+      error: 'must be 32-128 characters A-Z a-z 0-9 _ -',
+    })
+    .optional(),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

@@ -158,6 +158,26 @@ describe('Scraper sites variable', () => {
   });
 });
 
+// Change 261223-1259.
+describe('Development admin token variable', () => {
+  it('Missing token has no value (SEC-07.3)', () => {
+    expect(parseEnv(base).DEV_ADMIN_TOKEN).toBeUndefined();
+    expect(
+      parseEnv({ ...base, DEV_ADMIN_TOKEN: 'a'.repeat(32) }).DEV_ADMIN_TOKEN,
+    ).toBe('a'.repeat(32));
+  });
+
+  it('Short token stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ ...base, DEV_ADMIN_TOKEN: 'short-token' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('DEV_ADMIN_TOKEN');
+    expect((error as EnvError).message).not.toContain('short-token');
+  });
+});
+
 // Change 261223-1016.
 describe('Env example of the back app', () => {
   it('Copy of the example passes the check (SEC-07.3)', () => {

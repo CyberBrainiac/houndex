@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Each route of the back app needs a session, except a public route. The back app checks the role of the session user, and refuses a request that another site sends through the browser.
+Each route of the back app needs a session, except a public route. The back app checks the role of the session user, and refuses a request that another site sends through the browser. In development, a token gives the developer an admin session.
 
 Shared data of the examples:
 
@@ -17,6 +17,12 @@ For the requirements "JSON body only" to "Cross-site guard":
 - The `http` test builds the app with `createTestApp({ controllers: [ProbeController] })`.
 - `POST /probe` and `GET /probe` are public routes (change `261207-1136`). `POST /probe` takes the JSON body `{ "name": "Ada" }`.
 - `crossSite()` adds `Sec-Fetch-Site: cross-site`, `Sec-Fetch-Mode: cors` and `Origin: https://evil.example`.
+
+For the requirement "Admin session in development":
+
+- `token` is a text of 43 characters that the test makes. The env has `DEV_ADMIN_TOKEN=<token>` and `NODE_ENV=development`, unless a scenario says other.
+- The `http` test builds the app with `createTestApp({ controllers: [ProbeController] })`, with no `verifier`.
+- "The development admin" is `{ id: '00000000-0000-0000-0000-000000000000', roles: ['admin'] }`.
 
 ## Requirements
 
@@ -138,3 +144,34 @@ The back app SHALL refuse a request with `Sec-Fetch-Site: cross-site` with `403 
 
 - **WHEN** the client sends `POST /probe` with a JSON body and no `Sec-Fetch-Site`
 - **THEN** the back app returns `201`
+
+### Requirement: Admin session in development
+
+In development with `DEV_ADMIN_TOKEN`, the back app SHALL give the session of the development admin to a request with `Authorization: Bearer <DEV_ADMIN_TOKEN>`. Each other request SHALL have no session. Outside development, or with no `DEV_ADMIN_TOKEN`, no request SHALL have a session.
+
+#### Scenario: Verifier gives the development admin
+
+- **WHEN** `DevAdminVerifier.verify()` gets a request with `Authorization: Bearer <token>`
+- **THEN** it returns the development admin
+
+#### Scenario: Token opens an admin route in development
+
+- **WHEN** the client sends `GET /probe/admin` with `Authorization: Bearer <token>`
+- **THEN** the back app returns `200 OK`
+
+#### Scenario: Wrong token has no session (SEC-01.3)
+
+- **WHEN** the client sends `GET /probe/admin` with no `Authorization`, then with another token of 43 characters, then with a token of 5 characters, then with `Basic <token>`
+- **THEN** each response is `401 Unauthorized` with the error code `UNAUTHORIZED`
+
+#### Scenario: Token has no effect outside development (SEC-01.3)
+
+- **GIVEN** `NODE_ENV=production`
+- **WHEN** the client sends `GET /probe/admin` with `Authorization: Bearer <token>`
+- **THEN** the back app returns `401 Unauthorized`
+
+#### Scenario: No token variable gives no session (SEC-10.2)
+
+- **GIVEN** the env has no `DEV_ADMIN_TOKEN`
+- **WHEN** the client sends `GET /probe/admin` with `Authorization: Bearer undefined`
+- **THEN** the back app returns `401 Unauthorized`

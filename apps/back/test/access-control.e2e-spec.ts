@@ -158,3 +158,67 @@ describe('Fail closed', () => {
     expect(errorTexts.some((text) => text.startsWith('500 '))).toBe(true);
   });
 });
+
+// Change 261223-1259: the app has its own verifier, with no mock.
+describe('Admin session in development', () => {
+  const token = 'a'.repeat(43);
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DEV_ADMIN_TOKEN', token);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** Builds the app with the verifier of AppModule. */
+  async function startWithEnv(): Promise<void> {
+    app = await createTestApp({ controllers: [ProbeController] });
+  }
+
+  function getAdmin(authorization?: string) {
+    const req = request(app.getHttpServer()).get('/probe/admin');
+    return authorization === undefined
+      ? req
+      : req.set('Authorization', authorization);
+  }
+
+  it('Token opens an admin route in development', async () => {
+    await startWithEnv();
+
+    await getAdmin(`Bearer ${token}`).expect(200);
+  });
+
+  it('Wrong token has no session (SEC-01.3)', async () => {
+    await startWithEnv();
+
+    for (const authorization of [
+      undefined,
+      `Bearer ${'b'.repeat(43)}`,
+      'Bearer aaaaa',
+      `Basic ${token}`,
+    ]) {
+      const res = await getAdmin(authorization);
+
+      expect(res.status, authorization).toBe(401);
+      expect(res.body.metadata.errorCode).toBe('UNAUTHORIZED');
+    }
+  });
+
+  it('Token has no effect outside development (SEC-01.3)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    await startWithEnv();
+
+    const res = await getAdmin(`Bearer ${token}`);
+
+    expectSafeError(res, 401);
+  });
+
+  it('No token variable gives no session (SEC-10.2)', async () => {
+    vi.stubEnv('DEV_ADMIN_TOKEN', undefined);
+    await startWithEnv();
+
+    await getAdmin('Bearer undefined').expect(401);
+  });
+});
