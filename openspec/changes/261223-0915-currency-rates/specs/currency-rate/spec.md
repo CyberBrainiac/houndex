@@ -9,7 +9,7 @@ Shared data of the examples:
 
 ### Requirement: Rates of the bank
 
-`toUsdRates()` SHALL give the USD value of 1 UAH and of 1 EUR, with the date of the bank. It SHALL throw for a response with no positive rate of USD or EUR.
+`toUsdRates()` SHALL give the USD value of 1 UAH and of 1 EUR, with the date of the bank. It SHALL throw for a response with no positive rate of USD or EUR, or with a wrong date.
 
 #### Scenario: Bank rates become USD rates
 
@@ -20,6 +20,11 @@ Shared data of the examples:
 #### Scenario: Response with no dollar is refused (SEC-08.5)
 
 - **WHEN** `toUsdRates()` runs with only the EUR item of `bank`, and then with the USD rate 0
+- **THEN** each call throws
+
+#### Scenario: Wrong date is refused (SEC-08.5)
+
+- **WHEN** `toUsdRates()` runs with the USD date `31.02.2026`, and then with `2026-12-23`
 - **THEN** each call throws
 
 ### Requirement: Daily rates
@@ -52,3 +57,15 @@ Shared data of the examples:
 - **GIVEN** the postings P1 (`1000`–`2000` EUR for a month), P2 (`24000` USD for a year), P3 (`20` USD for an hour) and P4 (no salary)
 - **WHEN** a query selects `monthlySalaryUsdSql()` for them
 - **THEN** the values are 2200, 2000, 3200 and null
+
+#### Scenario: Currency with no rate
+
+- **GIVEN** `currency_rate` has only `USD`, and a posting has the salary `40000` UAH for a month
+- **WHEN** a query selects `monthlySalaryUsdSql()` for it
+- **THEN** the value is null
+
+#### Scenario: Largest salary for an hour
+
+- **GIVEN** a posting has the salary `2147483647` USD for an hour
+- **WHEN** a query selects `monthlySalaryUsdSql()` for it
+- **THEN** the value is 343597383520

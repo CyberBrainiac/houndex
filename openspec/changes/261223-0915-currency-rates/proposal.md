@@ -29,7 +29,7 @@ Today the salaries are in 3 currencies, and the back app cannot compare them.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `currency-rate` (NEW): 3 ADDED requirements, 6 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `currency-rate` (NEW): 3 ADDED requirements, 9 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `fetchJson()`, `ALLOWED_HOSTS`, `JobHandler`, `workerHandlers()` exist. The table, the job and the functions are marked NEW. The URL and the fields come from the API guide of the bank. The first code task checks them with a real request.
 - [x] 3. No conflict — no open change has this table or queue.
 - [x] 4. Decisions — CR1–CR4: "Daily rates", "Rates of the bank". CR5: "Monthly salary in USD".
