@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { createSafeFetch } from '../src/common/outbound/safe-fetch.js';
@@ -34,11 +35,13 @@ beforeAll(() => {
 beforeEach(async () => {
   await prisma.$executeRaw`TRUNCATE posting_match, vacancy_posting, vacancy, site_query RESTART IDENTITY CASCADE`;
   await setRates({ USD: 1, EUR: 1.1, UAH: 0.025 });
+  vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
 });
 
 afterEach(async () => {
   await moduleRef?.close();
   moduleRef = undefined;
+  vi.restoreAllMocks();
 });
 
 afterAll(async () => {

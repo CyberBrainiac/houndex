@@ -18,4 +18,6 @@ export const ALLOWED_HOSTS: readonly AllowedHost[] = [
   { host: 'jobs.dou.ua', maxConcurrent: 1, minIntervalMs: 3000 },
   // The search pages of Djinni: one request every 3 s (openspec change 261217-1344, DJ1).
   { host: 'djinni.co', maxConcurrent: 1, minIntervalMs: 3000 },
+  // The rates of the National Bank of Ukraine: one request a day (openspec change 261223-0915, CR4).
+  { host: 'bank.gov.ua', maxConcurrent: 1, minIntervalMs: 1000 },
 ];

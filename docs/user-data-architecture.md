@@ -4,7 +4,7 @@ This page describes the data of a customer: the account, the search requests, th
 
 The OpenSpec changes (section 6) hold the requirements, all columns and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: approved on 2026-12-23. Built: the changes `261223-0911` to `261223-0914`. The other changes have no code yet.
+Status: approved on 2026-12-23. Built: the changes `261223-0911` to `261223-0915`. The other changes have no code yet.
 
 ## 1. Tables
 
@@ -144,7 +144,10 @@ erDiagram
 
 **Statuses:** `new`, `viewed`, `applied`, `hr_interview`, `test_task`, `tech_interview`, `c_level_interview`, `offer`, `rejected`, `not_interested`.
 
-**Known limit:** Djinni ignores an unknown key and gives all vacancies, so a renamed key gives no error.
+**Known limits:**
+
+- Djinni ignores an unknown key and gives all vacancies, so a renamed key gives no error.
+- After the first deploy, a salary in UAH or EUR passes no minimum salary until the first run of the rate job at 09:00.
 
 ## 4. Data flow
 

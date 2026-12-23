@@ -6,6 +6,8 @@ import { DatabaseModule } from './common/database/database.module.js';
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { QueueModule } from './common/queue/queue.module.js';
 import type { JobHandlerProvider } from './common/queue/queue.module.js';
+import { CurrencyRateJob } from './currency-rate/currency-rate.job.js';
+import { CurrencyRateModule } from './currency-rate/currency-rate.module.js';
 import { DailyMaintenanceJob } from './scrape/daily-maintenance.job.js';
 import { ScrapeCycleJob } from './scrape/scrape-cycle.job.js';
 import { ScrapeDeadJob } from './scrape/scrape-dead.job.js';
@@ -19,7 +21,8 @@ import { SiteQueryModule } from './site-query/site-query.module.js';
  * here (openspec change 261217-1319, JW2). The site jobs depend on SCRAPER_SITES
  * (openspec change 261217-1325, SR5). The dead-letter job of the site queues
  * (openspec change 261217-1355, AL6). The stale check (openspec change 261217-1357, ST7). The
- * daily maintenance (openspec change 261217-1358, FM3).
+ * daily maintenance (openspec change 261217-1358, FM3). The daily currency rates
+ * (openspec change 261223-0915, CR4).
  */
 export function workerHandlers(env: Env): JobHandlerProvider[] {
   return [
@@ -27,15 +30,17 @@ export function workerHandlers(env: Env): JobHandlerProvider[] {
     ScrapeDeadJob,
     StaleCheckJob,
     DailyMaintenanceJob,
+    CurrencyRateJob,
     ...env.SCRAPER_SITES.map(siteJobProvider),
   ];
 }
 
 /**
  * The modules whose providers the job handlers inject (openspec change 261217-1325, SR5).
- * AlertsModule gives ALERT_PORT (openspec change 261217-1355, AL1).
+ * AlertsModule gives ALERT_PORT (openspec change 261217-1355, AL1). CurrencyRateModule gives
+ * FETCH_JSON (openspec change 261223-0915, CR4).
  */
-const handlerModules = [ScrapeModule, AlertsModule];
+const handlerModules = [ScrapeModule, AlertsModule, CurrencyRateModule];
 
 /** The root module of the worker process: no HTTP server (openspec change 261217-1319, JW1). */
 @Module({})

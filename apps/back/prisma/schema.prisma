@@ -361,3 +361,17 @@ model SearchRequestSiteQuery {
   @@index([siteQueryId])
   @@map("search_request_site_query")
 }
+
+// The USD value of 1 unit of a currency (openspec change 261223-0915, CR1). The job writes over
+// the rows of UAH and EUR each day: no history. migration.sql adds the row of USD (CR2) and the
+// check that a rate is more than 0.
+model CurrencyRate {
+  // `USD`, `EUR` or `UAH`, as in vacancy_posting.salary_currency.
+  currency  String   @id @db.Char(3)
+  usdRate   Decimal  @map("usd_rate") @db.Decimal(18, 10)
+  // The date of the bank.
+  rateDate  DateTime @map("rate_date") @db.Date
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("currency_rate")
+}
