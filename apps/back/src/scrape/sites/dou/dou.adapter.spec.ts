@@ -3,13 +3,12 @@ import { ALLOWED_HOSTS } from '../../../common/outbound/allowed-hosts.js';
 import { HostLimiter } from '../../../common/outbound/host-limiter.js';
 import type { SiteQuery } from '../../../site-query/site-query.types.js';
 import { postingDraftSchema } from '../../engine/posting-draft.js';
-import { ScrapeError } from '../../errors/scrape.error.js';
 import { res } from '../../test-utils.js';
 import { DouAdapter } from './dou.adapter.js';
 
-// Unit tests of change 261217-1343. Names come from
-// openspec/changes/261217-1343-dou-adapter/specs/dou-adapter/spec.md; the title rows come from
-// design.md §3 of that change.
+// Unit tests of the changes 261217-1343 and 261223-0913. Names come from
+// openspec/specs/dou-adapter/spec.md; the title rows come from design.md §3 of change
+// 261217-1343.
 
 const FEED = 'https://jobs.dou.ua/vacancies/feeds/';
 
@@ -27,13 +26,13 @@ function rssRes(name: string) {
   return res(200, { 'content-type': type }, fixture(name), `${FEED}?search=x`);
 }
 
-/** The `dou` site query with the keyword and the filters. */
-function query(keyword = 'node.js', filters: object[] = []): SiteQuery {
+/** The `dou` site query with the keyword. */
+function query(keyword = 'node.js'): SiteQuery {
   return {
     id: 1,
     site: 'dou',
     keyword,
-    filters,
+    filters: [],
     hash: '0'.repeat(64),
     pinned: true,
     createdAt: new Date('2026-12-17T10:00:00Z'),
@@ -58,31 +57,34 @@ afterEach(() => {
 
 describe('Search request of DOU', () => {
   it('Keyword goes to the search parameter', () => {
-    expect(adapter.listRequest(query(), null).url).toBe(
+    expect(adapter.listRequest(query(), null, []).url).toBe(
       `${FEED}?search=node.js`,
     );
   });
 
   it('Keyword with special characters is encoded', () => {
-    expect(adapter.listRequest(query('c# & .net'), null).url).toBe(
+    expect(adapter.listRequest(query('c# & .net'), null, []).url).toBe(
       `${FEED}?search=c%23+%26+.net`,
     );
   });
 
-  it('Filter is refused', () => {
-    const run = () =>
-      adapter.listRequest(
-        query('node.js', [{ name: 'exp', value: '1-3' }]),
-        null,
-      );
+  it('DOU filters go to the URL', () => {
+    const params = [
+      { param: 'exp', value: '1-3' },
+      { param: 'remote', value: '' },
+    ];
 
-    expect(run).toThrow(ScrapeError);
-    expect(run).toThrow(/exp/);
-    try {
-      run();
-    } catch (error) {
-      expect((error as ScrapeError).kind).toBe('internal');
-    }
+    expect(adapter.listRequest(query(), null, params).url).toBe(
+      `${FEED}?search=node.js&exp=1-3&remote=`,
+    );
+  });
+
+  it('Value cannot add a parameter', () => {
+    const params = [{ param: 'city', value: 'Київ&search=x' }];
+
+    const { url } = adapter.listRequest(query(), null, params);
+
+    expect(new URL(url).searchParams.getAll('search')).toEqual(['node.js']);
   });
 });
 

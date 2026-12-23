@@ -4,10 +4,10 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/site-filter/site-params.spec.ts` — "Parameters of a site".
-- [ ] `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Parameters of a site query".
-- [ ] `apps/back/src/scrape/sites/djinni/djinni.adapter.spec.ts` — "Search request of Djinni".
-- [ ] `apps/back/src/scrape/sites/dou/dou.adapter.spec.ts` — "Search request of DOU".
+- [x] NEW `apps/back/src/site-filter/site-params.spec.ts` — "Parameters of a site".
+- [x] `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Parameters of a site query".
+- [x] `apps/back/src/scrape/sites/djinni/djinni.adapter.spec.ts` — "Search request of Djinni".
+- [x] `apps/back/src/scrape/sites/dou/dou.adapter.spec.ts` — "Search request of DOU".
 
 Run `pnpm --filter back test site-params scrape-engine adapter`. Expected failure: `site-params.ts` does not exist, and the adapters throw for a filter.
 

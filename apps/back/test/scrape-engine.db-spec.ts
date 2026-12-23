@@ -14,6 +14,7 @@ import type { VacancySink } from '../src/scrape/engine/vacancy-sink.js';
 import { RunLogService } from '../src/scrape/run-log.service.js';
 import type { SafeFetchFn } from '../src/scrape/scrape-fetcher.js';
 import { SnapshotService } from '../src/scrape/snapshot.service.js';
+import { SiteFilterService } from '../src/site-filter/site-filter.service.js';
 import type { SiteId } from '../src/site-query/site-query.types.js';
 
 // Database test of change 261217-1331. Names come from
@@ -79,6 +80,7 @@ describe('Feed mode', () => {
       new SnapshotService(prisma),
       new RunLogService(prisma),
       fetch,
+      new SiteFilterService(prisma),
     );
     const session = engine.startRun('dou', {
       run: { id: current.id, cycleId: null, site: 'dou' },

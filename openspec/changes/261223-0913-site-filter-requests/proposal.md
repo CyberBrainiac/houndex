@@ -1,6 +1,6 @@
 # 261223-0913 — Site filters in the scraper requests
 
-Status: Reviewed
+Status: Tested
 Type: Feature
 Depends on: 261223-0912 (`SiteFilterService`, the site filter catalog)
 Decisions: FR1–FR5 (`design.md` §1)
