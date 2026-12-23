@@ -78,6 +78,22 @@ export const V7 = vacancy(7, {
   status: "not_interested",
 });
 
+/** One vacancy for each status (openspec change 261223-0746). V101 is the newest. */
+export const STATUS_VACANCIES = (
+  [
+    "new",
+    "viewed",
+    "applied",
+    "hr_interview",
+    "test_task",
+    "tech_interview",
+    "c_level_interview",
+    "offer",
+    "rejected",
+    "not_interested",
+  ] as const
+).map((status, i) => vacancy(101 + i, { title: status, status }));
+
 /** The demo store of the examples. */
 export const VACANCY_STORE = {
   searchRequests: [R1],

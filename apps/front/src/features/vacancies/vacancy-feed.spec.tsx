@@ -75,7 +75,7 @@ describe("Empty feed", () => {
   });
 
   it("Filters match no vacancy", async () => {
-    renderFeature(<VacancyFeed filters={{ status: "interview", page: 1 }} />);
+    renderFeature(<VacancyFeed filters={{ status: "offer", page: 1 }} />);
 
     expect(
       await screen.findByText("No vacancies match the filters."),

@@ -6,11 +6,11 @@ import {
   networkError,
   renderFeature,
 } from "@/test/feature-test-utils";
-import { VACANCY_STORE } from "@/test/vacancy-test-data";
+import { STATUS_VACANCIES, VACANCY_STORE } from "@/test/vacancy-test-data";
 import { ApplicationList } from "./application-list";
 import { listApplications } from "./vacancies.api";
 
-// Unit tests of change 261222-0656. Names come from
+// Unit tests of the changes 261222-0656 and 261223-0746. Names come from
 // openspec/specs/vacancy-pages/spec.md.
 
 vi.mock("./vacancies.api", { spy: true });
@@ -54,13 +54,29 @@ describe("Applications page", () => {
     renderFeature(<ApplicationList />);
     const [frontend] = await screen.findAllByRole("listitem");
     fireEvent.change(within(frontend).getByLabelText("Status"), {
-      target: { value: "interview" },
+      target: { value: "hr_interview" },
     });
 
-    await screen.findByText("Interview (1)");
+    await screen.findByText("HR interview (1)");
     expect(sections()).toEqual([
-      ["Interview (1)", ["Frontend developer"]],
+      ["HR interview (1)", ["Frontend developer"]],
       ["Applied (1)", ["React intern"]],
+    ]);
+  });
+
+  it("Latest hiring stage comes first", async () => {
+    resetDemoStore({ ...VACANCY_STORE, vacancies: STATUS_VACANCIES });
+    renderFeature(<ApplicationList />);
+    await screen.findByText("Offer (1)");
+
+    expect(sections().map(([heading]) => heading)).toEqual([
+      "Offer (1)",
+      "C level interview (1)",
+      "Tech interview (1)",
+      "Test task (1)",
+      "HR interview (1)",
+      "Applied (1)",
+      "Rejected (1)",
     ]);
   });
 

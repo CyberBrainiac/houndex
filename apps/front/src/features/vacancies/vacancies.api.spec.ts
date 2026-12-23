@@ -2,7 +2,7 @@
 import { ApiError } from "@/lib/api";
 import { resetDemoStore } from "@/lib/demo/demo-store";
 import { R1 } from "@/test/search-request-test-data";
-import { VACANCY_STORE } from "@/test/vacancy-test-data";
+import { STATUS_VACANCIES, VACANCY_STORE } from "@/test/vacancy-test-data";
 import {
   getVacancy,
   listApplications,
@@ -11,7 +11,7 @@ import {
   type VacancyQuery,
 } from "./vacancies.api";
 
-// Unit tests of the changes 261222-0654 to 261222-0656. Names come from
+// Unit tests of the changes 261222-0654 to 261222-0656 and 261223-0746. Names come from
 // openspec/specs/vacancy-pages/spec.md.
 
 /** The IDs of the first page of the feed. */
@@ -91,5 +91,19 @@ describe("Vacancies of the applications page", () => {
     resetDemoStore({ ...VACANCY_STORE, searchRequests: [] });
 
     expect(await applicationIds()).toEqual([4, 5]);
+  });
+
+  it("Each hiring stage is an application", async () => {
+    resetDemoStore({ ...VACANCY_STORE, vacancies: STATUS_VACANCIES });
+
+    expect((await listApplications()).map(({ status }) => status)).toEqual([
+      "applied",
+      "hr_interview",
+      "test_task",
+      "tech_interview",
+      "c_level_interview",
+      "offer",
+      "rejected",
+    ]);
   });
 });

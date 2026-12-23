@@ -16,7 +16,7 @@ import { VACANCY_STORE } from "@/test/vacancy-test-data";
 import { setVacancyStatus } from "./vacancies.api";
 import { VacancyDetails } from "./vacancy-details";
 
-// Unit tests of change 261222-0655. Names come from
+// Unit tests of the changes 261222-0655 and 261223-0746. Names come from
 // openspec/specs/vacancy-pages/spec.md.
 
 vi.mock("./vacancies.api", { spy: true });
@@ -53,7 +53,17 @@ describe("Status control", () => {
       within(await openControl())
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Viewed", "Applied", "Interview", "Rejected", "Not interested"]);
+    ).toEqual([
+      "Viewed",
+      "Applied",
+      "HR interview",
+      "Test task",
+      "Tech interview",
+      "C level interview",
+      "Offer",
+      "Rejected",
+      "Not interested",
+    ]);
   });
 
   it("Status does not save", async () => {

@@ -4,12 +4,12 @@
 
 Use the data of `openspec/specs/vacancy-pages/spec.md`. Each `describe` is a requirement name, and each `it` is a scenario name. The files are in `apps/front/src/features/vacancies/`.
 
-- [ ] `status-control.spec.tsx` — Requirement: "Status control" (the options).
-- [ ] `feed-filter-form.spec.tsx` — Requirement: "Filter form" (scenario "Filter has all statuses").
-- [ ] `vacancy-feed.spec.tsx` — Requirement: "Empty feed" (the filter `offer`).
-- [ ] `vacancies.api.spec.ts` — Requirement: "Vacancies of the applications page" (scenario "Each hiring stage is an application").
-- [ ] `application-list.spec.tsx` — Requirement: "Applications page".
-- [ ] `apps/front/journey/vacancies.journey.ts` — Requirement: "Button that hides a vacancy" (the status `Tech interview`).
+- [x] `status-control.spec.tsx` — Requirement: "Status control" (the options).
+- [x] `feed-filter-form.spec.tsx` — Requirement: "Filter form" (scenario "Filter has all statuses").
+- [x] `vacancy-feed.spec.tsx` — Requirement: "Empty feed" (the filter `offer`).
+- [x] `vacancies.api.spec.ts` — Requirement: "Vacancies of the applications page" (scenario "Each hiring stage is an application").
+- [x] `application-list.spec.tsx` — Requirement: "Applications page".
+- [x] `apps/front/journey/vacancies.journey.ts` — Requirement: "Button that hides a vacancy" (the status `Tech interview`).
 
 Run the tests. They must fail for the expected reason: the new statuses do not exist.
 
@@ -39,3 +39,7 @@ pnpm build
 ```bash
 pnpm lint
 ```
+
+## 4. Results
+
+Step 4 (before the code): 5 of 30 tests failed, because the new statuses did not exist. The scenario "Filters match no vacancy" passed before the code: no vacancy has the status `offer`.

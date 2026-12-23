@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAsCustomer } from "./demo-session";
 
-// Journey tests of the changes 261222-0654 and 261222-0655. Names come from
+// Journey tests of the changes 261222-0654, 261222-0655 and 261223-0746. Names come from
 // openspec/specs/vacancy-pages/spec.md.
 
 test.describe("Filter form", () => {
@@ -28,14 +28,14 @@ test.describe("Button that hides a vacancy", () => {
     await page.waitForURL(/\/vacancies\/\d+$/);
 
     const status = page.getByLabel("Status", { exact: true });
-    await status.selectOption({ label: "Interview" });
+    await status.selectOption({ label: "Tech interview" });
     await expect(status).toBeEnabled();
-    await expect(status).toHaveValue("interview");
+    await expect(status).toHaveValue("tech_interview");
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Vacancies" })
       .click();
 
-    await expect(firstCard).toContainText("Status: Interview");
+    await expect(firstCard).toContainText("Status: Tech interview");
   });
 });

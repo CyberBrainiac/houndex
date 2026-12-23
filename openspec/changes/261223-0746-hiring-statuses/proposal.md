@@ -1,6 +1,6 @@
 # 261223-0746 — Hiring stage statuses
 
-Status: Draft
+Status: Tested
 Type: Feature
 Depends on: none
 Decisions: HS1–HS4 (`design.md` §1)
