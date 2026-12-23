@@ -12,11 +12,11 @@ import {
 } from "@/features/home/home-parts";
 import { PANEL, PART, TEXT, TITLE } from "@/features/home/home-styles";
 import { paths } from "@/lib/routes";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 
 /** It asks for no data, so it opens also when the back app does not run (openspec change 261223-1353, HL6). */
 export default async function HomePage() {
-  const session = await getSession();
+  const session = await getOptionalSession();
   const mainAction = session ? (
     <CtaLink href={paths.vacancies} size="large">
       Open vacancies

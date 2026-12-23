@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 import { DEMO_CUSTOMER } from "@/test/session-test-utils";
 import HomePage from "./page";
 
 // Unit tests of change 261223-1353. Names come from
 // openspec/changes/261223-1353-home-page-layout/specs/front-pages/spec.md.
 
-vi.mock("@/lib/session/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 
 /** The part of the page with the `h2`. */
 function part(heading: string) {
@@ -24,7 +24,7 @@ const hrefs = (name: string) =>
     .map((link) => link.getAttribute("href"));
 
 beforeEach(() => {
-  vi.mocked(getSession).mockResolvedValue(null);
+  vi.mocked(getOptionalSession).mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -46,7 +46,7 @@ describe("Home page", () => {
   });
 
   it("Home page with a session", async () => {
-    vi.mocked(getSession).mockResolvedValue(DEMO_CUSTOMER);
+    vi.mocked(getOptionalSession).mockResolvedValue(DEMO_CUSTOMER);
     render(await HomePage());
 
     expect(hrefs("Open vacancies")).toEqual(["/vacancies", "/vacancies"]);

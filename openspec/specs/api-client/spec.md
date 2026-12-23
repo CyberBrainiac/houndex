@@ -40,6 +40,7 @@ For the requirement "Server status of a call":
 The API layer SHALL send each request to the base URL, then the path, then the query. The base URL SHALL be `NEXT_PUBLIC_API_URL`, or `http://localhost:3000` when it is not set.
 The query SHALL skip the values `undefined` and `null`, and SHALL write an array as repeated keys.
 Each request SHALL have the header `Accept: application/json`. A request with a body SHALL have the header `Content-Type: application/json` and the body as JSON. A header of the call SHALL replace a default header with the same name.
+Each request SHALL have `credentials: 'include'`, so the browser sends the session cookie to the back app.
 
 #### Scenario: GET request with a query
 
@@ -63,6 +64,11 @@ Each request SHALL have the header `Accept: application/json`. A request with a 
 
 - **WHEN** the code calls `api.get('/vacancies', { headers: { Accept: 'text/csv' } })`
 - **THEN** the header `Accept` of the request is `text/csv`
+
+#### Scenario: Request sends the session cookie
+
+- **WHEN** the code calls `api.get('/vacancies')`, and then `api.post('/companies', { name: 'Acme' })`
+- **THEN** each `fetch` call gets `credentials: 'include'`
 
 ### Requirement: Data of a success response
 

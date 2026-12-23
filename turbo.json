@@ -35,8 +35,7 @@
         "SCRAPER_SITES",
         "CURRENCY_RATE_SOURCES",
         "DEV_ADMIN_TOKEN",
-        "CSP_MODE",
-        "DEMO_MODE"
+        "CSP_MODE"
       ]
     },
     "lint": {}

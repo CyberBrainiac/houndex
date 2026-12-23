@@ -25,9 +25,11 @@ export function configureApp(app: INestApplication): void {
       },
     }),
   );
-  // CORS: only the origin of the front app. The browser can read `Retry-After`.
+  // CORS: only the origin of the front app. The browser can read `Retry-After` and sends the
+  // session cookie (openspec change 261223-1514, DS4).
   app.enableCors({
     origin: [env.CORS_ORIGIN],
     exposedHeaders: ['Retry-After'],
+    credentials: true,
   });
 }

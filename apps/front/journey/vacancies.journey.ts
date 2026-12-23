@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAsCustomer } from "./demo-session";
+import { signInAsCustomer } from "./session";
 
 // Journey tests of the changes 261222-0654, 261222-0655 and 261223-0746. Names come from
 // openspec/specs/vacancy-pages/spec.md.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { TEXT_LINK } from "@/components/styles";
 import { paths, SOURCE_CODE_URL } from "@/lib/routes";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 
 const FOOTER_LINK = `flex min-h-11 items-center ${TEXT_LINK}`;
 
@@ -10,7 +10,7 @@ const FOOTER_LINK = `flex min-h-11 items-center ${TEXT_LINK}`;
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <SiteHeader session={await getSession()} />
+      <SiteHeader session={await getOptionalSession()} />
       {children}
       <footer className="flex flex-wrap justify-center gap-x-6 px-4 py-6 text-sm text-muted">
         <Link href={paths.privacy} className={FOOTER_LINK}>

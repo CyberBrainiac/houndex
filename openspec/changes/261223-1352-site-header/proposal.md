@@ -36,7 +36,7 @@ Today the header of the public pages has no navigation, and the header of the pr
 
 - [x] 1. Requirements and scenarios — `front-pages`: 5 ADDED requirements with 11 scenarios, 3 MODIFIED with 9 scenarios, 1 REMOVED with a reason. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `NavLinks`, `SignOutButton`, `getSession()`, `ROUTE_ACCESS` and the layouts exist. The new files are marked NEW.
-- [x] 3. No conflict — change `261223-1353` modifies only "Home page". The later draft `261223-1514` changes the same requirements ("Guard of each protected page", and the removed "Pages of errors keep the navigation"), and it must follow this change.
+- [x] 3. No conflict — change `261223-1353` modifies only "Home page". Change `261223-1514` is archived. The delta uses its text of "Guard of each protected page" and its session `getOptionalSession()`, and removes "Pages of errors keep the navigation".
 - [x] 4. Decisions — SH1: "Main navigation", "Public header and footer". SH2, SH3: "Account menu". SH4: "Menu on a narrow screen". SH5: "Open and close of a header menu". SH6: "Pages of errors have no header". SH7: "Public header and footer". SH8: "Fields of the session in the header". SH9: "Public header and footer".
 - [x] 5. Tests — unit tests check 13 scenarios. 7 scenarios have the `(journey)` mark.
 - [x] 6. Migration — none (no database change).

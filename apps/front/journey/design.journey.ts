@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAsCustomer } from "./demo-session";
+import { signInAsCustomer } from "./session";
 
 // Journey tests of change 261222-1403. Names come from
 // openspec/specs/front-design/spec.md.

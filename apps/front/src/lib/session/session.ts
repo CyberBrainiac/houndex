@@ -1,9 +1,11 @@
 import "server-only";
+import type { Account } from "@repo/shared";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { api, ApiError } from "@/lib/api";
 
-// The person who uses the app (openspec change 261222-0651, PA2, PA5-PA7).
-// The sign-in change replaces the body of getSession() only.
+// The person who uses the app (openspec changes 261222-0651, PA2, PA7; 261223-1514, DS5-DS7).
+// The sign-in change keeps the cookie name and these functions, without isDevSessionOn().
 
 export interface Session {
   id: string;
@@ -12,41 +14,49 @@ export interface Session {
   roles: string[];
 }
 
-export const DEMO_COOKIE = "__Host-demo-session";
+export const SESSION_COOKIE = "__Host-session";
 
-/**
- * The demo sessions by the value of the cookie. Anybody can write this cookie, so it opens only
- * pages with demo data. A Map: the value is outside data (SEC-03.13).
- */
-export const DEMO_SESSIONS: ReadonlyMap<string, Session> = new Map([
-  [
-    "customer",
-    {
-      id: "demo-customer",
-      name: "Demo customer",
-      email: "customer@demo.example",
-      roles: [],
-    },
-  ],
-  [
-    "admin",
-    {
-      id: "demo-admin",
-      name: "Demo admin",
-      email: "admin@demo.example",
-      roles: ["admin"],
-    },
-  ],
-]);
+/** The value is outside data: another character could add a second cookie or header (SEC-03.13). */
+const COOKIE_VALUE = /^[A-Za-z0-9_-]{1,200}$/;
 
-/** True when the server has `DEMO_MODE=true`. With no value, no person has a session. */
-export function isDemoMode(): boolean {
-  return process.env.DEMO_MODE === "true";
+/** A page waits for the answer, so it needs a short limit. */
+const SESSION_TIMEOUT_MS = 5_000;
+
+/** True in development with DEV_ADMIN_TOKEN: the sign-in page then has the button of the developer. */
+export function isDevSessionOn(): boolean {
+  return (
+    process.env.NODE_ENV === "development" &&
+    Boolean(process.env.DEV_ADMIN_TOKEN)
+  );
 }
 
-/** The session of the request, or `null`. `cache()` gives one read for each page render. */
+/**
+ * The session of the request from the back app, or `null`. Another error than `401` rejects: a
+ * stopped back app is not a sign-out. `cache()` gives one request for each page render.
+ */
 export const getSession = cache(async (): Promise<Session | null> => {
-  if (!isDemoMode()) return null;
-  const value = (await cookies()).get(DEMO_COOKIE)?.value;
-  return DEMO_SESSIONS.get(value ?? "") ?? null;
+  const value = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  if (!COOKIE_VALUE.test(value)) return null;
+  try {
+    const { id, name, email, roles } = await api.get<Account>("/me", {
+      headers: { Cookie: `${SESSION_COOKIE}=${value}` },
+      retry: false,
+      timeoutMs: SESSION_TIMEOUT_MS,
+    });
+    return { id, name, email, roles };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
 });
+
+/** As `getSession()`, but `null` after an error of the call. For the parts that need no session. */
+export async function getOptionalSession(): Promise<Session | null> {
+  try {
+    return await getSession();
+  } catch (error) {
+    // Next.js throws its own errors in cookies(): they must pass.
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}

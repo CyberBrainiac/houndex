@@ -120,22 +120,28 @@ describe("Standalone output switch", () => {
   });
 });
 
-// Unit tests of change 261222-0651.
-describe("Demo mode switch", () => {
-  it("Demo mode is on", () => {
-    expect(parseFrontEnv({ DEMO_MODE: "true" }, start)).toMatchObject({
-      DEMO_MODE: "true",
+// Unit tests of change 261223-1514. Names come from
+// openspec/specs/front-config/spec.md.
+describe("Development token of the front app", () => {
+  it("Development token passes", () => {
+    const token = "a".repeat(43);
+
+    expect(parseFrontEnv({ DEV_ADMIN_TOKEN: token }, dev)).toMatchObject({
+      DEV_ADMIN_TOKEN: token,
     });
   });
 
-  it("Demo mode is off by default", () => {
-    expect(parseFrontEnv({}, start)).not.toHaveProperty("DEMO_MODE");
+  it("Missing development token has no value", () => {
+    expect(parseFrontEnv({}, dev)).not.toHaveProperty("DEV_ADMIN_TOKEN");
   });
 
-  it("Wrong demo mode stops (SEC-07.3)", () => {
-    const error = thrown(() => parseFrontEnv({ DEMO_MODE: "yes" }, start));
+  it("Short development token stops (SEC-07.3)", () => {
+    const error = thrown(() =>
+      parseFrontEnv({ DEV_ADMIN_TOKEN: "short-token" }, dev),
+    );
 
     expect(error).toBeInstanceOf(FrontEnvError);
-    expect((error as Error).message).toContain("DEMO_MODE");
+    expect((error as Error).message).toContain("DEV_ADMIN_TOKEN");
+    expect((error as Error).message).not.toContain("short-token");
   });
 });

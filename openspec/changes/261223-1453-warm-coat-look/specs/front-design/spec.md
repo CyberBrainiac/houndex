@@ -27,7 +27,7 @@ A main action SHALL have the shape of a pill. A card or a block SHALL have a rad
 
 #### Scenario: Fields and buttons are round (journey)
 
-- **GIVEN** a person with the demo session of a customer
+- **GIVEN** a signed-in customer
 - **WHEN** the person opens `/search-requests/new`
 - **THEN** the first text field has the radius 16px
 - **AND** the radius of the main action is half of its height or more

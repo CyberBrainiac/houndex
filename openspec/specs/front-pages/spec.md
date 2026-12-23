@@ -27,7 +27,7 @@ Shared data of the examples:
 
 - The tests use `1` as the ID in an address.
 - "The demo customer", "the demo admin" and "no session" are the shared data of the capability `front-access`.
-- The journey tests run with `DEMO_MODE=true`.
+- The journey tests run the front app with the mock back app. "A signed-in customer" is a browser with the session cookie of the mock back app.
 
 ## Requirements
 
@@ -63,10 +63,10 @@ Each page with the access `customer` or `admin` SHALL refuse a person with no se
 - **WHEN** the test calls each page of `ROUTE_ACCESS` with the access `admin`
 - **THEN** each page calls `notFound()`
 
-#### Scenario: Sign-in opens the page of the first visit (journey)
+#### Scenario: Session of the back app opens a page (journey)
 
-- **GIVEN** no session
-- **WHEN** a person opens `/vacancies/5` and clicks `Continue as a demo customer`
+- **GIVEN** a signed-in customer
+- **WHEN** the customer opens `/vacancies/5`
 - **THEN** the browser shows `/vacancies/5`
 
 #### Scenario: Refused visit gets a redirect status (SEC-01.6) (journey)
@@ -77,7 +77,7 @@ Each page with the access `customer` or `admin` SHALL refuse a person with no se
 
 #### Scenario: Sign-out closes the protected pages (SEC-01.6) (journey)
 
-- **GIVEN** a person with the demo session of a customer on `/vacancies`
+- **GIVEN** a signed-in customer on `/vacancies`
 - **WHEN** the person clicks `Sign out`, and then goes back in the browser
 - **THEN** the browser shows the sign-in page
 
@@ -138,11 +138,11 @@ The protected pages SHALL show a header with the link `Houndex` to `/` and the n
 
 ### Requirement: Demo notice
 
-The protected pages SHALL show the notice `Demo mode: the vacancies are not real, and a page reload deletes your changes.` in an element with `role="note"` while the demo mode is on.
+The protected pages SHALL show the notice `Demo data: the pages do not use the server yet, and a page reload deletes your changes.` in an element with `role="note"`.
 
-#### Scenario: Notice in the demo mode
+#### Scenario: Notice on a protected page
 
-- **GIVEN** the demo mode is on, and the session of the demo customer
+- **GIVEN** the session of the demo customer
 - **WHEN** the person opens a protected page
 - **THEN** the page shows the notice
 
@@ -210,7 +210,7 @@ An error or a `notFound()` of a protected page SHALL show the error screen or th
 
 #### Scenario: Not found page keeps the navigation (journey)
 
-- **GIVEN** a person with the demo session of a customer
+- **GIVEN** a signed-in customer
 - **WHEN** the person opens `/vacancies/abc`
 - **THEN** the front app returns `404`
 - **AND** the page shows `This page does not exist.` and the navigation `Main`

@@ -102,6 +102,8 @@ async function sendAttempt<T>(attempt: Attempt): Promise<T> {
       method: attempt.method,
       headers: attempt.headers,
       body: attempt.body,
+      // The browser sends the session cookie (openspec change 261223-1514, DS4).
+      credentials: "include",
       signal: signal
         ? AbortSignal.any([signal, timeout.signal])
         : timeout.signal,

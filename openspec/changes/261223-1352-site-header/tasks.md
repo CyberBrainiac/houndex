@@ -56,3 +56,4 @@ pnpm security:check
 - Step 5: 292 unit tests and 22 journey tests of the front app pass. `pnpm build`, `pnpm lint` and `pnpm security:check` pass.
 - The journey test of the not found page showed the header after the two error files were deleted. The new route group `(app)` corrects it (SH6).
 - Browser: the header, the menus and the not found page at 1280px, 834px and 390px, in the light and the dark theme (834px in the light theme only).
+- After the merge with change `261223-1514`: the header, `/` and the tests use `getOptionalSession()` and the mock back app.

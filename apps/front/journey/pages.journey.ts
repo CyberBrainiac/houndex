@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { signInAsCustomer } from "./demo-session";
+import { signInAsCustomer } from "./session";
 
-// Journey tests of change 261222-0652. Names come from
+// Journey tests of the changes 261222-0652 and 261223-1514. Names come from
 // openspec/specs/front-pages/spec.md.
 
 test.describe("Title and heading of each page", () => {
@@ -15,9 +15,7 @@ test.describe("Title and heading of each page", () => {
 });
 
 test.describe("Guard of each protected page", () => {
-  test("Sign-in opens the page of the first visit (journey)", async ({
-    page,
-  }) => {
+  test("Session of the back app opens a page (journey)", async ({ page }) => {
     await signInAsCustomer(page, "/vacancies/5");
 
     expect(new URL(page.url()).pathname).toBe("/vacancies/5");

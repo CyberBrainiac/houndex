@@ -35,7 +35,7 @@ Today the home page has one title and two short paragraphs. A new person sees no
 
 - [x] 1. Requirements and scenarios — `front-pages`: 6 ADDED requirements with 16 scenarios, 1 MODIFIED with 2 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `CtaLink`, `DogPicture`, `getSession()` and `paths` exist. `SOURCE_CODE_URL` comes from change `261223-1352`, and the size `large` from change `261223-1453`. The new files are marked NEW.
-- [x] 3. No conflict — the changes `261223-1352` and `261223-1453` do not modify "Home page". The later draft `261223-1514` changes the page `/` too, and it must follow this change.
+- [x] 3. No conflict — the changes `261223-1352` and `261223-1453` do not modify "Home page". Change `261223-1514` is archived. The page `/` uses its session `getOptionalSession()`.
 - [x] 4. Decisions — HL1, HL5: "Parts of the home page". HL2: "Template of a vacancy card". HL3: "Benefits of Houndex". HL4, HL7: "Carousel". HL8: "Template of the application list". HL6, HL9: the tasks of `page.tsx` and `package.json`. HL10: "Parts of the home page".
 - [x] 5. Tests — unit tests check 13 scenarios. 5 scenarios have the `(journey)` mark.
 - [x] 6. Migration — none (no database change).

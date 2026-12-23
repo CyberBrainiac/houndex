@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { MUTED } from "@/components/styles";
-import { getSession, isDemoMode } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -14,13 +14,11 @@ export const metadata: Metadata = {
 export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <SiteHeader session={await getSession()} />
-      {isDemoMode() && (
-        <p role="note" className={`px-4 pt-4 text-center ${MUTED}`}>
-          Demo mode: the vacancies are not real, and a page reload deletes your
-          changes.
-        </p>
-      )}
+      <SiteHeader session={await getOptionalSession()} />
+      <p role="note" className={`px-4 pt-4 text-center ${MUTED}`}>
+        Demo data: the pages do not use the server yet, and a page reload
+        deletes your changes.
+      </p>
       {children}
     </>
   );

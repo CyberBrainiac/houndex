@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 import { DEMO_CUSTOMER } from "@/test/session-test-utils";
 import { Providers } from "../providers";
 import PublicLayout from "./layout";
@@ -8,7 +8,7 @@ import PublicLayout from "./layout";
 // Unit tests of the changes 261222-0652 and 261223-1352. Names come from
 // openspec/changes/261223-1352-site-header/specs/front-pages/spec.md.
 
-vi.mock("@/lib/session/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 vi.mock("@/lib/session/actions", () => ({ endSession: vi.fn() }));
 vi.mock("next/navigation", async () =>
   (await import("@/test/session-test-utils")).navigationMock(),
@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe("Public header and footer", () => {
   it("Header with no session", async () => {
-    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(getOptionalSession).mockResolvedValue(null);
     await renderLayout();
 
     expect(linksOf(screen.getByRole("banner"))).toEqual({
@@ -58,7 +58,7 @@ describe("Public header and footer", () => {
   });
 
   it("Header with a session", async () => {
-    vi.mocked(getSession).mockResolvedValue(DEMO_CUSTOMER);
+    vi.mocked(getOptionalSession).mockResolvedValue(DEMO_CUSTOMER);
     await renderLayout();
 
     const header = within(screen.getByRole("banner"));

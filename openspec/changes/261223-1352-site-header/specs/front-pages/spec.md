@@ -55,14 +55,14 @@ On a screen narrower than 768px, the header SHALL show the button `Menu` in plac
 
 #### Scenario: Menu on a phone (journey)
 
-- **GIVEN** a person with the demo session of a customer, and a screen of 390px
+- **GIVEN** a signed-in customer, and a screen of 390px
 - **WHEN** the person opens `/vacancies` and clicks `Menu`
 - **THEN** the page shows the links `Vacancies`, `Applications`, `Search requests` and `Settings`, and the button `Sign out`
 - **AND** the page has no horizontal scroll
 
 #### Scenario: Navigation on a tablet (journey)
 
-- **GIVEN** a person with the demo session of a customer, and a screen of 834px
+- **GIVEN** a signed-in customer, and a screen of 834px
 - **WHEN** the person opens `/vacancies`
 - **THEN** the header shows the navigation `Main` and the button `Account`
 - **AND** the header does not show the button `Menu`
@@ -73,7 +73,7 @@ The header SHALL give only the name and the email of the session to the browser.
 
 #### Scenario: Page has no ID of the session (SEC-02.5) (journey)
 
-- **GIVEN** a person with the demo session of a customer
+- **GIVEN** a signed-in customer
 - **WHEN** the client sends `GET /vacancies` to the front app
 - **THEN** the response has `customer@demo.example`
 - **AND** the response does not have the session ID `demo-customer`
@@ -89,7 +89,7 @@ An error or a `notFound()` of a protected page SHALL show the error screen or th
 
 #### Scenario: Not found page of a protected address has no header (journey)
 
-- **GIVEN** a person with the demo session of a customer
+- **GIVEN** a signed-in customer
 - **WHEN** the person opens `/vacancies/abc`
 - **THEN** the front app returns `404`
 - **AND** the page shows `This page does not exist.` and the link `Go to the home page`
@@ -113,10 +113,10 @@ Each page with the access `customer` or `admin` SHALL refuse a person with no se
 - **WHEN** the test calls each page of `ROUTE_ACCESS` with the access `admin`
 - **THEN** each page calls `notFound()`
 
-#### Scenario: Sign-in opens the page of the first visit (journey)
+#### Scenario: Session of the back app opens a page (journey)
 
-- **GIVEN** no session
-- **WHEN** a person opens `/vacancies/5` and clicks `Continue as a demo customer`
+- **GIVEN** a signed-in customer
+- **WHEN** the customer opens `/vacancies/5`
 - **THEN** the browser shows `/vacancies/5`
 
 #### Scenario: Refused visit gets a redirect status (SEC-01.6) (journey)
@@ -127,7 +127,7 @@ Each page with the access `customer` or `admin` SHALL refuse a person with no se
 
 #### Scenario: Sign-out closes the protected pages (SEC-01.6) (journey)
 
-- **GIVEN** a person with the demo session of a customer on `/vacancies`
+- **GIVEN** a signed-in customer on `/vacancies`
 - **WHEN** the person opens the menu `Account`, clicks `Sign out`, and then goes back in the browser
 - **THEN** the browser shows the sign-in page
 

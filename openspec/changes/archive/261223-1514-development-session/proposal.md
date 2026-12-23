@@ -1,6 +1,6 @@
 # 261223-1514 — Development session
 
-Status: Reviewed
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: DS1–DS10 (`design.md` §1)
