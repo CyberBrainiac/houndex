@@ -63,15 +63,14 @@ describe("Error screen", () => {
   });
 });
 
-// Unit test of change 261222-0624.
+// Unit test of change 261223-1453.
 describe("Readable Error ID", () => {
   it("Error ID colors", () => {
     render(<ErrorScreen error={testServerError()} retry={vi.fn()} />);
     const classes = screen
       .getByText("Error ID: 2853510237")
       .className.split(" ");
-    expect(classes).toContain("text-zinc-500");
-    expect(classes).toContain("dark:text-zinc-400");
+    expect(classes).toContain("text-muted");
   });
 });
 

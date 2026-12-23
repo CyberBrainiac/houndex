@@ -1,16 +1,44 @@
 @import "tailwindcss";
 
-/* The tokens of docs/design-system/tokens.css that Tailwind does not have
-   (openspec change 261222-1403, DC1-DC3). */
+/* The tokens of docs/design-system/tokens.css. theme.spec.ts compares the colors
+   (openspec change 261223-1453, WL1). */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
-  --paw-trail: #8b5e3c;
+  --surface: #f8f2e4;
+  --surface-strong: #efe4cc;
+  --inverse-surface: #1f1a17;
+  --inverse-surface-raised: #33291f;
+  --foreground: #1f1a17;
+  --muted: #6f5644;
+  --on-inverse: #f8f2e4;
+  --on-inverse-muted: #c9b79c;
+  --action: #1f1a17;
+  --action-hover: #4a3426;
+  --on-action: #f8f2e4;
+  --accent: #8b5e3c;
+  --on-accent: #ffffff;
+  --line: #dccfb2;
+  --border: #8a7560;
+  --paw-trail: var(--accent);
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-surface-raised: var(--inverse-surface-raised);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-on-inverse: var(--on-inverse);
+  --color-on-inverse-muted: var(--on-inverse-muted);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-border: var(--border);
   --color-paw-trail: var(--paw-trail);
   /* global-error.tsx has no font variable: it shows Arial. */
   --font-sans: var(--font-geist-sans, Arial), Arial, Helvetica, sans-serif;
@@ -18,6 +46,44 @@
 }
 
 @theme {
+  --radius-field: 16px;
+  --radius-card: 28px;
+  --radius-panel-mobile: 36px;
+  --radius-panel-tablet: 48px;
+  --radius-panel: 56px;
+  --radius-pill: 999px;
+
+  --text-display: 72px;
+  --text-display--line-height: 72px;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 600;
+  --text-display-tablet: 52px;
+  --text-display-tablet--line-height: 54px;
+  --text-display-tablet--letter-spacing: -0.035em;
+  --text-display-tablet--font-weight: 600;
+  --text-display-mobile: 44px;
+  --text-display-mobile--line-height: 46px;
+  --text-display-mobile--letter-spacing: -0.035em;
+  --text-display-mobile--font-weight: 600;
+  --text-title: 40px;
+  --text-title--line-height: 44px;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 600;
+  --text-title-tablet: 34px;
+  --text-title-tablet--line-height: 38px;
+  --text-title-tablet--letter-spacing: -0.025em;
+  --text-title-tablet--font-weight: 600;
+  --text-title-mobile: 30px;
+  --text-title-mobile--line-height: 34px;
+  --text-title-mobile--letter-spacing: -0.025em;
+  --text-title-mobile--font-weight: 600;
+  --text-subtitle: 20px;
+  --text-subtitle--line-height: 28px;
+  --text-subtitle--letter-spacing: -0.01em;
+  --text-subtitle--font-weight: 600;
+  --text-lead: 18px;
+  --text-lead--line-height: 28px;
+
   --animate-paw-press: paw-press 420ms;
   --animate-paw-stamp: paw-stamp 440ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
 
@@ -59,9 +125,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --paw-trail: #c99b6d;
+    --background: #15110f;
+    --surface: #231c18;
+    --surface-strong: #3a2e26;
+    --inverse-surface: #2d241e;
+    --inverse-surface-raised: #3f3229;
+    --foreground: #f8f2e4;
+    --muted: #c9b79c;
+    --on-inverse: #f8f2e4;
+    --on-inverse-muted: #c9b79c;
+    --action: #efe4cc;
+    --action-hover: #c99b6d;
+    --on-action: #1f1a17;
+    --accent: #c99b6d;
+    --on-accent: #15110f;
+    --line: #4a3b30;
+    --border: #9a8268;
+    --paw-trail: var(--accent);
     /* The browser draws the fields and the scroll bars in the dark theme too. */
     color-scheme: dark;
   }

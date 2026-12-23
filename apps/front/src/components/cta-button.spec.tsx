@@ -45,4 +45,27 @@ describe("Call to action", () => {
 
     expect(screen.getByRole("button").getAttribute("type")).toBe("button");
   });
+
+  // Change 261223-1453.
+  it("Each size has the same dark fill", () => {
+    const sizes = ["large", "regular", "compact"] as const;
+    render(
+      <>
+        {sizes.map((size) => (
+          <CtaLink key={size} href="/" size={size}>
+            {size}
+          </CtaLink>
+        ))}
+      </>,
+    );
+
+    const heights = sizes.map((size) => {
+      const classes = [...screen.getByRole("link", { name: size }).classList];
+      expect(classes).toContain("bg-action");
+      expect(classes).toContain("text-on-action");
+      return classes.find((name) => name.startsWith("min-h-"));
+    });
+    expect(heights).not.toContain(undefined);
+    expect(new Set(heights).size).toBe(3);
+  });
 });

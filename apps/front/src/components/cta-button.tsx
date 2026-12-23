@@ -10,17 +10,19 @@ import {
 import { Paw } from "./paw";
 
 // The call to action: the one main action of a screen or a block
-// (openspec change 261222-1403, DC3, DC4). Rules: docs/design-system/components/CtaButton/README.md.
+// (openspec changes 261222-1403, DC3, DC4, and 261223-1453, WL3, WL4). Rules: docs/design-system/components/CtaButton/README.md.
 
-type CtaSize = "regular" | "compact";
+type CtaSize = "large" | "regular" | "compact";
 
 const CTA =
-  "inline-flex items-center rounded-md bg-zinc-900 text-white hover:bg-zinc-700 disabled:cursor-default disabled:bg-zinc-500 dark:bg-zinc-100 dark:text-black dark:hover:bg-zinc-300 dark:disabled:bg-zinc-500";
+  "inline-flex items-center rounded-pill bg-action whitespace-nowrap text-on-action hover:bg-action-hover disabled:cursor-default disabled:bg-muted";
 const CTA_SIZE: Record<CtaSize, string> = {
-  regular: "gap-2 px-4 py-2",
-  compact: "gap-1.5 px-3 py-1.5 text-sm",
+  large: "min-h-14 gap-2.5 px-7 text-lead",
+  regular: "min-h-11 gap-2 px-5",
+  compact: "min-h-8 gap-1.5 px-3 text-sm",
 };
 const PAW_SIZE: Record<CtaSize, string> = {
+  large: "size-5.5",
   regular: "size-4.5",
   compact: "size-4",
 };
@@ -54,7 +56,7 @@ function press(paw: SVGSVGElement | null): void {
 }
 
 export interface CtaButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** `compact` inside a block. */
+  /** `compact` inside a block, `large` on the home page. */
   size?: CtaSize;
 }
 

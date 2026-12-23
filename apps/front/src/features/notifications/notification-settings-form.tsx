@@ -18,7 +18,7 @@ const FREQUENCIES: readonly [DigestFrequency, label: string][] = [
   ["every_two_days", "1 time in 2 days"],
 ];
 const CHOICE = "flex items-center gap-2";
-const MARK = "size-4 accent-zinc-900 dark:accent-zinc-100";
+const MARK = "size-4 accent-action";
 
 /** The email digest and one frequency for both channels (openspec change 261222-0657, SG3). */
 export function NotificationSettingsForm({
