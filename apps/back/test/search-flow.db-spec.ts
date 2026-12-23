@@ -18,7 +18,7 @@ import type { SitePages } from './helpers/site-pages.js';
 import { createTestApp } from './helpers/test-app.js';
 
 // Database test of change 261223-1518. Names come from
-// openspec/changes/261223-1518-search-flow-check/specs/search-flow/spec.md.
+// openspec/specs/search-flow/spec.md.
 // The API and the worker run in this process, on the test database and with the real pg-boss.
 // Only the sites are fake.
 

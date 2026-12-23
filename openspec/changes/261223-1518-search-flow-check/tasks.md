@@ -14,7 +14,7 @@ The test checks code that exists, so it can pass at once. Check that it can fail
 - [x] Fix each bug that the test finds, with a scenario in the delta of its capability.
 - [x] `README.md` "Running the Project" — NEW section "Check the search flow" with the steps and the table of `design.md` §3 (FL4).
 - [x] `docs/user-data-architecture.md` §4 — the diagram of `design.md` §2 (FL5).
-- [ ] At the archive (README §9): make `openspec/specs/search-flow/spec.md`.
+- [x] At the archive (README §9): make `openspec/specs/search-flow/spec.md`.
 
 ## 3. Checks
 
@@ -32,14 +32,15 @@ pnpm build
 
 Check by hand on the PC of the developer, with the 3 real sites and the steps of the README:
 
-- [ ] Each site: the progress ends with `done`, and the feed has vacancies of the site.
-- [ ] 3 vacancies of each site: the title, the company, the salary, the city and the link are the same as on the page of the site.
+- [x] DOU and Djinni: the progress ends with `done`, and the feed has vacancies of the site.
+- [x] DOU and Djinni, 3 vacancies of each: the title, the company, the salary, the city and the link are the same as on the page of the site.
+- [ ] Happy Monday: the same 2 checks. The network of the cloud environment does not allow `happymonday.ua`, so this check needs the PC of the developer.
 - [x] The second save of the same keyword starts no run.
 - [x] `SCRAPER_SITES=dou`: the feed shows no progress for the other sites.
 
 ## 4. Results
 
-- The test passed at once: it found no bug in the app code. With a wrong queue name in the API, 5 of 6 scenarios failed. It also passes on a new database with only the migrations.
+- The test passed at once: it found no bug in the app code. With a wrong queue name in the API, all 6 scenarios failed. It also passes on a new database with only the migrations.
 - All 215 database tests pass. Lint, build and the security check pass.
 - `sitePages()` answers both pages of a Djinni search with the same fixture, so a Djinni search has 2 requests.
 - Check of the README steps with the real DOU and Djinni in Chromium: the progress ended after 4 seconds, and the feed had 3 vacancies for `nestjs`. The second save started no run. `SCRAPER_SITES=dou` showed no Djinni. The 7 rows of `vacancy_posting` had the same title, company, salary, cities and date as the saved pages. 4 of them were older than 14 days, so the feed did not show them.
