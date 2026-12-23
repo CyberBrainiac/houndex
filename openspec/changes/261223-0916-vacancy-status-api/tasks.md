@@ -4,8 +4,8 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/user-vacancy.db-spec.ts` — all requirements of `user-vacancy`. Build the app with `createTestApp({ verifier })`.
-- [ ] `apps/back/test/delete-site-data.db-spec.ts` — "Deletion of the data of a site".
+- [x] NEW `apps/back/test/user-vacancy.db-spec.ts` — all requirements of `user-vacancy`. Build the app with `createTestApp({ verifier })`.
+- [x] `apps/back/test/delete-site-data.db-spec.ts` — "Deletion of the data of a site".
 
 Run `pnpm --filter back test:db user-vacancy delete-site-data`. Expected failure: the table `user_vacancy` does not exist.
 
