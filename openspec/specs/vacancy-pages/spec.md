@@ -101,6 +101,11 @@ The feed SHALL show a form with the fields `Status`, `Minimum salary, USD` and `
 - **THEN** the address has `status=applied`, and then no filter
 - **AND** `Status` shows `Applied`, and then `All`
 
+#### Scenario: Filter has all statuses
+
+- **WHEN** a customer opens `/vacancies`
+- **THEN** the options of `Status` are `All`, `New`, `Viewed`, `Applied`, `HR interview`, `Test task`, `Tech interview`, `C level interview`, `Offer`, `Rejected` and `Not interested` in this order
+
 ### Requirement: Feed page
 
 The page `/vacancies` SHALL show the number of the results and one card for each vacancy. It SHALL show `Loading…` before the data comes, and an error block when the data does not load.
@@ -161,7 +166,7 @@ An empty feed SHALL tell the reason and SHALL give the next step.
 
 #### Scenario: Filters match no vacancy
 
-- **WHEN** a customer opens `/vacancies?status=interview`
+- **WHEN** a customer opens `/vacancies?status=offer`
 - **THEN** the page shows `No vacancies match the filters.` and the link `Clear the filters`
 
 #### Scenario: Search found no vacancy
@@ -266,7 +271,7 @@ The page of a vacancy with the status `new` SHALL set the status `viewed`. It SH
 #### Scenario: Control has the statuses of a customer
 
 - **WHEN** the page shows the control of V3
-- **THEN** the options are `Viewed`, `Applied`, `Interview`, `Rejected` and `Not interested`
+- **THEN** the options are `Viewed`, `Applied`, `HR interview`, `Test task`, `Tech interview`, `C level interview`, `Offer`, `Rejected` and `Not interested` in this order
 
 #### Scenario: Status does not save
 
@@ -293,12 +298,12 @@ Each card of the feed SHALL have the button `Not interested`, except a card with
 #### Scenario: Status of the page shows in the feed (journey)
 
 - **GIVEN** a customer in the demo mode opened the first vacancy of the feed
-- **WHEN** the customer selects `Interview` in `Status` and opens `Vacancies` in the navigation
-- **THEN** the card of the vacancy shows `Interview`
+- **WHEN** the customer selects `Tech interview` in `Status` and opens `Vacancies` in the navigation
+- **THEN** the card of the vacancy shows `Tech interview`
 
 ### Requirement: Vacancies of the applications page
 
-`listApplications()` SHALL give each vacancy with the status `applied`, `interview` or `rejected`, with the newest publication date first. A closed vacancy and a vacancy that fits no search request SHALL stay in the list.
+`listApplications()` SHALL give each vacancy with a status of an application: `applied`, `hr_interview`, `test_task`, `tech_interview`, `c_level_interview`, `offer` or `rejected`. The newest publication date SHALL come first. A closed vacancy and a vacancy that fits no search request SHALL stay in the list.
 
 #### Scenario: Closed vacancy stays in the applications
 
@@ -311,22 +316,29 @@ Each card of the feed SHALL have the button `Not interested`, except a card with
 - **WHEN** the code calls `listApplications()`
 - **THEN** the result is V4 and V5 in this order
 
+#### Scenario: Each hiring stage is an application
+
+- **GIVEN** the store has one vacancy for each of the 10 statuses
+- **WHEN** the code calls `listApplications()`
+- **THEN** the result has the 7 vacancies with a status of an application
+- **AND** the result has no vacancy with the status `new`, `viewed` or `not_interested`
+
 ### Requirement: Applications page
 
-The page `/applications` SHALL show the applications in the sections `Interview`, `Applied` and `Rejected` with the number of vacancies. It SHALL NOT show an empty section.
+The page `/applications` SHALL show the applications in one section for each status, with the number of vacancies. The order SHALL be `Offer`, `C level interview`, `Tech interview`, `Test task`, `HR interview`, `Applied` and `Rejected`. The page SHALL NOT show an empty section.
 
 #### Scenario: Applications in sections
 
 - **WHEN** a customer opens `/applications`
 - **THEN** the page shows the section `Applied (2)` with `Frontend developer` and `React intern`
 - **AND** the item `React intern` shows `Closed` and links to `/vacancies/5`
-- **AND** the page has no section `Interview` and no section `Rejected`
+- **AND** the page has no other section
 
 #### Scenario: Status change moves an application
 
 - **GIVEN** a customer opened `/applications`
-- **WHEN** the customer selects `Interview` in the control of `Frontend developer`
-- **THEN** the page shows `Interview (1)` with `Frontend developer`, and then `Applied (1)`
+- **WHEN** the customer selects `HR interview` in the control of `Frontend developer`
+- **THEN** the page shows `HR interview (1)` with `Frontend developer`, and then `Applied (1)`
 
 #### Scenario: No application
 
@@ -341,3 +353,9 @@ The page `/applications` SHALL show the applications in the sections `Interview`
 - **WHEN** a customer opens `/applications` and clicks `Try again`
 - **THEN** the page first shows an error block with `Cannot reach the server. Try again later.`
 - **AND** the page then shows the section `Applied (2)`
+
+#### Scenario: Latest hiring stage comes first
+
+- **GIVEN** the store has one vacancy for each of the 7 statuses of an application
+- **WHEN** a customer opens `/applications`
+- **THEN** the sections are `Offer (1)`, `C level interview (1)`, `Tech interview (1)`, `Test task (1)`, `HR interview (1)`, `Applied (1)` and `Rejected (1)` in this order
