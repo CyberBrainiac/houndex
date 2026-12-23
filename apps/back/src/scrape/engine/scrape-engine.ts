@@ -1,7 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { parseEnv } from '../../common/config/env.js';
 import type { SafeResponse } from '../../common/outbound/index.js';
-import type { SiteId, SiteQuery } from '../../site-query/site-query.types.js';
+import { SiteFilterService } from '../../site-filter/site-filter.service.js';
+import type {
+  SiteFilter,
+  SiteId,
+  SiteQuery,
+} from '../../site-query/site-query.types.js';
 import type { ResponseExpectation } from '../errors/classify-response.js';
 import { pathOf, ScrapeError } from '../errors/scrape.error.js';
 import { RunLogService } from '../run-log.service.js';
@@ -44,6 +49,7 @@ interface EngineDeps {
   readonly snapshots: SnapshotService;
   readonly runLog: RunLogService;
   readonly safeFetch: SafeFetchFn;
+  readonly siteFilters: SiteFilterService;
   readonly userAgent: string;
 }
 
@@ -155,11 +161,16 @@ class EngineSession {
     if (this.blocked) return this.blockedResult(ZERO_TOTALS);
     const adapter = this.adapter;
     if (adapter.mode === 'feed') return this.matchFeed(siteQuery);
+    // One read for all pages of the search (openspec change 261223-0913, FR3).
+    const params = await this.deps.siteFilters.paramsOf(
+      adapter.site,
+      siteQuery.filters as unknown as SiteFilter[],
+    );
     return this.readPages({
       siteQueryId: siteQuery.id,
       keyword: siteQuery.keyword,
       known: siteQuery.lastScrapedAt !== null,
-      request: (cursor) => adapter.listRequest(siteQuery, cursor),
+      request: (cursor) => adapter.listRequest(siteQuery, cursor, params),
     });
   }
 
@@ -504,6 +515,7 @@ export class ScrapeEngine implements SiteQueryRunner {
     private readonly snapshots: SnapshotService,
     private readonly runLog: RunLogService,
     @Inject(SAFE_FETCH) private readonly safeFetch: SafeFetchFn,
+    private readonly siteFilters: SiteFilterService,
   ) {}
 
   startRun(site: SiteId, context: RunContext): RunSession {
@@ -513,6 +525,7 @@ export class ScrapeEngine implements SiteQueryRunner {
       snapshots: this.snapshots,
       runLog: this.runLog,
       safeFetch: this.safeFetch,
+      siteFilters: this.siteFilters,
       userAgent: this.userAgent,
     });
     const run = (siteQuery: SiteQuery) => session.run(siteQuery);

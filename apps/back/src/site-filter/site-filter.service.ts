@@ -7,13 +7,16 @@ import { PrismaService } from '../common/database/prisma.service.js';
 import type { PageQueryDto } from '../common/dto/page-query.dto.js';
 import { CustomException } from '../common/errors/custom.exception.js';
 import { SITE_IDS } from '../site-query/site-query.types.js';
-import type { SiteId } from '../site-query/site-query.types.js';
+import type { SiteFilter, SiteId } from '../site-query/site-query.types.js';
 import { CatalogFiltersDto } from './dto/create-site-filter-catalog.dto.js';
 import type { CreateSiteFilterCatalogDto } from './dto/create-site-filter-catalog.dto.js';
 import { checkCatalogRules } from './site-filter-rules.js';
 import type { CatalogFilter } from './site-filter.types.js';
+import { findCatalogOption, toSiteParams } from './site-params.js';
+import type { SiteParam } from './site-params.js';
 
-// The filters of the sites and their versions (openspec change 261223-0912, SF1–SF9).
+// The filters of the sites and their versions (openspec changes 261223-0912, SF1–SF9;
+// 261223-0913, FR1, FR2).
 
 /** The filters that the scraper and the search requests use now. */
 export interface ActiveCatalog {
@@ -98,6 +101,28 @@ export class SiteFilterService {
       });
       wrongVersion = row.version;
     }
+  }
+
+  /**
+   * The parameters of the site for the filters of a site query. An item that the catalog does
+   * not have is logged and gives no parameter: an error would stop the run of the site for all
+   * customers (openspec change 261223-0913, FR1, FR2).
+   */
+  async paramsOf(
+    site: SiteId,
+    filters: readonly SiteFilter[],
+  ): Promise<SiteParam[]> {
+    if (filters.length === 0) return [];
+    const catalog = (await this.active(site)).filters;
+    for (const item of filters) {
+      if (findCatalogOption(catalog, item)) continue;
+      this.logger.error({
+        event: 'unknown-site-filter',
+        site,
+        filter: item.name,
+      });
+    }
+    return toSiteParams(catalog, filters);
   }
 
   /** The filters of each site for the form: no site key and no retired item (SF7). */

@@ -74,14 +74,14 @@ Status: architecture decided on 2026-12-17. No code exists yet. The research beh
 - `baseSalary` is there only when the vacancy has an exact salary. Other cards show only a salary level (`$` to `$$$$`) in the HTML: the adapter does not read it, because it is not a range and the HTML changes more often than the JSON.
 - `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty, in English).
 - An anonymous vacancy has no company.
-- Filters of Djinni come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
+- The filters of a site query go to the URL before `page`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`). Djinni ignores an unknown filter key or value and returns all vacancies of the keyword.
 - `robots.txt` allows `/jobs`.
 
 **DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
-- Filters of DOU come with change `261223-0913`. Until then, the adapter refuses a site query with a filter.
+- The filters of a site query go to the URL after `search`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`).
 - Cloudflare is in front of the site, but it sends no challenge to the server.
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
@@ -414,7 +414,7 @@ The message of an event has no line breaks, at most 200 characters, and no query
 - The admin endpoint uses the role check of the access control and the global error filter: no stack, no SQL (SEC-05.5, SEC-10.1).
 - The worker network reaches only the site hosts and PostgreSQL (SEC-08.8).
 
-**To connect a new site:** add the adapter file, the saved pages of the site as test fixtures, the host in the allowlist, the filter table of the site, and the site ID in `SCRAPER_SITES`. The rest of the code is shared.
+**To connect a new site:** add the adapter file, the saved pages of the site as test fixtures, the host in the allowlist, the filters of the site in the site filter catalog (`site-filter.seed.ts`, and the own parameters of the adapter in `site-filter-rules.ts`), and the site ID in `SCRAPER_SITES`. The rest of the code is shared.
 
 **Adapter contract (summary).** The code is `SiteAdapter` in [`apps/back/src/scrape/engine/site-adapter.ts`](../apps/back/src/scrape/engine/site-adapter.ts) (change `261217-1331`); the engine is `scrape-engine.ts` next to it. An adapter has:
 

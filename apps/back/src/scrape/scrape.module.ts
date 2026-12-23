@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { safeFetch } from '../common/outbound/index.js';
+import { SiteFilterModule } from '../site-filter/site-filter.module.js';
 import { SiteQueryModule } from '../site-query/site-query.module.js';
 import { IngestService } from '../vacancy/ingest.service.js';
 import { VacancyModule } from '../vacancy/vacancy.module.js';
@@ -30,7 +31,8 @@ const siteAdapters: SiteAdapter[] = [
  * SR8). The scrape engine is the runner of the site queries (openspec change 261217-1331, EN5).
  */
 @Module({
-  imports: [SiteQueryModule, VacancyModule],
+  // SiteFilterModule: the parameters of the filters (openspec change 261223-0913, FR3).
+  imports: [SiteFilterModule, SiteQueryModule, VacancyModule],
   providers: [
     RunLogService,
     // The snapshots of a block or a layout change (openspec change 261217-1330, SE7).

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { AllowedHost, SafeResponse } from '../../common/outbound/index.js';
+import type { SiteParam } from '../../site-filter/site-params.js';
 import type { SiteId, SiteQuery } from '../../site-query/site-query.types.js';
 import type { ScrapeRequest } from '../scrape-fetcher.js';
 import type { PostingDraftInput } from './posting-draft.js';
@@ -59,8 +60,15 @@ interface BaseAdapter<Card> {
 /** A site with a keyword search: one page loop for each site query. */
 export interface SearchAdapter<Card = unknown> extends BaseAdapter<Card> {
   readonly mode: 'search';
-  /** The request of one result page. `cursor` is `null` for the first page. */
-  listRequest(siteQuery: SiteQuery, cursor: Cursor | null): RequestSpec;
+  /**
+   * The request of one result page. `cursor` is `null` for the first page. The adapter appends
+   * `params` to its own parameters (openspec change 261223-0913, FR3, FR4).
+   */
+  listRequest(
+    siteQuery: SiteQuery,
+    cursor: Cursor | null,
+    params: readonly SiteParam[],
+  ): RequestSpec;
 }
 
 /** A site with a feed: one read of the feed in a run, and a local match (EN11). */

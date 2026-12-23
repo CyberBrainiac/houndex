@@ -3,6 +3,7 @@
 import { load } from 'cheerio/slim';
 import { htmlToText } from '../../../common/html.js';
 import type { SafeResponse } from '../../../common/outbound/index.js';
+import type { SiteParam } from '../../../site-filter/site-params.js';
 import type { SiteQuery } from '../../../site-query/site-query.types.js';
 import type { PostingDraftInput } from '../../engine/posting-draft.js';
 import type {
@@ -11,7 +12,6 @@ import type {
   RequestSpec,
   SearchAdapter,
 } from '../../engine/site-adapter.js';
-import { refuseFilters } from '../site-filters.js';
 import { parseDouTitle } from './dou-title.js';
 import { cardSchema, VACANCY_LINK } from './dou.schema.js';
 import type { DouCard } from './dou.schema.js';
@@ -50,12 +50,16 @@ export class DouAdapter implements SearchAdapter<DouCard> {
   readonly cardSchema = cardSchema;
 
   /**
-   * The RSS search of the keyword. The RSS has no pages, so the cursor is not used (DO2). A
-   * filter is refused until the filter table of DOU exists (DO3).
+   * The RSS search of the keyword, then the parameters of the filters (openspec change
+   * 261223-0913, FR4). The RSS has no pages, so the cursor is not used (DO2).
    */
-  listRequest(siteQuery: SiteQuery, _cursor: Cursor | null): RequestSpec {
-    refuseFilters(this.site, siteQuery);
+  listRequest(
+    siteQuery: SiteQuery,
+    _cursor: Cursor | null,
+    params: readonly SiteParam[],
+  ): RequestSpec {
     const query = new URLSearchParams({ search: siteQuery.keyword });
+    for (const { param, value } of params) query.append(param, value);
     return { url: `${FEED_URL}?${query.toString()}` };
   }
 

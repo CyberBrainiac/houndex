@@ -3,6 +3,7 @@ import { collapseSpaces, parseKyivDateTime } from '@repo/shared';
 // through safeFetch() (SEC-08.1).
 import { load } from 'cheerio/slim';
 import type { SafeResponse } from '../../../common/outbound/index.js';
+import type { SiteParam } from '../../../site-filter/site-params.js';
 import type { SiteQuery } from '../../../site-query/site-query.types.js';
 import type { PostingDraftInput } from '../../engine/posting-draft.js';
 import type {
@@ -11,7 +12,6 @@ import type {
   RequestSpec,
   SearchAdapter,
 } from '../../engine/site-adapter.js';
-import { refuseFilters } from '../site-filters.js';
 import { cardSchema } from './djinni.schema.js';
 import type { DjinniCard } from './djinni.schema.js';
 
@@ -123,15 +123,20 @@ export class DjinniAdapter implements SearchAdapter<DjinniCard> {
   readonly cardSchema = cardSchema;
 
   /**
-   * The result page of the keyword, with the fields of the search box of the site. The next
-   * pages add `page` (DJ2). A filter is refused until the filter table of Djinni exists (DJ3).
+   * The result page of the keyword, with the fields of the search box of the site, then the
+   * parameters of the filters (openspec change 261223-0913, FR4). The next pages add `page`
+   * (DJ2).
    */
-  listRequest(siteQuery: SiteQuery, cursor: Cursor | null): RequestSpec {
-    refuseFilters(this.site, siteQuery);
+  listRequest(
+    siteQuery: SiteQuery,
+    cursor: Cursor | null,
+    params: readonly SiteParam[],
+  ): RequestSpec {
     const query = new URLSearchParams({
       all_keywords: siteQuery.keyword,
       search_type: 'basic-search',
     });
+    for (const { param, value } of params) query.append(param, value);
     if (cursor !== null) query.set('page', cursor);
     return { url: `${SEARCH_URL}?${query.toString()}` };
   }
