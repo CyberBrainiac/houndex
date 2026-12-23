@@ -112,6 +112,11 @@ Each list SHALL use `take` (1–100, default 20) and `skip`, and SHALL return `t
 - **WHEN** User A sends `GET /vacancies?skip=20`
 - **THEN** the list has no items, and `total` is 3
 
+#### Scenario: Pages of the applications
+
+- **WHEN** User A sends `GET /applications?take=1&skip=1`
+- **THEN** the item is V5, and `total` is 2
+
 ### Requirement: Main posting of a vacancy
 
 The main posting SHALL give the title, the company, the salary, the place, the description and the publication date of a vacancy. An active posting SHALL come first, then one with a salary, then the latest publication date, then the lowest ID.
@@ -131,7 +136,7 @@ The main posting SHALL give the title, the company, the salary, the place, the d
 
 ### Requirement: Data of one vacancy
 
-`GET /vacancies/:id` SHALL return `200 OK` with all data of a vacancy that the session user has access to, also when it is closed, old or hidden. `foundBy` SHALL name each search request, site, keyword and filter list that found it. No access SHALL give `404 Not Found`. The request SHALL NOT change the status.
+`GET /vacancies/:id` SHALL return `200 OK` with all data of a vacancy that the session user has access to, also when it is closed, old or hidden. `foundBy` SHALL name each search request, site, keyword and filter list that found it. It SHALL NOT name a search that ended before the match. No access SHALL give `404 Not Found`. The request SHALL NOT change the status.
 
 #### Scenario: Customer reads a vacancy
 
@@ -145,6 +150,12 @@ The main posting SHALL give the title, the company, the salary, the place, the d
 - **GIVEN** User A changed the keywords of R1 to `['next.js']`
 - **WHEN** User A sends `GET /vacancies/<V1>`
 - **THEN** `foundBy` has 2 items with the keyword `react` and `active: false`
+
+#### Scenario: Search that ended before the match is not in foundBy
+
+- **GIVEN** User A changed the keywords of R1 to `['next.js']`, and then the `djinni` site query of `react` found V3 for another customer
+- **WHEN** User A sends `GET /vacancies/<V3>`
+- **THEN** `foundBy` has 1 item, with the keyword `next.js`
 
 #### Scenario: Closed vacancy has data
 
