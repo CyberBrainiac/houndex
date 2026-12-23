@@ -4,8 +4,8 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/currency-rate/nbu-rates.spec.ts` — "Rates of the bank".
-- [ ] NEW `apps/back/test/currency-rate.db-spec.ts` — "Daily rates", "Monthly salary in USD".
+- [x] NEW `apps/back/src/currency-rate/nbu-rates.spec.ts` — "Rates of the bank".
+- [x] NEW `apps/back/test/currency-rate.db-spec.ts` — "Daily rates", "Monthly salary in USD".
 
 Run `pnpm --filter back test nbu-rates` and `pnpm --filter back test:db currency-rate`. Expected failure: `nbu-rates.ts` does not exist.
 
