@@ -15,12 +15,17 @@ import { Providers } from "./providers";
 // Unit tests of change 261222-0652. Names come from
 // openspec/specs/front-pages/spec.md.
 
-vi.mock("@/lib/session/session", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  getSession: vi.fn(),
-}));
+// The guards and the public pages get the same session.
+vi.mock("@/lib/session/session", async (importOriginal) => {
+  const getSession = vi.fn();
+  return {
+    ...(await importOriginal<object>()),
+    getSession,
+    getOptionalSession: getSession,
+  };
+});
 vi.mock("@/lib/session/actions", () => ({
-  startDemoSession: vi.fn(),
+  startDevSession: vi.fn(),
   endSession: vi.fn(),
 }));
 vi.mock("next/navigation", async () =>

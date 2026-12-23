@@ -8,7 +8,7 @@ import {
   waitingFetch,
 } from "./test-utils";
 
-// Unit tests of change 261201-1412. Names come from
+// Unit tests of the changes 261201-1412 and 261223-1514. Names come from
 // openspec/specs/api-client/spec.md.
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -83,6 +83,14 @@ describe("Request URL and headers", () => {
     expect(new Headers(requestOf().init.headers).get("Accept")).toBe(
       "text/csv",
     );
+  });
+
+  it("Request sends the session cookie", async () => {
+    await api.get("/vacancies");
+    await api.post("/companies", { name: "Acme" });
+
+    expect(requestOf(0).init.credentials).toBe("include");
+    expect(requestOf(1).init.credentials).toBe("include");
   });
 });
 

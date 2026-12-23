@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { getSession } from "@/lib/session/session";
+import { getOptionalSession } from "@/lib/session/session";
 import { DEMO_CUSTOMER } from "@/test/session-test-utils";
 import HomePage from "./page";
 
 // Unit tests of change 261222-0652. Names come from
 // openspec/specs/front-pages/spec.md.
 
-vi.mock("@/lib/session/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("Home page", () => {
   it("Home page with no session", async () => {
-    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(getOptionalSession).mockResolvedValue(null);
     render(await HomePage());
 
     const main = screen.getByRole("main");
@@ -28,7 +28,7 @@ describe("Home page", () => {
   });
 
   it("Home page with a session", async () => {
-    vi.mocked(getSession).mockResolvedValue(DEMO_CUSTOMER);
+    vi.mocked(getOptionalSession).mockResolvedValue(DEMO_CUSTOMER);
     render(await HomePage());
 
     expect(

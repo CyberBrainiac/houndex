@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { getSession, type Session } from "@/lib/session/session";
+import { getOptionalSession, type Session } from "@/lib/session/session";
 import { DEMO_ADMIN, DEMO_CUSTOMER } from "@/test/session-test-utils";
 import { Providers } from "../providers";
 import ProtectedLayout, { metadata } from "./layout";
@@ -8,17 +8,14 @@ import ProtectedLayout, { metadata } from "./layout";
 // Unit tests of change 261222-0652. Names come from
 // openspec/specs/front-pages/spec.md.
 
-vi.mock("@/lib/session/session", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  getSession: vi.fn(),
-}));
+vi.mock("@/lib/session/session", () => ({ getOptionalSession: vi.fn() }));
 vi.mock("@/lib/session/actions", () => ({ endSession: vi.fn() }));
 vi.mock("next/navigation", async () =>
   (await import("@/test/session-test-utils")).navigationMock(),
 );
 
 async function renderFor(session: Session) {
-  vi.mocked(getSession).mockResolvedValue(session);
+  vi.mocked(getOptionalSession).mockResolvedValue(session);
   render(
     <Providers>
       {await ProtectedLayout({
@@ -35,13 +32,8 @@ function navigationLinks(): (string | null)[] {
     .map((link) => link.getAttribute("href"));
 }
 
-beforeEach(() => {
-  vi.stubEnv("DEMO_MODE", "true");
-});
-
 afterEach(() => {
   cleanup();
-  vi.unstubAllEnvs();
 });
 
 describe("Main navigation", () => {
@@ -68,11 +60,11 @@ describe("Main navigation", () => {
 });
 
 describe("Demo notice", () => {
-  it("Notice in the demo mode", async () => {
+  it("Notice on a protected page", async () => {
     await renderFor(DEMO_CUSTOMER);
 
     expect(screen.getByRole("note").textContent).toBe(
-      "Demo mode: the vacancies are not real, and a page reload deletes your changes.",
+      "Demo data: the pages do not use the server yet, and a page reload deletes your changes.",
     );
   });
 });

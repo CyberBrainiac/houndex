@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
-import { endSession, startDemoSession } from "./actions";
+import { endSession, startDevSession } from "./actions";
 
-// Unit tests of change 261222-0651. Names come from
+// Unit tests of the changes 261222-0651 and 261223-1514. Names come from
 // openspec/specs/front-access/spec.md.
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
@@ -9,6 +9,7 @@ vi.mock("next/navigation", async () =>
   (await import("@/test/session-test-utils")).navigationMock(),
 );
 
+const TOKEN = "a".repeat(43);
 const setCookie = vi.fn();
 const deleteCookie = vi.fn();
 
@@ -25,23 +26,24 @@ beforeEach(() => {
     set: setCookie,
     delete: deleteCookie,
   } as unknown as Awaited<ReturnType<typeof cookies>>);
-  vi.stubEnv("DEMO_MODE", "true");
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("DEV_ADMIN_TOKEN", TOKEN);
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("Start of a demo session", () => {
-  it("Demo session has a safe cookie (SEC-04.6, SEC-04.11)", async () => {
+describe("Start of a development session", () => {
+  it("Development session has a safe cookie (SEC-04.6, SEC-04.11)", async () => {
     await expect(
-      startDemoSession(form({ role: "customer", next: "/vacancies/5" })),
-    ).rejects.toThrow("REDIRECT /vacancies/5");
+      startDevSession(form({ next: "/vacancies/5" })),
+    ).rejects.toThrow(/^REDIRECT \/vacancies\/5$/);
 
     expect(setCookie).toHaveBeenCalledTimes(1);
     expect(setCookie).toHaveBeenCalledWith({
-      name: "__Host-demo-session",
-      value: "customer",
+      name: "__Host-session",
+      value: TOKEN,
       httpOnly: true,
       secure: true,
       sameSite: "lax",
@@ -49,19 +51,21 @@ describe("Start of a demo session", () => {
     });
   });
 
-  it("Unknown role starts no session (SEC-01.7)", async () => {
+  it("Action does nothing outside development (SEC-01.7)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+
     await expect(
-      startDemoSession(form({ role: "root", next: "/vacancies" })),
+      startDevSession(form({ next: "/vacancies" })),
     ).rejects.toThrow(/^REDIRECT \/sign-in$/);
 
     expect(setCookie).not.toHaveBeenCalled();
   });
 
-  it("Action does nothing with the demo mode off (SEC-01.7)", async () => {
-    vi.stubEnv("DEMO_MODE", undefined);
+  it("Action does nothing with no token (SEC-01.7)", async () => {
+    vi.stubEnv("DEV_ADMIN_TOKEN", undefined);
 
     await expect(
-      startDemoSession(form({ role: "admin", next: "/vacancies" })),
+      startDevSession(form({ next: "/vacancies" })),
     ).rejects.toThrow(/^REDIRECT \/sign-in$/);
 
     expect(setCookie).not.toHaveBeenCalled();
@@ -69,7 +73,7 @@ describe("Start of a demo session", () => {
 
   it("Changed form field cannot open another site (SEC-03.7)", async () => {
     await expect(
-      startDemoSession(form({ role: "customer", next: "//evil.example" })),
+      startDevSession(form({ next: "//evil.example" })),
     ).rejects.toThrow(/^REDIRECT \/vacancies$/);
   });
 });
@@ -79,7 +83,7 @@ describe("Sign-out", () => {
     await expect(endSession()).rejects.toThrow(/^REDIRECT \/$/);
 
     expect(deleteCookie).toHaveBeenCalledWith({
-      name: "__Host-demo-session",
+      name: "__Host-session",
       secure: true,
       path: "/",
     });
