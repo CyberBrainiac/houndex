@@ -1,6 +1,6 @@
 # 261223-1300 — Manual start of a scrape cycle
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261223-1259 (the admin session in development)
 Decisions: MC1–MC8 (`design.md` §1)

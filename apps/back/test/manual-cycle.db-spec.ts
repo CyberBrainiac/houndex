@@ -214,8 +214,14 @@ describe('Manual cycle', () => {
     expect(cycles).toHaveLength(2);
     expect(cycles[1].slot).toEqual(new Date('2026-12-23T08:00:00Z'));
     const jobs = await jobsOf('dou');
-    expect(jobs.map((item) => item.singletonKey).toSorted()).toEqual(
-      [`cycle-${manualId}`, `cycle-${cycles[1].id}`].toSorted(),
+    expect(
+      jobs
+        .map((item) => item.singletonKey)
+        .toSorted((a, b) => String(a).localeCompare(String(b))),
+    ).toEqual(
+      [`cycle-${manualId}`, `cycle-${cycles[1].id}`].toSorted((a, b) =>
+        String(a).localeCompare(String(b)),
+      ),
     );
   });
 
@@ -294,9 +300,9 @@ describe('One scrape at a time', () => {
     );
     vi.useRealTimers();
 
-    expect(responses.map((res) => res.status).toSorted()).toEqual([
-      202, 409, 409,
-    ]);
+    expect(
+      responses.map((res) => res.status).toSorted((a, b) => a - b),
+    ).toEqual([202, 409, 409]);
     expect(await prisma.scrapeCycle.count()).toBe(1);
     expect(await jobsOf('djinni')).toHaveLength(1);
     expect(await jobsOf('dou')).toHaveLength(1);

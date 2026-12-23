@@ -35,8 +35,8 @@ export const JOB_HANDLERS = Symbol('JOB_HANDLERS');
 /** The role of the queue in its process. No value: the worker. */
 export const QUEUE_ROLE = Symbol('QUEUE_ROLE');
 /**
- * `worker`: runs the jobs of the handlers. `api`: only sends jobs to the given queues, and
- * connects at the first send (SR12).
+ * `worker`: runs the jobs of the handlers. `api`: only sends and reads the jobs of the given
+ * queues, and connects at the first use (SR12).
  */
 export type QueueRole =
   | { readonly role: 'worker' }
@@ -47,13 +47,15 @@ const WORKER_ROLE: QueueRole = { role: 'worker' };
 const SCHEDULE_TIME_ZONE = 'Europe/Kyiv';
 /** The stop waits at most this time for the active jobs, then aborts their signal (JW9). */
 const STOP_TIMEOUT_MS = 20_000;
+/** The states of a job that is not finished (openspec change 261223-1300, MC3). */
+const OPEN_STATES = ['created', 'retry', 'active'] as const;
 
 @Injectable()
 export class QueueService
   implements OnApplicationBootstrap, BeforeApplicationShutdown
 {
   private readonly boss: PgBoss;
-  /** The start of the API queue at the first send. A failed start is tried again (SR12). */
+  /** The start of the API queue at its first use. A failed start is tried again (SR12). */
   private apiStart: Promise<void> | undefined;
 
   constructor(
@@ -140,10 +142,26 @@ export class QueueService
       : this.boss.send(queue, data, options);
   }
 
+  /**
+   * True when the queue has a job that is not finished. It reads the jobs: the counts of
+   * getQueueStats() can be 60 seconds old (openspec change 261223-1300, MC8).
+   */
+  async hasOpenJobs(queue: string): Promise<boolean> {
+    if (this.role.role === 'api') await this.startApi(this.role.queues);
+    for (const state of OPEN_STATES) {
+      const jobs = await this.boss.findJobs(queue, {
+        where: { state },
+        limit: 1,
+      });
+      if (jobs.length > 0) return true;
+    }
+    return false;
+  }
+
   /** Takes no new job and waits for the active jobs, before the database pool closes (JW9). */
   async beforeApplicationShutdown(_signal?: string): Promise<void> {
     if (this.role.role === 'api') {
-      // An API queue with no send has no connection to close.
+      // An API queue with no use has no connection to close.
       if (!this.apiStart) return;
       try {
         await this.apiStart;

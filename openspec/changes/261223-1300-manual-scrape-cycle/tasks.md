@@ -55,3 +55,9 @@ pnpm security:check
 ```
 
 Then do the steps of `design.md` §4 one time with `SCRAPER_SITES=dou`.
+
+## Results
+
+- Before the code: 15 tests failed. The route returned `404`, and `hasOpenJobs()` did not exist.
+- After the code: the unit tests of the back app (289) and of the shared package (53), the e2e tests (57), the database tests (91), the lint, the build and `pnpm security:check` (0 errors) pass.
+- Start with `SCRAPER_SITES=dou` in development: the first request returned `202`, and the second one `409`. The run ended with 3 of 3 site queries and 75 found vacancies. A second cycle in the same hour also ran.

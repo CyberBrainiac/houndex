@@ -27,6 +27,8 @@ import { QueueModule } from './common/queue/queue.module.js';
 import { HealthModule } from './health/health.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 import { siteQueueDefinitions } from './scrape/scrape-queues.js';
+import { ManualCycleService } from './scrape/manual-cycle.service.js';
+import { ScrapeCycleController } from './scrape/scrape-cycle.controller.js';
 import { ScrapeRequestService } from './scrape/scrape-request.service.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
 import { SITE_IDS } from './site-query/site-query.types.js';
@@ -58,7 +60,9 @@ function createSessionVerifier(): SessionVerifier {
     // GET /admin/scrape-status (openspec change 261217-1357, ST1).
     ScrapeStatusModule,
   ],
-  controllers: [AppController],
+  // POST /admin/scrape-cycles (openspec change 261223-1300, MC1). It is here with its service,
+  // because this module has the send-only queue.
+  controllers: [AppController, ScrapeCycleController],
   providers: [
     // The rate limit runs first (SEC-09.1) (openspec change 261207-1135, HH4).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -85,6 +89,8 @@ function createSessionVerifier(): SessionVerifier {
     ShutdownLog,
     // The query job of a new site query (openspec change 261217-1325, SR12).
     ScrapeRequestService,
+    // The manual start of a cycle (openspec change 261223-1300).
+    ManualCycleService,
   ],
 })
 export class AppModule {}

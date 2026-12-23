@@ -104,7 +104,7 @@ The code is a starting skeleton: no feature of the product exists yet. The back 
 
 ## 4. Anatomy of a back module
 
-The feature modules follow this table. `site-query` and `scrape` have no controller yet. Update this section when a change adds a new kind of part (for example an entity or a DTO).
+The feature modules follow this table. `site-query` has no controller yet. Update this section when a change adds a new kind of part (for example an entity or a DTO).
 
 | Part            | Location                                                                                                                  | Notes                                                                                                                                                                                                                                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -20,4 +20,9 @@ export class QueueSender {
   ): Promise<string | null> {
     return this.moduleRef.get(QueueService).send(queue, data, options);
   }
+
+  /** True when a job of the queue waits, runs or gets a retry (openspec change 261223-1300, MC8). */
+  hasOpenJobs(queue: string): Promise<boolean> {
+    return this.moduleRef.get(QueueService).hasOpenJobs(queue);
+  }
 }

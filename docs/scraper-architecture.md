@@ -143,6 +143,14 @@ All jobs are pg-boss jobs in the worker process. The times are Kyiv time (`Europ
 | Daily maintenance  | Cron `0 3 * * *`                           | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). The closing check (section 6.3) comes with the user statuses (MVP-10).                    | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
 | Digest job         | Own schedule (MVP-11, MVP-12)              | Selects the new canonical vacancies for each user and sends them. Not a part of the scraper.                                                                                 | —                                                                                                                                                                                      |
 
+**Manual cycle** (change `261223-1300`). The admin starts a cycle with `POST /admin/scrape-cycles`. The back app makes the `scrape_cycle` row and sends the site jobs itself, with the same code as the cycle job (`apps/back/src/scrape/scrape-cycle.ts`).
+
+- The response is `202` with `cycleId` and `sites`. The endpoint of section 5.4 shows the progress.
+- One scrape at a time: while the queue of an enabled site has an open job (`created`, `retry` or `active`, also a query job), the response is `409` with the code `SCRAPE_IN_PROGRESS`.
+- The `slot` is the start of the minute. With the start of the hour, a second start in the same hour skips all site queries, because the cycle has done them.
+- A scheduled cycle does not check for a manual cycle. Its site jobs wait in the queues of the sites.
+- A customer cannot start a cycle. The new site queries of a customer get query jobs.
+
 A site job in one cycle:
 
 ```mermaid
@@ -238,7 +246,7 @@ erDiagram
 | `search_request`            | The search request of a user (MVP-07). Exclusion words and minimum salary stay here and apply to the feed and the digest.                                                                                                                                                                                  |
 | `site_query`                | Site, normalized keyword, filters, hash of these fields (unique), `pinned` flag, time of the last scrape. No stored active flag: a site query is active when it is pinned (MVP-07 adds the links of the search requests).                                                                                  |
 | `search_request_site_query` | Link between a search request and a site query, with its history (planned: change `261223-0914`).                                                                                                                                                                                                          |
-| `scrape_cycle`              | One cycle: `slot` (the start hour, unique), start time, deadline.                                                                                                                                                                                                                                          |
+| `scrape_cycle`              | One cycle: `slot` (unique: the start hour, or the start minute of a manual cycle), start time, deadline.                                                                                                                                                                                                   |
 | `scrape_run`                | One run of a site job: status, progress, heartbeat, totals, error class (section 5.4).                                                                                                                                                                                                                     |
 | `scrape_run_query`          | One site query in a run: status (`done`, `failed`), pages, found, new. The checkpoint.                                                                                                                                                                                                                     |
 | `vacancy_posting`           | A vacancy on one site: (`site`, `external_id`) unique, `url`, normalized fields (with the site `categories` in lower case), `raw`, `content_hash`, `published_at`, `site_updated_at`, `first_seen_at`, `last_seen_at`, `content_changed_at`, `checked_at`, status (`active`, `closed`), canonical vacancy. |
