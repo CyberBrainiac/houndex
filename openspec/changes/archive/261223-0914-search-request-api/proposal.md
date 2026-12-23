@@ -1,6 +1,6 @@
 # 261223-0914 — Search request tables and API
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261223-0911 (`app_user`), 261223-0912 (`SiteFilterService`), 261223-0913 (`toSiteParams()`, filters in the scraper)
 Decisions: SA1–SA12 (`design.md` §1)

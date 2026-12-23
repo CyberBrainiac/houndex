@@ -26,7 +26,7 @@ Run `pnpm --filter back test site-query-split` and `pnpm --filter back test:db s
 - [x] `openspec/project.md` §1 — the features that exist. §3 — row `apps/back/src/search-request/`. §4 — `IdParamDto`.
 - [x] `openspec/README.md` §10 — the terms "Search request link" and "Ended link" with `(NEW in change 261223-0914)`. Update "Active site query" and "Search request".
 - [x] `docs/user-data-architecture.md` — set the status of the tables to "built".
-- [ ] At the archive (README §9): make `openspec/specs/search-request/spec.md`, merge the delta into `site-query`.
+- [x] At the archive (README §9): make `openspec/specs/search-request/spec.md`, merge the delta into `site-query`.
 
 ## 3. Checks
 
