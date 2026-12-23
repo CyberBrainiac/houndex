@@ -1,0 +1,57 @@
+# Tasks — 261223-1300 Manual start of a scrape cycle
+
+## 1. Unit tests (step 4)
+
+Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
+
+- [ ] NEW `apps/back/test/manual-cycle.db-spec.ts` — the 3 requirements of the `scrape-run` delta. Build the app with `createTestApp({ verifier })`. Read and change the jobs with a second pg-boss object, as `scrape-run.db-spec.ts` does.
+- [ ] `apps/back/src/common/queue/queue.service.spec.ts` — "Send-only queue in the API".
+- [ ] `apps/back/test/job-worker.db-spec.ts` — "Open jobs of a queue".
+
+Run `pnpm --filter back test queue.service` and `pnpm --filter back test:db manual-cycle job-worker`. Expected failure: the route returns `404`, and `hasOpenJobs()` does not exist.
+
+## 2. Code (step 5)
+
+- [ ] `packages/shared/src/error-codes.ts` — `SCRAPE_IN_PROGRESS` in `ErrorCodes` and `ERROR_TABLE` (MC4). `CODE_BY_STATUS` does not change.
+- [ ] `apps/back/src/common/queue/queue.service.ts`, `queue-sender.ts` — `hasOpenJobs(queue)` (MC8).
+- [ ] NEW `apps/back/src/scrape/scrape-cycle.ts` — `openCycle()` returns the row and `created`. `sendCycleJobs()` returns the sites (MC6).
+- [ ] `apps/back/src/scrape/scrape-cycle.job.ts` — use both functions. Its behavior does not change (MC7).
+- [ ] NEW `apps/back/src/scrape/manual-cycle.service.ts` — `start()`: the flow of `design.md` §3 (MC3, MC5).
+- [ ] NEW `apps/back/src/scrape/scrape-cycle.controller.ts` — `POST /admin/scrape-cycles` with `@HttpCode(202)` (MC1, MC2).
+- [ ] `apps/back/src/app.module.ts` — the controller and `ManualCycleService`.
+- [ ] `docs/scraper-architecture.md` §5.3 — the manual start and the busy rule. §5.4 — the endpoint. §6.1 — `slot` of a manual cycle.
+- [ ] `README.md` "Running the Project" — the steps of `design.md` §4.
+- [ ] `openspec/README.md` §10 — the terms "Manual cycle" and "Open job" with `(NEW in change 261223-1300)`. Update "Cycle": the admin can start one too.
+- [ ] At the archive (README §9): merge the deltas into `scrape-run` and `job-worker`, and update both purposes.
+
+## 3. Checks
+
+```bash
+pnpm --filter @repo/shared test
+```
+
+```bash
+pnpm --filter back test
+```
+
+```bash
+pnpm --filter back test:e2e
+```
+
+```bash
+pnpm --filter back test:db
+```
+
+```bash
+pnpm lint
+```
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm security:check
+```
+
+Then do the steps of `design.md` §4 one time with `SCRAPER_SITES=dou`.
