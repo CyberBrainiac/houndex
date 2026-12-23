@@ -30,6 +30,11 @@ export type {
   ScrapeSiteStatus,
   ScrapeStatus,
 } from './scrape-status.js';
+export type {
+  SiteFilterGroup,
+  SiteFilterInfo,
+  SiteFilterOption,
+} from './site-filter.js';
 export { wait } from './utils/async.js';
 export {
   formatKyivDate,

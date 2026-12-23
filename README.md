@@ -154,7 +154,7 @@ The back app and the worker use PostgreSQL 18 through Prisma 7. Each database ha
    pnpm --filter back db:deploy
    ```
 
-5. Pin the test site queries of the scraper (`node.js`, `react`, `qa` for each site). The command builds the back app first. A second run changes nothing:
+5. Pin the test site queries of the scraper (`node.js`, `react`, `qa` for each site) and write the first site filter catalogs. The command builds the back app first. A second run changes nothing:
 
    ```bash
    pnpm --filter back db:seed

@@ -298,3 +298,20 @@ model UserIdentity {
   @@index([userId])
   @@map("user_identity")
 }
+
+// The filters of a site as JSON: one row for each version (openspec change 261223-0912, SF1).
+// A new key of a site is a new row, not a migration. A row never changes (SF2).
+model SiteFilterCatalog {
+  id        Int      @id @default(autoincrement())
+  site      Site
+  version   Int
+  // The shape of design.md §3. The service checks it at each read (SF4).
+  filters   Json
+  // The reason of the change.
+  note      String?  @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  // Two admins cannot save the same version (SF8).
+  @@unique([site, version])
+  @@map("site_filter_catalog")
+}

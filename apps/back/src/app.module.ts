@@ -25,6 +25,7 @@ import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { QueueModule } from './common/queue/queue.module.js';
 import { HealthModule } from './health/health.module.js';
+import { SiteFilterModule } from './site-filter/site-filter.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 import { siteQueueDefinitions } from './scrape/scrape-queues.js';
 import { ManualCycleService } from './scrape/manual-cycle.service.js';
@@ -60,6 +61,8 @@ function createSessionVerifier(): SessionVerifier {
     QueueModule.forApi(siteQueueDefinitions(SITE_IDS)),
     // GET /admin/scrape-status (openspec change 261217-1357, ST1).
     ScrapeStatusModule,
+    // The filters of the sites and their versions (openspec change 261223-0912).
+    SiteFilterModule,
     // GET /me and DELETE /me (openspec change 261223-0911).
     UserAccountModule,
   ],

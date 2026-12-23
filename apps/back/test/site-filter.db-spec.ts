@@ -6,10 +6,10 @@ import type { App } from 'supertest/types.js';
 import type { SessionUser } from '../src/common/auth/session-user.js';
 import type { SessionVerifier } from '../src/common/auth/session-verifier.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
-import type { CatalogFilterDto } from '../src/site-filter/dto/create-site-filter-catalog.dto.js';
 import { checkCatalogRules } from '../src/site-filter/site-filter-rules.js';
 import { seedSiteFilterCatalogs } from '../src/site-filter/site-filter.seed.js';
 import { SiteFilterService } from '../src/site-filter/site-filter.service.js';
+import type { CatalogFilter } from '../src/site-filter/site-filter.types.js';
 import type { SiteId } from '../src/site-query/site-query.types.js';
 import { crossSite } from './helpers/cross-site.js';
 import { expectSafeError } from './helpers/expect-safe.js';
@@ -29,7 +29,7 @@ const ADMIN: SessionUser = {
 };
 const DJINNI = '/admin/site-filters/djinni';
 
-const exp: CatalogFilterDto = {
+const exp: CatalogFilter = {
   name: 'exp_level',
   label: 'Experience',
   param: 'exp_level',
@@ -40,7 +40,7 @@ const exp: CatalogFilterDto = {
   ],
 };
 /** `exp` with the new site key of the scenarios. */
-const renamed: CatalogFilterDto = { ...exp, param: 'experience' };
+const renamed: CatalogFilter = { ...exp, param: 'experience' };
 
 let prisma: PrismaService;
 let app: INestApplication<App>;
@@ -129,7 +129,8 @@ describe('New version of a catalog', () => {
       post(1, [renamed]),
     ]);
 
-    expect(responses.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect(responses.map((res) => res.status)).toContain(201);
+    expect(responses.map((res) => res.status)).toContain(409);
     expect(await prisma.siteFilterCatalog.count()).toBe(2);
   });
 
