@@ -185,7 +185,36 @@ flowchart TD
   E --> R(["Done"])
 ```
 
-### 4.3 Feed
+### 4.3 First search of a new search request
+
+```mermaid
+sequenceDiagram
+  participant F as Front app
+  participant A as Back app (API)
+  participant Q as Queue (pg-boss)
+  participant W as Worker
+  participant S as Site
+  participant D as Database
+  F->>A: POST /search-requests
+  A->>D: save the search request and its links
+  A->>Q: a query job for each site query<br/>that is not fresh (16 hours)
+  A-->>F: 201 Created
+  W->>Q: take the job
+  W->>S: request the pages
+  S-->>W: HTML, XML or JSON
+  W->>D: save the vacancies and last_scraped_at
+  loop each 3 seconds while a site is searching
+    F->>A: GET /search-progress
+    A-->>F: the state of each site
+  end
+  F->>A: GET /vacancies
+  A->>D: read the fresh vacancies of the links
+  A-->>F: the feed
+```
+
+When each site query is fresh, the API sends no job, and the feed has the saved vacancies at once. The database test `apps/back/test/search-flow.db-spec.ts` checks this flow with the API, the queue and the worker together (change `261223-1518`).
+
+### 4.4 Feed
 
 ```mermaid
 flowchart LR
