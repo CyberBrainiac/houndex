@@ -1,6 +1,6 @@
 # 261223-1521 — Currency sources with a backup
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: none
 Decisions: CA1–CA8 (`design.md` §1)
