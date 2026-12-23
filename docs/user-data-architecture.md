@@ -4,7 +4,7 @@ This page describes the data of a customer: the account, the search requests, th
 
 The OpenSpec changes (section 6) hold the requirements, all columns and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: approved on 2026-12-23. No code exists yet.
+Status: approved on 2026-12-23. Built: the change `261223-0911`. The other changes have no code yet.
 
 ## 1. Tables
 

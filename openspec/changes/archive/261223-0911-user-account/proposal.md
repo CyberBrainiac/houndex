@@ -1,6 +1,6 @@
 # 261223-0911 — User account tables and API
 
-Status: Draft
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: UA1–UA8 (`design.md` §1)

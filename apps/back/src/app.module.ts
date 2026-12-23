@@ -32,6 +32,7 @@ import { ScrapeCycleController } from './scrape/scrape-cycle.controller.js';
 import { ScrapeRequestService } from './scrape/scrape-request.service.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
 import { SITE_IDS } from './site-query/site-query.types.js';
+import { UserAccountModule } from './user-account/user-account.module.js';
 
 /**
  * No sign-in exists yet, so no request has a session. In development, DEV_ADMIN_TOKEN gives an
@@ -59,6 +60,8 @@ function createSessionVerifier(): SessionVerifier {
     QueueModule.forApi(siteQueueDefinitions(SITE_IDS)),
     // GET /admin/scrape-status (openspec change 261217-1357, ST1).
     ScrapeStatusModule,
+    // GET /me and DELETE /me (openspec change 261223-0911).
+    UserAccountModule,
   ],
   // POST /admin/scrape-cycles (openspec change 261223-1300, MC1). It is here with its service,
   // because this module has the send-only queue.
