@@ -4,9 +4,9 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/search-request/site-query-split.spec.ts` — "Division into site queries".
-- [ ] NEW `apps/back/test/search-request.db-spec.ts` — the other requirements of `search-request`. Build the app with `createTestApp({ verifier })` and a fake `QueueSender`.
-- [ ] `apps/back/test/site-query.db-spec.ts` — "Active site queries".
+- [x] NEW `apps/back/src/search-request/site-query-split.spec.ts` — "Division into site queries".
+- [x] NEW `apps/back/test/search-request.db-spec.ts` — the other requirements of `search-request`. Build the app with `createTestApp({ verifier })` and a fake `QueueSender`.
+- [x] `apps/back/test/site-query.db-spec.ts` — "Active site queries".
 
 Run `pnpm --filter back test site-query-split` and `pnpm --filter back test:db search-request site-query`. Expected failure: the files of `apps/back/src/search-request/` do not exist, and a linked site query is not active.
 
