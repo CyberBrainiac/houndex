@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { resetDemoStore } from "@/lib/demo/demo-store";
 import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
 import { V1, VACANCY_STORE } from "@/test/vacancy-test-data";
 import { listVacancies } from "./vacancies.api";
@@ -34,11 +34,12 @@ const FEED_TITLES = [
 ];
 
 beforeEach(() => {
-  resetDemoStore(VACANCY_STORE);
+  startMockBackApp(VACANCY_STORE);
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Feed page", () => {
@@ -65,7 +66,7 @@ describe("Feed page", () => {
 
 describe("Empty feed", () => {
   it("Customer has no search request", async () => {
-    resetDemoStore({ ...VACANCY_STORE, searchRequests: [] });
+    startMockBackApp({ ...VACANCY_STORE, searchRequests: [] });
     renderFeature(<VacancyFeed filters={{ page: 1 }} />);
 
     expect(
@@ -84,7 +85,7 @@ describe("Empty feed", () => {
   });
 
   it("Search found no vacancy", async () => {
-    resetDemoStore({ ...VACANCY_STORE, vacancies: [] });
+    startMockBackApp({ ...VACANCY_STORE, vacancies: [] });
     renderFeature(<VacancyFeed filters={{ page: 1 }} />);
 
     expect(
@@ -97,7 +98,7 @@ describe("Empty feed", () => {
 
 describe("Pages of the feed", () => {
   it("Middle page has 2 links", async () => {
-    resetDemoStore({
+    startMockBackApp({
       ...VACANCY_STORE,
       vacancies: Array.from({ length: 45 }, (_, i) => ({ ...V1, id: i + 1 })),
     });

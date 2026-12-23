@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { resetDemoStore } from "@/lib/demo/demo-store";
 import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
 import { STATUS_VACANCIES, VACANCY_STORE } from "@/test/vacancy-test-data";
 import { ApplicationList } from "./application-list";
@@ -26,11 +26,12 @@ function sections(): [string | null, (string | null)[]][] {
 }
 
 beforeEach(() => {
-  resetDemoStore(VACANCY_STORE);
+  startMockBackApp(VACANCY_STORE);
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Applications page", () => {
@@ -65,7 +66,7 @@ describe("Applications page", () => {
   });
 
   it("Latest hiring stage comes first", async () => {
-    resetDemoStore({ ...VACANCY_STORE, vacancies: STATUS_VACANCIES });
+    startMockBackApp({ ...VACANCY_STORE, vacancies: STATUS_VACANCIES });
     renderFeature(<ApplicationList />);
     await screen.findByText("Offer (1)");
 
@@ -81,7 +82,7 @@ describe("Applications page", () => {
   });
 
   it("No application", async () => {
-    resetDemoStore({ ...VACANCY_STORE, vacancies: [] });
+    startMockBackApp({ ...VACANCY_STORE, vacancies: [] });
     renderFeature(<ApplicationList />);
 
     expect(

@@ -6,12 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { demoStore, resetDemoStore } from "@/lib/demo/demo-store";
 import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
+import type { MockBackApp } from "@/test/mock-back-app";
 import { VACANCY_STORE } from "@/test/vacancy-test-data";
 import { setVacancyStatus } from "./vacancies.api";
 import { VacancyDetails } from "./vacancy-details";
@@ -27,12 +28,15 @@ async function openControl() {
   return screen.findByLabelText<HTMLSelectElement>("Status");
 }
 
+let backApp: MockBackApp;
+
 beforeEach(() => {
-  resetDemoStore(VACANCY_STORE);
+  backApp = startMockBackApp(VACANCY_STORE);
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Status control", () => {
@@ -43,7 +47,7 @@ describe("Status control", () => {
     await waitFor(() => expect(control.disabled).toBe(true));
     await waitFor(() => expect(control.disabled).toBe(false));
     expect(control.value).toBe("applied");
-    expect(demoStore().vacancies.find(({ id }) => id === 3)?.status).toBe(
+    expect(backApp.data.vacancies.find(({ id }) => id === 3)?.status).toBe(
       "applied",
     );
   });

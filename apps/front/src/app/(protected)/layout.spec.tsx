@@ -59,16 +59,6 @@ describe("Main navigation", () => {
   });
 });
 
-describe("Demo notice", () => {
-  it("Notice on a protected page", async () => {
-    await renderFor(DEMO_CUSTOMER);
-
-    expect(screen.getByRole("note").textContent).toBe(
-      "Demo data: the pages do not use the server yet, and a page reload deletes your changes.",
-    );
-  });
-});
-
 describe("No index of the protected pages", () => {
   it("Robots value of the protected pages", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });

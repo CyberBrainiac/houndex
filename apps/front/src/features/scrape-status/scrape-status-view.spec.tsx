@@ -12,14 +12,16 @@ import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
+import { failure, type MockBackApp } from "@/test/mock-back-app";
 import { getScrapeStatus } from "./scrape-status.api";
 import { ScrapeStatusView } from "./scrape-status-view";
 
-// Unit tests of change 261222-0658. Names come from
+// Unit tests of the changes 261222-0658 and 261223-1515. Names come from
 // openspec/specs/admin-pages/spec.md.
 
-vi.mock("./scrape-status.api", () => ({ getScrapeStatus: vi.fn() }));
+vi.mock("./scrape-status.api", { spy: true });
 
 const IDLE: ScrapeSiteStatus = {
   site: "dou",
@@ -72,13 +74,17 @@ async function cellsOf(site: string): Promise<(string | null)[]> {
     .map((cell) => cell.textContent);
 }
 
+let backApp: MockBackApp;
+
 beforeEach(() => {
-  vi.mocked(getScrapeStatus).mockReset().mockResolvedValue(STATUS);
+  vi.mocked(getScrapeStatus).mockClear();
+  backApp = startMockBackApp({ scrapeStatus: STATUS });
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("Scrape status page", () => {
@@ -105,16 +111,18 @@ describe("Scrape status page", () => {
   });
 
   it("No cycle yet", async () => {
-    vi.mocked(getScrapeStatus).mockResolvedValue({ ...STATUS, cycle: null });
+    startMockBackApp({ scrapeStatus: { ...STATUS, cycle: null } });
     renderFeature(<ScrapeStatusView />);
 
     expect(await screen.findByText("No cycle yet.")).toBeDefined();
   });
 
   it("Site with an error", async () => {
-    vi.mocked(getScrapeStatus).mockResolvedValue({
-      ...STATUS,
-      sites: [{ ...IDLE, state: "blocked", errorKind: "block" }],
+    startMockBackApp({
+      scrapeStatus: {
+        ...STATUS,
+        sites: [{ ...IDLE, state: "blocked", errorKind: "block" }],
+      },
     });
     renderFeature(<ScrapeStatusView />);
 
@@ -157,5 +165,29 @@ describe("New load of the scrape status", () => {
       NETWORK_ERROR_TEXT,
     );
     expect(await cellsOf("Djinni")).toHaveLength(8);
+  });
+});
+
+describe("Request of the scrape status", () => {
+  it("Page asks the back app for the status", async () => {
+    renderFeature(<ScrapeStatusView />);
+
+    expect((await cellsOf("Djinni"))[0]).toBe("Running");
+    expect(backApp.requests).toMatchObject([
+      { method: "GET", path: "/admin/scrape-status" },
+    ]);
+  });
+
+  it("Back app refuses the status (SEC-01.4)", async () => {
+    // The log of a failed call is checked in api-log.spec.ts.
+    vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+    backApp.answer(
+      "GET /admin/scrape-status",
+      failure(403, "FORBIDDEN", "Forbidden"),
+    );
+    renderFeature(<ScrapeStatusView />);
+
+    expect(await screen.findByRole("alert")).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

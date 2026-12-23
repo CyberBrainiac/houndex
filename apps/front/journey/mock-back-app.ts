@@ -1,7 +1,12 @@
 import { createServer, type IncomingMessage } from "node:http";
-import { createMockBackApp, type MockBackApp } from "../src/test/mock-back-app.ts";
+import {
+  createMockBackApp,
+  failure,
+  type MockBackApp,
+} from "../src/test/mock-back-app.ts";
+import { VACANCY_STORE } from "../src/test/vacancy-test-data.ts";
 
-// The back app of the journey tests on port 3100 (openspec change 261223-1514, DS9).
+// The back app of the journey tests on port 3100 (openspec changes 261223-1514, DS9, and 261223-1515, RA7).
 // playwright.config.ts starts it. Each cookie value has its own data, so parallel tests do not
 // change the data of each other.
 
@@ -23,7 +28,7 @@ function appOf(request: IncomingMessage): MockBackApp | undefined {
     request.headers.cookie ?? "",
   )?.[1];
   if (!value) return undefined;
-  const app = appByCookie.get(value) ?? createMockBackApp();
+  const app = appByCookie.get(value) ?? createMockBackApp(VACANCY_STORE);
   appByCookie.set(value, app);
   return app;
 }
@@ -33,14 +38,6 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   for await (const chunk of request) text += String(chunk);
   return text === "" ? undefined : JSON.parse(text);
 }
-
-const UNAUTHORIZED = {
-  success: false,
-  data: null,
-  statusCode: 401,
-  message: "Unauthorized",
-  metadata: { timestamp: "", path: "", errorCode: "UNAUTHORIZED" },
-};
 
 createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://localhost:${PORT}`);
@@ -55,13 +52,13 @@ createServer(async (request, response) => {
   if (request.method === "OPTIONS") return send(204);
   if (url.pathname === "/health") return send(200, { status: "ok" });
   const app = appOf(request);
-  if (!app) return send(401, UNAUTHORIZED);
-
-  const result = app.handle({
-    method: request.method ?? "GET",
-    path: url.pathname,
-    query: url.searchParams,
-    body: await readJson(request),
-  });
-  send(result.status, result.status === 204 ? undefined : result.body);
+  const { status, body } = app
+    ? app.handle({
+        method: request.method ?? "GET",
+        path: url.pathname,
+        query: url.searchParams,
+        body: await readJson(request),
+      })
+    : failure(401, "UNAUTHORIZED", "Unauthorized");
+  send(status, status === 204 ? undefined : body);
 }).listen(PORT);

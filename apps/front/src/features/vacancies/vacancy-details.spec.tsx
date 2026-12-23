@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from "@testing-library/react";
-import { demoStore, resetDemoStore } from "@/lib/demo/demo-store";
-import { renderFeature } from "@/test/feature-test-utils";
+import { renderFeature, startMockBackApp } from "@/test/feature-test-utils";
+import type { MockBackApp } from "@/test/mock-back-app";
 import { V1, VACANCY_STORE } from "@/test/vacancy-test-data";
 import { VacancyDetails } from "./vacancy-details";
 
@@ -15,15 +15,18 @@ function heading(): string | null {
 }
 
 function statusInStore(id: number) {
-  return demoStore().vacancies.find((vacancy) => vacancy.id === id)?.status;
+  return backApp.data.vacancies.find((vacancy) => vacancy.id === id)?.status;
 }
 
+let backApp: MockBackApp;
+
 beforeEach(() => {
-  resetDemoStore(VACANCY_STORE);
+  backApp = startMockBackApp(VACANCY_STORE);
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Vacancy page", () => {
@@ -54,7 +57,7 @@ describe("Vacancy page", () => {
   });
 
   it("HTML in a description stays text (SEC-03.4)", async () => {
-    resetDemoStore({
+    startMockBackApp({
       ...VACANCY_STORE,
       vacancies: [{ ...V1, description: HTML }],
     });
@@ -95,8 +98,8 @@ describe("First visit of a vacancy", () => {
   it("Other status stays", async () => {
     renderFeature(<VacancyDetails id={4} />);
     await screen.findByRole("heading", { name: "Frontend developer" });
-    // Longer than one call of the demo.
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // Longer than one call of the mock back app.
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(statusInStore(4)).toBe("applied");
   });

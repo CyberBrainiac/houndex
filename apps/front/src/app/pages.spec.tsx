@@ -5,10 +5,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { ROUTE_ACCESS } from "@/lib/routes";
 import { getSession } from "@/lib/session/session";
+import { startMockBackApp } from "@/test/feature-test-utils";
 import { DEMO_ADMIN, DEMO_CUSTOMER } from "@/test/session-test-utils";
 import ErrorPage from "./error";
 import NotFound from "./not-found";
 import ProtectedErrorPage from "./(protected)/error";
+import ProtectedLayout from "./(protected)/layout";
 import ProtectedNotFound from "./(protected)/not-found";
 import { Providers } from "./providers";
 
@@ -94,10 +96,12 @@ function routesWith(...levels: string[]): string[] {
 
 beforeEach(() => {
   vi.mocked(getSession).mockResolvedValue(null);
+  startMockBackApp();
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Title and heading of each page", () => {
@@ -193,5 +197,39 @@ describe("Filters in the address", () => {
     await expect(
       call("/vacancies", "1", { status: "applied", page: "0" }),
     ).rejects.toThrow("REDIRECT /sign-in?next=%2Fvacancies%3Fstatus%3Dapplied");
+  });
+});
+
+// Unit tests of change 261223-1515. Names come from
+// openspec/specs/front-demo-data/spec.md.
+describe("Notice of the demo data", () => {
+  /** Renders the page inside the layout of the protected pages. */
+  async function open(route: string) {
+    vi.mocked(getSession).mockResolvedValue(DEMO_CUSTOMER);
+    render(
+      <Providers>
+        {await ProtectedLayout({
+          children: await call(route),
+          params: Promise.resolve({}),
+        })}
+      </Providers>,
+    );
+  }
+
+  it("Page with demo data shows the notice", async () => {
+    for (const route of ["/settings/notifications", "/settings/agent-access"]) {
+      await open(route);
+
+      expect(screen.getByRole("note").textContent).toBe(
+        "Demo data: Houndex does not save the changes on this page yet.",
+      );
+      cleanup();
+    }
+  });
+
+  it("Page with real data has no notice", async () => {
+    await open("/vacancies");
+
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });

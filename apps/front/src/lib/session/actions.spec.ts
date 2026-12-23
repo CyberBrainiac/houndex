@@ -54,9 +54,9 @@ describe("Start of a development session", () => {
   it("Action does nothing outside development (SEC-01.7)", async () => {
     vi.stubEnv("NODE_ENV", "production");
 
-    await expect(
-      startDevSession(form({ next: "/vacancies" })),
-    ).rejects.toThrow(/^REDIRECT \/sign-in$/);
+    await expect(startDevSession(form({ next: "/vacancies" }))).rejects.toThrow(
+      /^REDIRECT \/sign-in$/,
+    );
 
     expect(setCookie).not.toHaveBeenCalled();
   });
@@ -64,9 +64,9 @@ describe("Start of a development session", () => {
   it("Action does nothing with no token (SEC-01.7)", async () => {
     vi.stubEnv("DEV_ADMIN_TOKEN", undefined);
 
-    await expect(
-      startDevSession(form({ next: "/vacancies" })),
-    ).rejects.toThrow(/^REDIRECT \/sign-in$/);
+    await expect(startDevSession(form({ next: "/vacancies" }))).rejects.toThrow(
+      /^REDIRECT \/sign-in$/,
+    );
 
     expect(setCookie).not.toHaveBeenCalled();
   });

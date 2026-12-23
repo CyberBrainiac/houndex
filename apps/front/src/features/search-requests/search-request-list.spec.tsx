@@ -6,27 +6,31 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { demoStore, resetDemoStore } from "@/lib/demo/demo-store";
 import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
+import type { MockBackApp } from "@/test/mock-back-app";
 import { LIMIT_TEXT, R1, R2 } from "@/test/search-request-test-data";
 import { SearchRequestList } from "./search-request-list";
 import { deleteSearchRequest, listSearchRequests } from "./search-requests.api";
 
-// Unit tests of change 261222-0653. Names come from
+// Unit tests of the changes 261222-0653 and 261223-1515. Names come from
 // openspec/specs/search-request-pages/spec.md.
 
 vi.mock("./search-requests.api", { spy: true });
 
+let backApp: MockBackApp;
+
 beforeEach(() => {
-  resetDemoStore({ searchRequests: [R1] });
+  backApp = startMockBackApp({ searchRequests: [R1] });
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 function createLink() {
@@ -48,7 +52,7 @@ describe("List of search requests", () => {
   });
 
   it("Limit of search requests", async () => {
-    resetDemoStore({ searchRequests: [R1, R2] });
+    startMockBackApp({ searchRequests: [R1, R2] });
     renderFeature(<SearchRequestList />);
 
     expect(await screen.findByText(LIMIT_TEXT)).toBeDefined();
@@ -56,7 +60,7 @@ describe("List of search requests", () => {
   });
 
   it("No search request", async () => {
-    resetDemoStore({ searchRequests: [] });
+    startMockBackApp({ searchRequests: [] });
     renderFeature(<SearchRequestList />);
 
     expect(
@@ -80,19 +84,19 @@ describe("List of search requests", () => {
   });
 });
 
-describe("Deletion of a search request", () => {
-  async function confirmDeletion() {
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-    expect(screen.getByText("Delete this search request?")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-  }
+async function confirmDeletion() {
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  expect(screen.getByText("Delete this search request?")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+}
 
+describe("Deletion of a search request", () => {
   it("Customer deletes a search request", async () => {
     renderFeature(<SearchRequestList />);
     await confirmDeletion();
 
     await waitFor(() => expect(screen.queryByRole("listitem")).toBeNull());
-    expect(demoStore().searchRequests).toEqual([]);
+    expect(backApp.data.searchRequests).toEqual([]);
   });
 
   it("Deletion fails", async () => {
@@ -104,5 +108,19 @@ describe("Deletion of a search request", () => {
       NETWORK_ERROR_TEXT,
     );
     expect(screen.getByRole("listitem").textContent).toContain("react");
+  });
+});
+
+describe("Requests of the search request pages", () => {
+  it("Deletion sends one request", async () => {
+    renderFeature(<SearchRequestList />);
+    await confirmDeletion();
+    await waitFor(() => expect(screen.queryByRole("listitem")).toBeNull());
+
+    expect(
+      backApp.requests
+        .filter(({ method }) => method === "DELETE")
+        .map(({ path }) => path),
+    ).toEqual(["/search-requests/1"]);
   });
 });

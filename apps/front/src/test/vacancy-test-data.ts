@@ -1,12 +1,10 @@
-import type { VacancyDetailsData } from "@/features/vacancies/vacancy";
-import { R1 } from "./search-request-test-data";
+import type { VacancyDetails } from "@repo/shared";
+import { R1 } from "./search-request-test-data.ts";
 
-// Shared data of the openspec changes 261222-0654 and 261222-0655: the search request R1 and the vacancies V1 to V7.
+// Shared data of the openspec changes 261222-0654, 261222-0655 and 261223-1515: the search request R1 and the vacancies V1 to V7.
+// The journey server reads this file with no build, so it has no `@/` import.
 
-function vacancy(
-  id: number,
-  fields: Partial<VacancyDetailsData>,
-): VacancyDetailsData {
+function vacancy(id: number, fields: Partial<VacancyDetails>): VacancyDetails {
   return {
     id,
     title: "React developer",
@@ -23,6 +21,7 @@ function vacancy(
     status: "new",
     description: "We build a web app.",
     hrEmail: null,
+    foundBy: [],
     ...fields,
   };
 }
@@ -30,7 +29,7 @@ function vacancy(
 export const V1 = vacancy(1, {
   description: "We build a web app.\n\nYou know React.",
   hrEmail: "hr@acme.example",
-  salary: { min: 2000, max: 3000, currency: "USD" },
+  salary: { min: 2000, max: 3000, currency: "USD", period: "month" },
   cities: ["Kyiv"],
   remote: true,
   sources: [
@@ -41,7 +40,7 @@ export const V1 = vacancy(1, {
 export const V2 = vacancy(2, {
   title: "Senior React developer",
   companyName: "Globex",
-  salary: { min: 5000, max: 6000, currency: "USD" },
+  salary: { min: 5000, max: 6000, currency: "USD", period: "month" },
   sources: [{ site: "dou", url: "https://example.com/dou/2" }],
 });
 export const V3 = vacancy(3, {
@@ -53,14 +52,14 @@ export const V3 = vacancy(3, {
 export const V4 = vacancy(4, {
   title: "Frontend developer",
   companyName: "Initech",
-  salary: { min: 1500, max: 1500, currency: "EUR" },
+  salary: { min: 1500, max: 1500, currency: "EUR", period: "month" },
   sources: [{ site: "happymonday", url: "https://example.com/happymonday/4" }],
   status: "applied",
 });
 export const V5 = vacancy(5, {
   title: "React intern",
   companyName: "Umbrella",
-  salary: { min: 500, max: 700, currency: "USD" },
+  salary: { min: 500, max: 700, currency: "USD", period: "month" },
   sources: [{ site: "dou", url: "https://example.com/dou/5" }],
   closed: true,
   status: "applied",
@@ -68,12 +67,12 @@ export const V5 = vacancy(5, {
 export const V6 = vacancy(6, {
   title: "Vue developer",
   companyName: "Hooli",
-  salary: { min: 2500, max: 2500, currency: "USD" },
+  salary: { min: 2500, max: 2500, currency: "USD", period: "month" },
   keywords: ["vue"],
 });
 export const V7 = vacancy(7, {
   title: "React Native developer",
-  salary: { min: 3000, max: null, currency: "USD" },
+  salary: { min: 3000, max: null, currency: "USD", period: "month" },
   sources: [{ site: "dou", url: "https://example.com/dou/7" }],
   status: "not_interested",
 });
@@ -94,7 +93,7 @@ export const STATUS_VACANCIES = (
   ] as const
 ).map((status, i) => vacancy(101 + i, { title: status, status }));
 
-/** The demo store of the examples. */
+/** The data of the mock back app in the examples. */
 export const VACANCY_STORE = {
   searchRequests: [R1],
   vacancies: [V1, V2, V3, V4, V5, V6, V7],

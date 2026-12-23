@@ -15,9 +15,7 @@ test.describe("Title and heading of each page", () => {
 });
 
 test.describe("Guard of each protected page", () => {
-  test("Session of the back app opens a page (journey)", async ({
-    page,
-  }) => {
+  test("Session of the back app opens a page (journey)", async ({ page }) => {
     await signInAsCustomer(page, "/vacancies/5");
 
     expect(new URL(page.url()).pathname).toBe("/vacancies/5");

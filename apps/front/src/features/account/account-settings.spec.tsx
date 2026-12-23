@@ -6,11 +6,12 @@ import {
   NETWORK_ERROR_TEXT,
   networkError,
   renderFeature,
+  startMockBackApp,
 } from "@/test/feature-test-utils";
 import { deleteAccount } from "./account.api";
 import { AccountSettings } from "./account-settings";
 
-// Unit tests of change 261222-0657. Names come from
+// Unit tests of the changes 261222-0657 and 261223-1515. Names come from
 // openspec/specs/settings-pages/spec.md.
 
 vi.mock("./account.api", { spy: true });
@@ -35,6 +36,7 @@ function confirmDeletion() {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("Account page", () => {
@@ -46,15 +48,19 @@ describe("Account page", () => {
   });
 
   it("Customer deletes the account", async () => {
+    const backApp = startMockBackApp();
+    // The request comes before the end of the session.
+    vi.mocked(endSession).mockImplementationOnce(async () => {
+      expect(backApp.requests).toMatchObject([
+        { method: "DELETE", path: "/me" },
+      ]);
+    });
     renderAccount();
     getQueryClient().setQueryData(["vacancies"], ["Backend developer"]);
     confirmDeletion();
 
     await waitFor(() => expect(endSession).toHaveBeenCalledTimes(1));
-    expect(deleteAccount).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(deleteAccount).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(endSession).mock.invocationCallOrder[0],
-    );
+    expect(backApp.requests).toHaveLength(1);
     expect(getQueryClient().getQueryData(["vacancies"])).toBeUndefined();
   });
 

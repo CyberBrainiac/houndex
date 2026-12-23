@@ -1,12 +1,14 @@
-import type { SearchRequest } from "@/features/search-requests/search-request";
+import type { SearchRequest } from "@repo/shared";
 
-// Shared data of openspec change 261222-0653.
+// Shared data of the openspec changes 261222-0653 and 261223-1515.
+// The journey server reads this file with no build, so it has no `@/` import.
 
 export const R1: SearchRequest = {
   id: 1,
   keywords: ["react", "next.js"],
   excludeWords: ["senior"],
   minSalaryUsd: null,
+  siteFilters: [{ site: "djinni", name: "exp_level", value: "2y" }],
 };
 
 export const R2: SearchRequest = {
@@ -14,6 +16,7 @@ export const R2: SearchRequest = {
   keywords: ["qa"],
   excludeWords: [],
   minSalaryUsd: 1500,
+  siteFilters: [],
 };
 
 export const LIMIT_TEXT =

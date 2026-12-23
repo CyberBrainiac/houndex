@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import {
-  createSearchRequest,
-  listSearchRequests,
-} from "@/features/search-requests/search-requests.api";
+  createAgentToken,
+  listAgentTokens,
+} from "@/features/agent-access/agent-tokens.api";
 import { resetDemoStore } from "./demo-store";
 
-// Unit tests of change 261222-0653. Names come from
+// Unit tests of the changes 261222-0653 and 261223-1515. Names come from
 // openspec/specs/front-demo-data/spec.md.
 
-const keywordsOf = async () =>
-  (await listSearchRequests()).map(({ keywords }) => keywords);
+const namesOf = async () => (await listAgentTokens()).map(({ name }) => name);
 
 beforeEach(() => {
   resetDemoStore();
@@ -17,21 +16,17 @@ beforeEach(() => {
 
 describe("Demo store", () => {
   it("Change stays until a reset", async () => {
-    await createSearchRequest({
-      keywords: ["vue"],
-      excludeWords: [],
-      minSalaryUsd: null,
-    });
+    await createAgentToken("Cursor");
 
-    expect(await keywordsOf()).toEqual([["react", "next.js"], ["vue"]]);
+    expect(await namesOf()).toContain("Cursor");
     resetDemoStore();
-    expect(await keywordsOf()).toEqual([["react", "next.js"]]);
+    expect(await namesOf()).toEqual(["Claude"]);
   });
 
   it("Result is a copy", async () => {
-    const [item] = await listSearchRequests();
-    item.keywords.push("vue");
+    const [item] = await listAgentTokens();
+    item.name = "Other";
 
-    expect(await keywordsOf()).toEqual([["react", "next.js"]]);
+    expect(await namesOf()).toEqual(["Claude"]);
   });
 });
