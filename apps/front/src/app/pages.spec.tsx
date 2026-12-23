@@ -25,7 +25,7 @@ vi.mock("next/navigation", async () =>
 
 /** The page list of the delta: the title and the first heading. */
 const PAGE_LIST: Record<string, [title: string, heading: string]> = {
-  "/": ["Houndex", "Find IT vacancies from all sites in one place."],
+  "/": ["Houndex", "A good nose for IT vacancies."],
   "/sign-in": ["Sign in", "Sign in to Houndex"],
   "/privacy": ["Privacy policy", "Privacy policy"],
   "/terms": ["Terms of use", "Terms of use"],
