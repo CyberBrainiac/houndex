@@ -1,6 +1,6 @@
 # 261223-1516 — Search progress on the feed
 
-Status: Reviewed
+Status: Tested
 Type: Feature, bug fix
 Depends on: 261223-1515 (the feed on the real API)
 Decisions: PG1–PG9 (`design.md` §1)
