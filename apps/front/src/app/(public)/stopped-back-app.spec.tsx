@@ -35,7 +35,7 @@ describe("Session of a public page", () => {
     expect(fetchMock).toHaveBeenCalled();
     expect(
       screen.getByRole("heading", {
-        name: "Find IT vacancies from all sites in one place.",
+        name: "A good nose for IT vacancies.",
       }),
     ).toBeDefined();
     expect(

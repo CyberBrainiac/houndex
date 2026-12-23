@@ -1,0 +1,23 @@
+<!-- @dsCard group="Navigation" height=268 subtitle="Click the globe" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LanguageMenu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+  .hx-demo { display: flex; justify-content: flex-end; width: 184px; min-height: 236px; padding: var(--space-4); }
+</style>
+</head>
+<body>
+<div class="hx-demo"><div class="hx-menu-anchor"><button type="button" class="hx-icon-button" aria-label="Language: English" aria-expanded="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></button><div class="hx-menu"><a href="#" lang="uk">Українська</a><a href="#" lang="ru">Русский</a><a href="#" lang="en" aria-current="true">English</a></div></div></div>
+<script>
+  document.querySelectorAll('.hx-menu-anchor > button').forEach(function (b) {
+    b.addEventListener('click', function () { var m = b.nextElementSibling; m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
+  });
+</script>
+</body>
+</html>

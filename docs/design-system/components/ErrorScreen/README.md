@@ -16,6 +16,7 @@ It reports the error once with `reportClientError(error, "boundary")`.
 
 ## Anatomy
 
+- No header: the site header does not show on an error page. The link home is the way out.
 - `<main>`: a centered column that fills the free height, gap `space-6`, padding `space-8`, text centered.
 - Picture: `assets/Illustrations/sad-dog-error.webp` at 240×180 (`hx-illustration`), `alt=""`.
 - Title: `heading`, "Something went wrong."

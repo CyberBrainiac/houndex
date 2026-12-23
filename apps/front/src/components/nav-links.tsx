@@ -22,23 +22,31 @@ export interface NavLinksProps {
   /** The name of the navigation for screen readers. */
   label: string;
   items: readonly NavItem[];
+  /** `page`: on the page. `header`: in the bar of the header. `menu`: a column in an open menu. */
+  place?: "page" | "header" | "menu";
 }
 
-/** A navigation with one active item at most (openspec change 261222-0652, PS3). */
-export function NavLinks({ label, items }: NavLinksProps) {
+/** A navigation with one active item at most (openspec changes 261222-0652, PS3, and 261223-1352, design.md §2). */
+export function NavLinks({ label, items, place = "page" }: NavLinksProps) {
   const active = activeHref(usePathname(), items);
   return (
     <nav aria-label={label}>
-      <ul className="flex flex-wrap gap-2">
+      <ul
+        className={
+          place === "menu" ? "flex flex-col gap-1" : "flex flex-wrap gap-1"
+        }
+      >
         {items.map(({ href, label: text }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={href === active ? "page" : undefined}
-              className={`inline-block rounded-md border px-3 py-1.5 ${
+              className={`flex min-h-11 items-center rounded-pill px-4 ${
                 href === active
-                  ? "border-zinc-500"
-                  : "border-transparent underline underline-offset-4"
+                  ? place === "page"
+                    ? "bg-surface-strong"
+                    : "bg-background"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {text}

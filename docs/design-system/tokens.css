@@ -1,29 +1,30 @@
 /* Houndex design system — generated from tokens.json */
 :root, [data-theme="light"] {
-  --background: #ffffff; /* Page background (globals.css --background, Tailwind bg-background). Dark follows prefers-color-scheme: dark. */
-  --foreground: #171717; /* Default text on background (globals.css --foreground). 17.9:1 light, 16.9:1 dark. */
-  --action: var(--zinc-900); /* Fill of the primary button in ErrorBlock and ErrorScreen (bg-zinc-900 dark:bg-zinc-100). */
-  --action-hover: var(--zinc-700); /* Fill of the primary button and the CTA on hover: zinc-700 light, zinc-300 dark. on-action on it: 10.5:1 light, 14.2:1 dark. */
-  --on-action: var(--white); /* Label and paw of the primary button and the CTA on action (white light, black dark). 17.7:1 light, 19.1:1 dark; on action-hover 10.5:1 light, 14.2:1 dark. */
-  --border: var(--zinc-500); /* 1px edge of ErrorBlock: zinc-500 in both themes. 4.8:1 light, 4.1:1 dark on background, so it also passes 3:1 for a control edge. */
-  --focus-ring: var(--foreground); /* Keyboard focus: a 2px solid ring with a 2px gap (outline-offset) around the CTA and links. 17.9:1 light, 16.9:1 dark on background. */
-  --paw-trail: var(--dog-fur-dark); /* The paw prints of PawTrail, the success animation: dog-fur-dark light (5.6:1 on background), dog-fur dark (7.9:1). */
-  --muted: var(--zinc-500); /* Secondary text on background: the Error ID line of ErrorScreen (text-zinc-500 dark:text-zinc-400). 4.8:1 light, 7.5:1 dark. */
+  --background: #ffffff; /* Page background, and a white area on a surface: the active item of a navigation, a card on surface-strong. Dark follows prefers-color-scheme: dark. */
+  --surface: #f8f2e4; /* The first warm area on background: the header bar, the first panel of a page, a benefit card, an open menu. */
+  --surface-strong: #efe4cc; /* The second warm area: the last panel of a page, a status chip, the Account button, the active item of a menu. */
+  --inverse-surface: #1f1a17; /* One dark panel on a page, for the part about AI agents. At most one on a page. */
+  --inverse-surface-raised: #33291f; /* A message or a card on inverse-surface. */
+  --foreground: #1f1a17; /* Default text on background (17.2:1 light, 16.8:1 dark), on surface (15.4:1, 15.0:1) and on surface-strong (13.7:1, 11.8:1). */
+  --muted: #6f5644; /* Secondary text on background (6.8:1 light, 9.6:1 dark), on surface (6.1:1, 8.6:1) and on surface-strong (5.4:1, 6.7:1). */
+  --on-inverse: #f8f2e4; /* Text on inverse-surface (15.4:1 light, 13.6:1 dark) and on inverse-surface-raised (12.7:1, 11.1:1). */
+  --on-inverse-muted: #c9b79c; /* Secondary text on inverse-surface (8.8:1 light, 7.8:1 dark) and on inverse-surface-raised (7.3:1, 6.3:1). */
+  --action: #1f1a17; /* Fill of the CTA: dark in the light theme, beige in the dark theme. All CTAs have it, also Sign in of the header. */
+  --action-hover: #4a3426; /* Fill of the CTA on hover. on-action on it: 10.4:1 light, 6.9:1 dark. */
+  --on-action: #f8f2e4; /* Label and paw of the CTA on action. 15.4:1 light, 13.7:1 dark. */
+  --accent: #8b5e3c; /* The brown of the ears: the paw of the name, bean badges, paw prints between steps. Shapes only, never text: 4.4:1 on surface-strong. */
+  --on-accent: #ffffff; /* The number or the letter in a bean badge on accent. 5.6:1 light, 7.5:1 dark. */
+  --line: #dccfb2; /* Decoration only: a divider and the edge of a card that its fill or its place also shows. Below 3:1, so never the only edge of a control. */
+  --border: #8a7560; /* 1px edge of a field and of ErrorBlock. 4.4:1 light, 5.2:1 dark on background, 3.5:1 or more on each surface. */
+  --focus-ring: var(--foreground); /* Keyboard focus: a 2px solid ring with a 2px gap (outline-offset) around each control and link. On inverse-surface, use on-inverse. */
+  --paw-trail: var(--accent); /* The paw prints of PawTrail, the success animation. 5.6:1 light, 7.5:1 dark on background. */
   --warning-surface: var(--amber-100); /* Fill of ConnectionBanner, the one app-wide state (bg-amber-100 dark:bg-amber-900). Not for decoration. */
   --on-warning-surface: var(--amber-950); /* Text on warning-surface (text-amber-950 dark:text-amber-50). 13.5:1 light, 8.8:1 dark. */
-  --zinc-100: oklch(96.7% 0.001 286.375); /* Tailwind 4 palette. Dark value of action. Use action, not this, in UI code. */
-  --zinc-300: oklch(87.1% 0.006 286.286); /* Tailwind 4 palette. Dark value of action-hover. */
-  --zinc-400: oklch(70.5% 0.015 286.067); /* Tailwind 4 palette. Dark value of muted. */
-  --zinc-500: oklch(55.2% 0.016 285.938); /* Tailwind 4 palette. Light value of muted; border in both themes. */
-  --zinc-700: oklch(37% 0.013 285.805); /* Tailwind 4 palette. Light value of action-hover. */
-  --zinc-900: oklch(21% 0.006 285.885); /* Tailwind 4 palette. Light value of action. */
   --amber-50: oklch(98.7% 0.022 95.277); /* Tailwind 4 palette. Dark value of on-warning-surface. */
   --amber-100: oklch(96.2% 0.059 95.617); /* Tailwind 4 palette. Light value of warning-surface. */
   --amber-900: oklch(41.4% 0.112 45.904); /* Tailwind 4 palette. Dark value of warning-surface. */
   --amber-950: oklch(27.9% 0.077 45.635); /* Tailwind 4 palette. Light value of on-warning-surface. */
-  --white: #fff; /* Tailwind 4 palette. Light value of on-action. */
-  --black: #000; /* Tailwind 4 palette. Dark value of on-action. */
-  --dog-ink: #1f1a17; /* Illustrations only: the outline of the dogs and the ink of the paw print files. 13.7:1 on dog-paper. */
+  --dog-ink: #1f1a17; /* The outline of the dogs and the ink of the paw print files. 13.7:1 on dog-paper. */
   --dog-paper: #efe4cc; /* Illustrations only: the cream backdrop blob behind each dog. It keeps a picture readable on a light and a dark page. */
   --dog-paper-shade: #dccfb2; /* Illustrations only: the ground shadow under a dog. */
   --dog-cream: #f8f2e4; /* Illustrations only: muzzle, chest patch, eye highlights, a bone. */
@@ -34,31 +35,116 @@
   --dog-tear: #a9c8d6; /* Illustrations only: a tear or a sweat drop. */
 }
 [data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --action: var(--zinc-100);
-  --action-hover: var(--zinc-300);
-  --on-action: var(--black);
-  --border: var(--zinc-500);
+  --background: #15110f;
+  --surface: #231c18;
+  --surface-strong: #3a2e26;
+  --inverse-surface: #2d241e;
+  --inverse-surface-raised: #3f3229;
+  --foreground: #f8f2e4;
+  --muted: #c9b79c;
+  --on-inverse: #f8f2e4;
+  --on-inverse-muted: #c9b79c;
+  --action: #efe4cc;
+  --action-hover: #c99b6d;
+  --on-action: #1f1a17;
+  --accent: #c99b6d;
+  --on-accent: #15110f;
+  --line: #4a3b30;
+  --border: #9a8268;
   --focus-ring: var(--foreground);
-  --paw-trail: var(--dog-fur);
-  --muted: var(--zinc-400);
+  --paw-trail: var(--accent);
   --warning-surface: var(--amber-900);
   --on-warning-surface: var(--amber-50);
 }
 :root {
-  --space-1\.5: 6px; /* Vertical padding of the compact button in ErrorBlock (py-1.5). */
-  --space-2: 8px; /* Vertical padding of ConnectionBanner and of the regular button (py-2). */
-  --space-3: 12px; /* Gap between message and button in ErrorBlock (gap-3); side padding of the compact button (px-3). */
-  --space-4: 16px; /* ErrorBlock padding (p-4); side padding of ConnectionBanner and the regular button (px-4); gap between screen actions (gap-4). */
-  --space-6: 24px; /* Gap between title, actions and Error ID on a full-page screen (gap-6). */
+  --space-1\.5: 6px; /* Vertical padding and gap of the compact CTA (py-1.5). */
+  --space-2: 8px; /* Vertical padding of ConnectionBanner; gap between the paw and the label of a CTA (py-2, gap-2). */
+  --space-3: 12px; /* Gap between message and button in ErrorBlock (gap-3); side padding of the compact CTA (px-3); padding of an open menu. */
+  --space-4: 16px; /* Side padding of a page, ConnectionBanner and a navigation item (px-4); gap between cards. */
+  --space-5: 20px; /* Side padding of the regular CTA (px-5); gap between carousel cards. */
+  --space-6: 24px; /* Padding of a card (p-6); gap between the parts of a full-page screen (gap-6). */
+  --space-7: 28px; /* Side padding of the large CTA (px-7); padding of a card on a desktop. */
   --space-8: 32px; /* Padding of a full-page screen (p-8). */
-  --radius-md: 6px; /* The one radius: buttons and ErrorBlock (rounded-md). */
+  --space-10: 40px; /* Padding of a panel on a tablet (p-10). */
+  --space-16: 64px; /* Padding of a panel on a desktop (p-16). */
+  --space-18: 72px; /* Gap between the parts of the home page on a phone. */
+  --space-22: 88px; /* Gap between the parts of the home page on a tablet. */
+  --space-28: 112px; /* Gap between the parts of the home page on a desktop. */
+  --radius-field: 16px; /* A text field, a text area and a select. */
+  --radius-card: 28px; /* A card, ErrorBlock and an open menu. */
+  --radius-panel-mobile: 36px; /* A large panel below 768px, and the header bar on each width. */
+  --radius-panel-tablet: 48px; /* A large panel from 768px. */
+  --radius-panel: 56px; /* A large panel from 1024px. */
+  --radius-pill: 999px; /* Each control: a CTA, a navigation item, an icon button, a status chip. */
   --font-sans: "Geist", Arial, Helvetica, sans-serif;
   --font-mono: "Geist Mono", monospace;
-  --text-heading: 600 24px/32px var(--font-sans); /* Title of a full-page screen: ErrorScreen, NotFound (text-2xl font-semibold). The only use of weight 600. */
-  --text-body: 400 16px/24px var(--font-sans); /* Default text: the ErrorBlock message, the regular button label, links (text-base, Tailwind preflight line height 1.5). */
-  --text-small: 400 14px/20px var(--font-sans); /* ConnectionBanner text, the compact button in ErrorBlock, the Error ID line (text-sm). */
+  --text-display: 600 72px/72px var(--font-sans); /* The h1 of the home page from 1024px. */
+  --text-display-tablet: 600 52px/54px var(--font-sans); /* The h1 of the home page from 768px. */
+  --text-display-mobile: 600 44px/46px var(--font-sans); /* The h1 of the home page below 768px. */
+  --text-title: 600 40px/44px var(--font-sans); /* The h2 of a part of the home page from 1024px. */
+  --text-title-tablet: 600 34px/38px var(--font-sans); /* The h2 of a part of the home page from 768px. */
+  --text-title-mobile: 600 30px/34px var(--font-sans); /* The h2 of a part of the home page below 768px. */
+  --text-subtitle: 600 20px/28px var(--font-sans); /* The h3 of a card or a step (text-xl font-semibold), and the name Houndex in the header. */
+  --text-lead: 400 18px/28px var(--font-sans); /* The introduction below a large title, and the large CTA (text-lg). */
+  --text-heading: 600 24px/32px var(--font-sans); /* Title of a full-page screen and of an app page: ErrorScreen, NotFound, Vacancies (text-2xl font-semibold). */
+  --text-body: 400 16px/24px var(--font-sans); /* Default text: messages, the regular CTA, links, navigation (text-base). */
+  --text-small: 400 14px/20px var(--font-sans); /* ConnectionBanner text, the compact CTA in ErrorBlock, the Error ID line, dates and notes (text-sm). */
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 72px;
+  line-height: 72px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.display-tablet {
+  font-family: var(--font-sans);
+  font-size: 52px;
+  line-height: 54px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.display-mobile {
+  font-family: var(--font-sans);
+  font-size: 44px;
+  line-height: 46px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.title-tablet {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.title-mobile {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.subtitle {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 .heading {
   font-family: var(--font-sans);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInAsCustomer } from "./session";
 
 // Journey tests of change 261222-1403. Names come from
 // openspec/specs/front-design/spec.md.
@@ -48,5 +49,36 @@ test.describe("Reduced motion", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     expect(await animations()).toEqual(["none", "none"]);
+  });
+});
+
+// Change 261223-1453.
+test.describe("Tokens of the design template", () => {
+  test("Colors follow the theme of the system (journey)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/unknown-page");
+    const body = page.locator("body");
+    await expect(body).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(body).toHaveCSS("background-color", "rgb(21, 17, 15)");
+  });
+});
+
+test.describe("Shapes of the controls", () => {
+  test("Fields and buttons are round (journey)", async ({ page }) => {
+    await signInAsCustomer(page, "/search-requests/new");
+    const main = page.getByRole("main");
+
+    await expect(main.getByRole("textbox").first()).toHaveCSS(
+      "border-radius",
+      "16px",
+    );
+    const action = main.locator("button:has(svg)").first();
+    const [radius, height] = await action.evaluate((element) => [
+      Number.parseFloat(getComputedStyle(element).borderTopLeftRadius),
+      element.getBoundingClientRect().height,
+    ]);
+    expect(radius).toBeGreaterThanOrEqual(height / 2);
   });
 });

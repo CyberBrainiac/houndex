@@ -38,7 +38,7 @@ const COLUMNS = [
   "Error",
 ];
 const NO_VALUE = "–";
-const CELL = "border-b border-zinc-500 px-3 py-2 text-left";
+const CELL = "border-b border-line px-3 py-2 text-left";
 
 /** The texts of the cells after the name of the site. */
 function cellsOf(item: ScrapeSiteStatus): (string | number)[] {

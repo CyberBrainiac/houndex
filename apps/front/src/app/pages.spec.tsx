@@ -7,11 +7,7 @@ import { ROUTE_ACCESS } from "@/lib/routes";
 import { getSession } from "@/lib/session/session";
 import { startMockBackApp } from "@/test/feature-test-utils";
 import { DEMO_ADMIN, DEMO_CUSTOMER } from "@/test/session-test-utils";
-import ErrorPage from "./error";
-import NotFound from "./not-found";
-import ProtectedErrorPage from "./(protected)/error";
-import ProtectedLayout from "./(protected)/layout";
-import ProtectedNotFound from "./(protected)/not-found";
+import ProtectedLayout from "./(app)/(protected)/layout";
 import { Providers } from "./providers";
 
 // Unit tests of change 261222-0652. Names come from
@@ -36,7 +32,7 @@ vi.mock("next/navigation", async () =>
 
 /** The page list of the delta: the title and the first heading. */
 const PAGE_LIST: Record<string, [title: string, heading: string]> = {
-  "/": ["Houndex", "Find IT vacancies from all sites in one place."],
+  "/": ["Houndex", "A good nose for IT vacancies."],
   "/sign-in": ["Sign in", "Sign in to Houndex"],
   "/privacy": ["Privacy policy", "Privacy policy"],
   "/terms": ["Terms of use", "Terms of use"],
@@ -183,10 +179,13 @@ describe("Placeholder of the legal pages", () => {
   });
 });
 
-describe("Pages of errors keep the navigation", () => {
-  it("Protected part has its own error files", () => {
-    expect(ProtectedErrorPage).toBe(ErrorPage);
-    expect(ProtectedNotFound).toBe(NotFound);
+// Unit test of change 261223-1352.
+describe("Pages of errors have no header", () => {
+  it("Protected part has no error files", () => {
+    const files = globSync("**/{error,not-found}.tsx", {
+      cwd: path.join(appFolder, "(app)"),
+    });
+    expect(files).toEqual([]);
   });
 });
 

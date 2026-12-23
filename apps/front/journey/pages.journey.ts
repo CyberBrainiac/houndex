@@ -35,10 +35,11 @@ test.describe("Guard of each protected page", () => {
   }) => {
     await signInAsCustomer(page, "/vacancies");
 
+    await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.waitForURL("**/");
     await expect(
-      page.getByRole("main").getByRole("link", { name: "Sign in" }),
+      page.getByRole("main").getByRole("link", { name: "Sign in" }).first(),
     ).toBeVisible();
     await page.goBack();
 
@@ -48,8 +49,10 @@ test.describe("Guard of each protected page", () => {
   });
 });
 
-test.describe("Pages of errors keep the navigation", () => {
-  test("Not found page keeps the navigation (journey)", async ({ page }) => {
+test.describe("Pages of errors have no header", () => {
+  test("Not found page of a protected address has no header (journey)", async ({
+    page,
+  }) => {
     await signInAsCustomer(page, "/vacancies");
 
     const response = await page.goto("/vacancies/abc");
@@ -58,6 +61,10 @@ test.describe("Pages of errors keep the navigation", () => {
     await expect(
       page.getByRole("heading", { name: "This page does not exist." }),
     ).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Go to the home page" }),
+    ).toBeVisible();
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   });
 });

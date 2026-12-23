@@ -13,6 +13,7 @@ Nothing. It is the default export of `app/not-found.tsx`.
 
 ## Anatomy
 
+- No header, as on ErrorScreen.
 - The same `<main>` as ErrorScreen: a centered column that fills the free height, gap `space-6`, padding `space-8`, text centered.
 - Picture: `assets/Illustrations/sad-dog-not-found.webp` at 240×180 (`hx-illustration`), `alt=""`.
 - Title: `heading`.

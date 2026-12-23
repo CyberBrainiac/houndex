@@ -14,7 +14,7 @@ Use the data of the deltas. Each `describe` is a requirement name, and each `it`
 - [x] `apps/front/src/features/scrape-status/scrape-status-view.spec.tsx` — "Request of the scrape status".
 - [x] `apps/front/src/lib/demo/demo-store.spec.ts`, `demo-store.server.spec.ts` — "Demo store".
 - [x] `apps/front/src/app/pages.spec.tsx` — "Notice of the demo data".
-- [x] `apps/front/src/app/(protected)/layout.spec.tsx` — delete "Demo notice".
+- [x] `apps/front/src/app/(app)/(protected)/layout.spec.tsx` — delete "Demo notice".
 - [x] `apps/front/journey/vacancies.journey.ts` — "Filter form", "Button that hides a vacancy" with the mock back app.
 
 Run the tests. Expected failure: the data functions send no request, `salaryText()` ignores the period, and `siteName()` does not exist.
@@ -29,7 +29,7 @@ Run the tests. Expected failure: the data functions send no request, `salaryText
 - [x] `apps/front/src/features/vacancies/source-links.tsx`, `apps/front/src/features/scrape-status/scrape-status-view.tsx` — `siteName()`.
 - [x] `apps/front/src/features/account/account.api.ts`, `apps/front/src/features/scrape-status/scrape-status.api.ts` (RA1).
 - [x] `apps/front/src/lib/demo/` — delete `demo-vacancies.ts` and `demo-scrape-status.ts`, and make `DemoStore` smaller (RA8).
-- [x] NEW `apps/front/src/components/demo-notice.tsx`. Use it in `notifications-view.tsx` and `agent-tokens.tsx`. Delete the notice in `apps/front/src/app/(protected)/layout.tsx` (RA8).
+- [x] NEW `apps/front/src/components/demo-notice.tsx`. Use it in `notifications-view.tsx` and `agent-tokens.tsx`. Delete the notice in `apps/front/src/app/(app)/(protected)/layout.tsx` (RA8).
 - [x] `docs/user-data-architecture.md` §7 — delete the row "The front app uses the endpoints".
 - [x] `openspec/project.md` §1 — the pages with real data. §3 — the rows `features/<feature>/` and `lib/demo/`.
 - [x] `openspec/README.md` §10 — "Data function" and "Demo store".

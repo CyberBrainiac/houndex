@@ -15,7 +15,7 @@ Shows the message of an error, and an optional "Try again" button, in place of d
 
 ## Anatomy
 
-- `role="alert"`. A column, content aligned to the start, gap `space-3`, padding `space-4`, 1px `border`, `radius-md`.
+- `role="alert"`. A column, content aligned to the start, gap `space-3`, padding `space-6`, 1px `border`, `radius-card`.
 - Message: `body` in `foreground`.
 - Button: the compact CtaButton with `paw-bean` and `press` ("Try again").
 
@@ -24,4 +24,4 @@ Shows the message of an error, and an optional "Try again" button, in place of d
 - Do let the catch point write the log. The block writes no log entry.
 - Don't show the error code, the stack or the message of a bug.
 
-In Tailwind: `flex flex-col items-start gap-3 rounded-md border border-zinc-500 p-4`, and the CTA of CtaButton. The code is in `apps/front/src/components/error-block.tsx`.
+The code is in `apps/front/src/components/error-block.tsx`.
