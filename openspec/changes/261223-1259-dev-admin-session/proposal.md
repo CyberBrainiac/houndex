@@ -1,6 +1,6 @@
 # 261223-1259 — Admin session in development
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: none
 Decisions: DA1–DA5 (`design.md` §1)

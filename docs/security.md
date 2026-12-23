@@ -225,6 +225,8 @@ A key such as `__proto__` in outside data can change `Object.prototype` for the 
 | SEC-04.14 | Login or account link with another site (OAuth / OpenID Connect, for example LinkedIn): the authorization code flow with PKCE and `state`. The back app keeps the provider tokens.                                                                                                                                                                                                                        | The implicit flow puts tokens in the URL. `state` stops a forged callback.                                                                                                                     | `http`, `review` |
 | SEC-04.15 | Front app: login and sign-up inputs have `autocomplete="username"`, `"current-password"` or `"new-password"`.                                                                                                                                                                                                                                                                                             | Password managers then work, and users pick strong passwords.                                                                                                                                  | `review`         |
 
+**Development admin.** No sign-in exists yet. A request with `Authorization: Bearer <DEV_ADMIN_TOKEN>` gets an admin session only when two conditions are true: `NODE_ENV=development`, and `DEV_ADMIN_TOKEN` has a value. Never set `NODE_ENV=development` on a server. The sign-in change deletes this session (change `261223-1259`).
+
 ---
 
 ## 5. SEC-05 Security misconfiguration

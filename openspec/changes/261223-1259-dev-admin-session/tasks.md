@@ -49,3 +49,8 @@ pnpm build
 ```bash
 pnpm security:check
 ```
+
+## Results
+
+- Before the code: 3 test files failed. `dev-admin-verifier.ts` did not exist, `parseEnv()` did not know `DEV_ADMIN_TOKEN`, and `GET /probe/admin` with the token returned `401`.
+- After the code: the unit tests of the back app (288), the e2e tests (57), `pnpm test:scripts` (47), the lint, the build and `pnpm security:check` (0 errors) pass.

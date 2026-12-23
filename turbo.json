@@ -33,6 +33,7 @@
         "TRUST_PROXY",
         "LOG_FORMAT",
         "SCRAPER_SITES",
+        "DEV_ADMIN_TOKEN",
         "CSP_MODE",
         "DEMO_MODE"
       ]
