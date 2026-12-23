@@ -25,8 +25,8 @@ const ACTIVE = {
   OR: [{ pinned: true }, { links: { some: { endedAt: null } } }],
 } satisfies Prisma.SiteQueryWhereInput;
 
-/** Trim, one space for each run of white space, lower case (SQ3). */
-function clean(text: unknown): string {
+/** Trim, one space for each run of white space, lower case (SQ3). Another value gives ''. */
+export function normalizeText(text: unknown): string {
   return typeof text === 'string'
     ? collapseSpaces(text.trim()).toLowerCase()
     : '';
@@ -54,7 +54,7 @@ export class SiteQueryService {
     if (!SITE_IDS.includes(draft.site)) {
       throw new SiteQueryError('site', `must be one of ${SITE_IDS.join(', ')}`);
     }
-    const keyword = clean(draft.keyword);
+    const keyword = normalizeText(draft.keyword);
     if (!isShortText(keyword, KEYWORD_MAX)) {
       throw new SiteQueryError(
         'keyword',
@@ -69,8 +69,8 @@ export class SiteQueryService {
     }
     const unique = new Map<string, SiteFilter>();
     for (const filter of draft.filters) {
-      const name = clean(filter?.name);
-      const value = clean(filter?.value);
+      const name = normalizeText(filter?.name);
+      const value = normalizeText(filter?.value);
       if (!FILTER_NAME.test(name) || !isShortText(value, FILTER_VALUE_MAX)) {
         throw new SiteQueryError(
           'filters',

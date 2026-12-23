@@ -53,3 +53,11 @@ export { collapseSpaces } from './utils/string.js';
 export { safeHttpUrl, safeRedirectPath } from './utils/url.js';
 export { APPLICATION_STATUSES, VACANCY_STATUSES } from './vacancy-status.js';
 export type { ChosenStatus, VacancyStatus } from './vacancy-status.js';
+export type {
+  Vacancy,
+  VacancyDetails,
+  VacancyFoundBy,
+  VacancyPage,
+  VacancySalary,
+  VacancySource,
+} from './vacancy.js';

@@ -72,10 +72,11 @@ export interface VacancyPage { items: Vacancy[]; total: number }
 
 ## 3. Query of the feed
 
-The lines in brackets are there only with the filter. Each value goes as a parameter (`Prisma.sql`, SEC-03.1).
+The lines in brackets are there only with the filter. The inner query is the list of the vacancy IDs. The list of the applications has the same outer query, and `total` counts the inner query. Each value goes as a parameter (`Prisma.sql`, SEC-03.1).
 
 ```sql
-WITH hits AS (
+SELECT hits.vacancy_id AS id
+FROM (
   SELECT DISTINCT p.vacancy_id
   FROM search_request r
   JOIN search_request_site_query l ON l.search_request_id = r.id AND l.ended_at IS NULL
@@ -83,6 +84,7 @@ WITH hits AS (
   JOIN posting_match m ON m.site_query_id = q.id
   JOIN vacancy_posting p ON p.id = m.posting_id
   LEFT JOIN currency_rate c ON c.currency = p.salary_currency
+  LEFT JOIN user_vacancy uv ON uv.vacancy_id = p.vacancy_id AND uv.user_id = r.user_id
   WHERE r.user_id = $user AND r.deleted_at IS NULL
     AND p.status = 'active'
     AND <freshPostingSql(now)>
@@ -91,23 +93,20 @@ WITH hits AS (
       WHERE position(lower(w.word) in lower(p.title)) > 0
     )
     AND (r.min_salary_usd IS NULL OR <monthlySalaryUsdSql()> >= r.min_salary_usd)
+    AND uv.status IS DISTINCT FROM 'not_interested' -- or the filter of the status
     [AND <monthlySalaryUsdSql()> >= $minSalary]
     [AND q.keyword = $keyword]
     [AND r.id = $searchRequestId]
-)
-SELECT h.vacancy_id, main.published_at
-FROM hits h
+) AS hits
 CROSS JOIN LATERAL (
   SELECT b.published_at FROM vacancy_posting b
-  WHERE b.vacancy_id = h.vacancy_id
+  WHERE b.vacancy_id = hits.vacancy_id
   ORDER BY (b.status = 'active') DESC,
     (coalesce(b.salary_max, b.salary_min) IS NOT NULL) DESC,
     b.published_at DESC, b.id
   LIMIT 1
-) main
-LEFT JOIN user_vacancy uv ON uv.vacancy_id = h.vacancy_id AND uv.user_id = $user
-WHERE uv.status IS DISTINCT FROM 'not_interested' -- or the filter of the status
-ORDER BY main.published_at DESC, h.vacancy_id DESC
+) AS main
+ORDER BY main.published_at DESC, hits.vacancy_id DESC
 LIMIT $take OFFSET $skip;
 ```
 

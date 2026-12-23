@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCodes } from '@repo/shared';
 import type { ChosenStatus } from '@repo/shared';
 import { PrismaService } from '../common/database/prisma.service.js';
-import { CustomException } from '../common/errors/custom.exception.js';
-import { vacancyAccessSql } from './vacancy-access.js';
+import { checkVacancyAccess } from './vacancy-access.js';
 
 /** The statuses of the vacancies for the customers (openspec change 261223-0916, VS4, VS5). */
 @Injectable()
@@ -18,15 +16,7 @@ export class UserVacancyService {
   ): Promise<void> {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
-      const found = await tx.$queryRaw<unknown[]>`
-        SELECT v.id FROM vacancy v
-        WHERE v.id = ${vacancyId} AND ${vacancyAccessSql(userId)}`;
-      if (found.length === 0) {
-        throw new CustomException(
-          ErrorCodes.RESOURCE_NOT_FOUND,
-          `Vacancy ${vacancyId} not found`,
-        );
-      }
+      await checkVacancyAccess(tx, userId, vacancyId);
       // One statement, so parallel requests write one row after another. No row changes for the
       // same status.
       const changed = await tx.$executeRaw`

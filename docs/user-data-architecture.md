@@ -4,7 +4,7 @@ This page describes the data of a customer: the account, the search requests, th
 
 The OpenSpec changes (section 6) hold the requirements, all columns and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: approved on 2026-12-23. Built: the changes `261223-0911` to `261223-0916`. The change `261223-0917` has no code yet.
+Status: approved on 2026-12-23. Built: all changes of section 6.
 
 ## 1. Tables
 
@@ -137,6 +137,7 @@ erDiagram
 | The status `new` is not stored. It means that `user_vacancy` has no row.                                                                                                             | The table holds only the actions of the customers.      |
 | The feed is a query on read. No table holds it.                                                                                                                                      | The feed is never out of date.                          |
 | A customer can open a vacancy only when it has their status or their search found it. An ended link counts for the vacancies that it found before its end. Else the answer is `404`. | Nobody can read all vacancies by their IDs (SEC-01.1).  |
+| One posting of a vacancy, the main posting, gives its text, salary and date: active first, then with a salary, then the latest.                                                      | 2 sites can show different data for one vacancy.        |
 | The feed compares the salary for a month in USD. A job reads the rates of the National Bank of Ukraine each day at 09:00.                                                            | The sites use UAH, USD and EUR.                         |
 | The deletion of an account deletes all its data with `ON DELETE CASCADE`. The shared tables have no customer ID.                                                                     | One statement deletes everything.                       |
 

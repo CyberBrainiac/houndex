@@ -280,7 +280,7 @@ Each adapter converts a card to the same shape:
 6. The job writes its totals to `scrape_run`.
 7. The digest job selects the new canonical vacancies that the site queries of a user found after the last digest, applies the exclusion words and the minimum salary, and sends them.
 
-**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query computes it, with the index `vacancy_posting_fresh_idx` on this expression. Old vacancies are never deleted (MVP-05).
+**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
 
 **Closing check** (not built yet: a later change adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", table `user_vacancy`, change `261223-0916`) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 
