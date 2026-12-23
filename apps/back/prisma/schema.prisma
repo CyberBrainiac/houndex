@@ -29,7 +29,7 @@ model SiteQuery {
   filters       Json      @default("[]")
   // SHA-256 (hex) of the canonical JSON of site, keyword and filters (SQ2).
   hash          String    @unique @db.Char(64)
-  // Active while true, until the search requests of the users exist (SQ6).
+  // Active while true, also with no search request (SQ6).
   pinned        Boolean   @default(false)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastScrapedAt DateTime? @map("last_scraped_at") @db.Timestamptz
@@ -39,6 +39,8 @@ model SiteQuery {
   runQueries  ScrapeRunQuery[]
   // The postings that the site query found (openspec change 261217-1337).
   matches     PostingMatch[]
+  // The search requests that use it. A link with no end makes it active (openspec change 261223-0914).
+  links       SearchRequestSiteQuery[]
 
   @@index([site, id])
   @@map("site_query")
@@ -268,16 +270,18 @@ enum IdentityProvider {
 // A customer. `user` is a reserved word of PostgreSQL, so the table is `app_user` (UA1).
 model User {
   // UUID version 7: nobody can guess it (UA2).
-  id           String         @id @default(uuid(7)) @db.Uuid
+  id             String          @id @default(uuid(7)) @db.Uuid
   // The email of the last sign-in. Not unique: the identity finds the customer (UA3).
-  email        String         @db.VarChar(254)
-  name         String         @db.VarChar(100)
+  email          String          @db.VarChar(254)
+  name           String          @db.VarChar(100)
   // Only the developer sets a role, with SQL (UA4).
-  roles        UserRole[]     @default([])
-  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz
-  lastSignInAt DateTime?      @map("last_sign_in_at") @db.Timestamptz
-  identities   UserIdentity[]
+  roles          UserRole[]      @default([])
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  lastSignInAt   DateTime?       @map("last_sign_in_at") @db.Timestamptz
+  identities     UserIdentity[]
+  // openspec change 261223-0914
+  searchRequests SearchRequest[]
 
   @@map("app_user")
 }
@@ -314,4 +318,46 @@ model SiteFilterCatalog {
   // Two admins cannot save the same version (SF8).
   @@unique([site, version])
   @@map("site_filter_catalog")
+}
+
+// A search request of a customer (openspec change 261223-0914, SA1). The excluded words and the
+// minimum salary apply only to the feed of the customer: no site query has them.
+model SearchRequest {
+  id           Int                      @id @default(autoincrement())
+  userId       String                   @map("user_id") @db.Uuid
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // As the customer wrote them. A site query has them in lower case.
+  keywords     String[]                 @db.VarChar(60)
+  excludeWords String[]                 @default([]) @map("exclude_words") @db.VarChar(60)
+  minSalaryUsd Int?                     @map("min_salary_usd")
+  // A list of { site, name, value } with the stable names of the catalog (SA2).
+  siteFilters  Json                     @default("[]") @map("site_filters")
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+  // Not null: the endpoints treat the row as missing. The row stays for the history (SA3).
+  deletedAt    DateTime?                @map("deleted_at") @db.Timestamptz
+  links        SearchRequestSiteQuery[]
+
+  @@index([userId])
+  @@map("search_request")
+}
+
+// The use of a site query by a search request, from created_at to ended_at (SA4). An ended link
+// stays and never changes: it is the history of the search request. The migration has a unique
+// index of the active links that Prisma cannot write (SA6).
+model SearchRequestSiteQuery {
+  id              Int           @id @default(autoincrement())
+  searchRequestId Int           @map("search_request_id")
+  searchRequest   SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
+  siteQueryId     Int           @map("site_query_id")
+  siteQuery       SiteQuery     @relation(fields: [siteQueryId], references: [id])
+  // A list of { param, value }: the site keys at the time of the link, for statistics (SA5).
+  siteParams      Json          @default("[]") @map("site_params")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  // Null: an active link.
+  endedAt         DateTime?     @map("ended_at") @db.Timestamptz
+
+  @@index([searchRequestId])
+  @@index([siteQueryId])
+  @@map("search_request_site_query")
 }

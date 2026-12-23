@@ -114,6 +114,11 @@ Shared data of the examples:
 - **WHEN** User B sends `GET /search-requests/<R1>`
 - **THEN** the back app returns `404 Not Found` with the message `Search request <R1> not found`
 
+#### Scenario: Wrong ID is refused (SEC-02.1)
+
+- **WHEN** User A sends `GET /search-requests/<id>` with the IDs `abc`, `0` and `2147483648`
+- **THEN** each response is `400 Bad Request` with the error code `VALIDATION_FAILED`
+
 ### Requirement: Change a search request
 
 `PUT /search-requests/:id` SHALL replace the fields. It SHALL end each link that the new fields do not need, and SHALL add the missing links. It SHALL NOT change a link that stays.

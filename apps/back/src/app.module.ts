@@ -23,16 +23,14 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
-import { QueueModule } from './common/queue/queue.module.js';
 import { HealthModule } from './health/health.module.js';
 import { SiteFilterModule } from './site-filter/site-filter.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
-import { siteQueueDefinitions } from './scrape/scrape-queues.js';
 import { ManualCycleService } from './scrape/manual-cycle.service.js';
 import { ScrapeCycleController } from './scrape/scrape-cycle.controller.js';
-import { ScrapeRequestService } from './scrape/scrape-request.service.js';
+import { ScrapeRequestModule } from './scrape/scrape-request.module.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
-import { SITE_IDS } from './site-query/site-query.types.js';
+import { SearchRequestModule } from './search-request/search-request.module.js';
 import { UserAccountModule } from './user-account/user-account.module.js';
 
 /**
@@ -56,18 +54,19 @@ function createSessionVerifier(): SessionVerifier {
     DatabaseModule,
     // The shared site queries (openspec change 261217-1324).
     SiteQueryModule,
-    // The send-only queue: the queues of all sites, because this file reads no env when it is
-    // imported. No connection until the first send (openspec change 261217-1325, SR12).
-    QueueModule.forApi(siteQueueDefinitions(SITE_IDS)),
+    // The send-only queue and the query job of a new site query (openspec changes 261217-1325,
+    // SR12; 261223-0914, SA12).
+    ScrapeRequestModule,
     // GET /admin/scrape-status (openspec change 261217-1357, ST1).
     ScrapeStatusModule,
     // The filters of the sites and their versions (openspec change 261223-0912).
     SiteFilterModule,
     // GET /me and DELETE /me (openspec change 261223-0911).
     UserAccountModule,
+    // /search-requests (openspec change 261223-0914).
+    SearchRequestModule,
   ],
-  // POST /admin/scrape-cycles (openspec change 261223-1300, MC1). It is here with its service,
-  // because this module has the send-only queue.
+  // POST /admin/scrape-cycles (openspec change 261223-1300, MC1).
   controllers: [AppController, ScrapeCycleController],
   providers: [
     // The rate limit runs first (SEC-09.1) (openspec change 261207-1135, HH4).
@@ -93,8 +92,6 @@ function createSessionVerifier(): SessionVerifier {
     // (openspec change 261217-1319, JW10).
     { provide: PROCESS_NAME, useValue: 'Back' },
     ShutdownLog,
-    // The query job of a new site query (openspec change 261217-1325, SR12).
-    ScrapeRequestService,
     // The manual start of a cycle (openspec change 261223-1300).
     ManualCycleService,
   ],

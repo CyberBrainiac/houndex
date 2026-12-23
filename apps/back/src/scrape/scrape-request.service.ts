@@ -7,7 +7,8 @@ import type { SiteJobData } from './scrape-queues.js';
 
 /**
  * Asks the worker to scrape a new site query at once (openspec change 261217-1325, SR12).
- * The change of the search requests (MVP-07) calls it when findOrCreate() gives `created: true`.
+ * SearchRequestService calls it for a site query that was not active (openspec change 261223-0914,
+ * SA11).
  */
 @Injectable()
 export class ScrapeRequestService {

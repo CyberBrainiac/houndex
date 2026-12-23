@@ -11,17 +11,19 @@ import type {
   SiteQueryDraft,
 } from './site-query.types.js';
 
-// The shared site queries (openspec change 261217-1324, SQ3–SQ6).
+// The shared site queries (openspec changes 261217-1324, SQ3–SQ6; 261223-0914, SA10).
 
-/** The input limits (SQ4). The MVP-07 endpoint gets the same limits in its DTO. */
+/** The input limits (SQ4). A search request has the same limits for its keywords. */
 const KEYWORD_MAX = 60;
 const FILTER_VALUE_MAX = 60;
 const FILTERS_MAX = 10;
 const FILTER_NAME = /^[a-z][a-z0-9_]{0,29}$/;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
-/** The rule of an active site query. MVP-07 adds "or a search request links to it" (SQ6). */
-const ACTIVE = { pinned: true } satisfies Prisma.SiteQueryWhereInput;
+/** An active site query is pinned, or a search request uses it (SQ6, SA10). */
+const ACTIVE = {
+  OR: [{ pinned: true }, { links: { some: { endedAt: null } } }],
+} satisfies Prisma.SiteQueryWhereInput;
 
 /** Trim, one space for each run of white space, lower case (SQ3). */
 function clean(text: unknown): string {

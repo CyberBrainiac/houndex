@@ -30,6 +30,8 @@ export type {
   ScrapeSiteStatus,
   ScrapeStatus,
 } from './scrape-status.js';
+export { SEARCH_REQUEST_LIMITS } from './search-request.js';
+export type { SearchRequest, SearchSiteFilter } from './search-request.js';
 export type {
   SiteFilterGroup,
   SiteFilterInfo,

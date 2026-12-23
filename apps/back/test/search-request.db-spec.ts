@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import type { MockInstance } from 'vitest';
 import type { SessionUser } from '../src/common/auth/session-user.js';
 import type { SessionVerifier } from '../src/common/auth/session-verifier.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
@@ -61,7 +62,7 @@ let app: INestApplication<App>;
 let user: SessionUser | null;
 const verifier: SessionVerifier = { verify: async () => user };
 /** The fake QueueSender: the calls are the sent jobs. */
-let send: ReturnType<typeof vi.spyOn<QueueSender, 'send'>>;
+let send: MockInstance<QueueSender['send']>;
 
 beforeAll(async () => {
   vi.stubEnv('SCRAPER_SITES', 'djinni,dou,happymonday');
@@ -339,6 +340,15 @@ describe('Read the search requests', () => {
     expect(res.body).toMatchObject({
       message: `Search request ${r1} not found`,
     });
+  });
+
+  it('Wrong ID is refused (SEC-02.1)', async () => {
+    for (const id of ['abc', '0', '2147483648']) {
+      const res = await get(`/search-requests/${id}`);
+
+      expectSafeError(res, 400);
+      expect(res.body.metadata.errorCode).toBe('VALIDATION_FAILED');
+    }
   });
 });
 

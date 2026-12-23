@@ -1,6 +1,6 @@
 # 261223-0914 — Search request tables and API
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261223-0911 (`app_user`), 261223-0912 (`SiteFilterService`), 261223-0913 (`toSiteParams()`, filters in the scraper)
 Decisions: SA1–SA12 (`design.md` §1)
@@ -31,7 +31,7 @@ Today the scraper runs only the test site queries of the seed.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — capability `search-request` (NEW): 6 ADDED requirements, 25 scenarios. `site-query`: 1 MODIFIED, 3 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — capability `search-request` (NEW): 6 ADDED requirements, 26 scenarios. `site-query`: 1 MODIFIED, 3 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `SiteQueryService`, `ScrapeRequestService`, `QueueSender` and `collapseSpaces()` exist. `app_user` and `SiteFilterService` come from the changes in `Depends on`. The other names are marked NEW.
 - [x] 3. No conflict — no other open change modifies "Active site queries".
 - [x] 4. Decisions — SA1: "Division into site queries". SA2: "Wrong site filters are refused". SA3: "Delete a search request". SA4, SA6: "Change a search request". SA5: "Customer creates a search request". SA7: the task of `@repo/shared`. SA8: "Parallel requests do not pass the limit", "Session with no customer row creates nothing", "Parallel change and deletion leave no active link". SA9: "Change a search request". SA10: "Active site queries". SA11: "New site queries get a job", "Two customers share the site queries". SA12: the task of `ScrapeRequestModule`.
