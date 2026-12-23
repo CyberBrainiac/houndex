@@ -38,7 +38,7 @@ export function workerHandlers(env: Env): JobHandlerProvider[] {
 /**
  * The modules whose providers the job handlers inject (openspec change 261217-1325, SR5).
  * AlertsModule gives ALERT_PORT (openspec change 261217-1355, AL1). CurrencyRateModule gives
- * FETCH_JSON (openspec change 261223-0915, CR4).
+ * CurrencyRateReader (openspec change 261223-1521, CA3).
  */
 const handlerModules = [ScrapeModule, AlertsModule, CurrencyRateModule];
 

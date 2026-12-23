@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { CURRENCY_SOURCE_IDS } from '../../currency-rate/currency-source-ids.js';
+import type { CurrencySourceId } from '../../currency-rate/currency-source-ids.js';
 import { Site } from '../../generated/prisma/enums.js';
 
 // The env variables of the back app (openspec change 261207-1139, EV1, EV2).
@@ -28,20 +30,21 @@ function isPostgresUrl(value: string): boolean {
 const SITES: readonly Site[] = Object.values(Site);
 const SITES_ERROR = `must be a comma-separated list of ${SITES.join(', ')} with no repeats`;
 
-/** True when the text is empty, or a comma-separated list of sites with no repeats. */
-function isSiteList(value: string): boolean {
-  if (value.trim() === '') return true;
-  const items = value.split(',').map((item) => item.trim());
-  return (
-    items.every((item) => (SITES as readonly string[]).includes(item)) &&
-    new Set(items).size === items.length
-  );
+const CURRENCY_SOURCES_ERROR = `must be a comma-separated list of ${CURRENCY_SOURCE_IDS.join(', ')} with one or more items and no repeats`;
+
+/** The items of a comma-separated list, with no spaces around them. An empty text gives no item. */
+function toList(value: string): string[] {
+  if (value.trim() === '') return [];
+  return value.split(',').map((item) => item.trim());
 }
 
-/** The sites of a checked list: an empty text gives no site. */
-function toSiteList(value: string): Site[] {
-  if (value.trim() === '') return [];
-  return value.split(',').map((item) => item.trim() as Site);
+/** True when each item of the comma-separated list is in `allowed`, with no repeats. */
+function isListOf(value: string, allowed: readonly string[]): boolean {
+  const items = toList(value);
+  return (
+    items.every((item) => allowed.includes(item)) &&
+    new Set(items).size === items.length
+  );
 }
 
 // Fixed messages: zod must never put the value of a variable into the error (SEC-10.6).
@@ -89,9 +92,18 @@ const envSchema = z.object({
   // The enabled sites of the scraper. Empty turns all sites off (openspec change 261217-1325, SR2).
   SCRAPER_SITES: z
     .string({ error: SITES_ERROR })
-    .refine(isSiteList, { error: SITES_ERROR })
-    .transform(toSiteList)
+    .refine((value) => isListOf(value, SITES), { error: SITES_ERROR })
+    .transform((value) => toList(value) as Site[])
     .default(() => [...SITES]),
+  // The currency sources: the main source, then the backups (openspec change 261223-1521, CA2).
+  CURRENCY_RATE_SOURCES: z
+    .string({ error: CURRENCY_SOURCES_ERROR })
+    .refine(
+      (value) => value.trim() !== '' && isListOf(value, CURRENCY_SOURCE_IDS),
+      { error: CURRENCY_SOURCES_ERROR },
+    )
+    .transform((value) => toList(value) as CurrencySourceId[])
+    .default((): CurrencySourceId[] => ['nbu']),
   // The admin session of the developer, only in development. Optional: no value, no session
   // (openspec change 261223-1259, DA1).
   DEV_ADMIN_TOKEN: z

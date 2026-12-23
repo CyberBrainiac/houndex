@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import type { fetchJson } from '../../common/outbound/index.js';
+import type { CurrencyRateSource, UsdRates } from '../currency-rate-source.js';
 
-// The rates of the National Bank of Ukraine (openspec change 261223-0915, CR3).
+// The rates of the National Bank of Ukraine (openspec change 261223-0915, CR3), as a currency
+// source (openspec change 261223-1521, CA6).
 
 /** The official rates of today: UAH for 1 unit of each currency. */
 export const NBU_RATES_URL =
@@ -19,13 +22,6 @@ export const bankRatesSchema = z.array(
 );
 
 export type BankRate = z.output<typeof bankRatesSchema>[number];
-
-/** The USD value of 1 UAH and of 1 EUR. */
-export interface UsdRates {
-  /** The date of the bank, at 00:00 UTC. */
-  readonly rateDate: Date;
-  readonly rates: Readonly<Record<'UAH' | 'EUR', number>>;
-}
 
 /** The item of the currency. A rate of 0 or less cannot be a divisor or a price. */
 function positiveRate(bank: readonly BankRate[], currency: string): BankRate {
@@ -54,4 +50,20 @@ export function toUsdRates(bank: readonly BankRate[]): UsdRates {
     rateDate: parseBankDate(usd.exchangedate),
     rates: { UAH: 1 / usd.rate, EUR: eur.rate / usd.rate },
   };
+}
+
+/** The currency source `nbu`. */
+export class NbuSource implements CurrencyRateSource {
+  readonly id = 'nbu';
+  readonly host = {
+    host: 'bank.gov.ua',
+    maxConcurrent: 1,
+    minIntervalMs: 1000,
+  };
+
+  constructor(private readonly fetchJsonFn: typeof fetchJson) {}
+
+  async fetchRates(): Promise<UsdRates> {
+    return toUsdRates(await this.fetchJsonFn(NBU_RATES_URL, bankRatesSchema));
+  }
 }
