@@ -18,7 +18,7 @@ Run `pnpm --filter back test frankfurter env`. Expected failure: `frankfurter.so
 - [x] `apps/back/src/common/config/env.ts` and `apps/back/.env.example` — the new default (CF4).
 - [x] `openspec/project.md` (§3 and "Environment variables") and `docs/scraper-architecture.md` §5.3 — the second source and the default.
 - [ ] Run the reader one time with `CURRENCY_RATE_SOURCES=frankfurter` and the real API. Write the two rates in the results.
-- [ ] At the archive (README §9): merge the deltas.
+- [x] At the archive (README §9): merge the deltas.
 
 ## 3. Checks
 
@@ -41,3 +41,23 @@ pnpm build
 ```bash
 pnpm security:check
 ```
+
+## 4. Results
+
+Before the code, the tests failed as expected (group 1).
+
+Run on 2026-12-23 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, PostgreSQL 18 with the built-in locale `C.UTF-8`), with the changes `261223-1521` to `261223-1523` together:
+
+| Command                           | Result                                                       |
+| --------------------------------- | ------------------------------------------------------------ |
+| `pnpm --filter @repo/shared test` | 9 files, 53 tests pass                                       |
+| `pnpm --filter back test`         | 45 files, 331 tests pass                                     |
+| `pnpm --filter back test:e2e`     | 11 files, 58 tests pass                                      |
+| `pnpm --filter back test:db`      | 20 files, 194 tests pass                                     |
+| `pnpm test:scripts`               | 47 tests pass                                                |
+| `pnpm helpers:check`              | 0 errors                                                     |
+| `pnpm lint`                       | 0 errors, 0 warnings                                         |
+| `pnpm build`                      | 3 tasks pass                                                 |
+| `pnpm security:check`             | 0 errors, 16 review hits: the same hits as before the change |
+
+The built worker ran with `CURRENCY_RATE_SOURCES=frankfurter,nbu` in the container, where the host of Frankfurter is not open. The log has the warning of `frankfurter`, and the bank gave the rates in the same run: `source` is `nbu`.
