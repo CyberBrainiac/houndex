@@ -136,16 +136,6 @@ The protected pages SHALL show a header with the link `Houndex` to `/` and the n
 - **WHEN** the path is `/vacancies-archive`
 - **THEN** no link has `aria-current`
 
-### Requirement: Demo notice
-
-The protected pages SHALL show the notice `Demo data: the pages do not use the server yet, and a page reload deletes your changes.` in an element with `role="note"`.
-
-#### Scenario: Notice on a protected page
-
-- **GIVEN** the session of the demo customer
-- **WHEN** the person opens a protected page
-- **THEN** the page shows the notice
-
 ### Requirement: No index of the protected pages
 
 The layout of the protected pages SHALL tell the search engines not to index the pages.

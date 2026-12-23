@@ -6,8 +6,9 @@ A customer reads the vacancies that fit the search requests, opens one vacancy, 
 
 Shared data of the examples:
 
-- The demo store has the search request R1: `{ id: 1, keywords: ['react', 'next.js'], excludeWords: ['senior'], minSalaryUsd: null }`.
-- The demo store has these vacancies. V1 is the newest, and V7 is the oldest.
+- "The store" is the data of the mock back app. The page reads and changes it only with requests.
+- The store has the search request R1: `{ id: 1, keywords: ['react', 'next.js'], excludeWords: ['senior'], minSalaryUsd: null, siteFilters: [{ site: 'djinni', name: 'exp_level', value: '2y' }] }`.
+- The store has these vacancies. V1 is the newest, and V7 is the oldest. All salaries are for a month.
 
 | ID  | Title                  | Company  | Salary        | Keyword | Status         | Closed | Sites       |
 | --- | ---------------------- | -------- | ------------- | ------- | -------------- | ------ | ----------- |
@@ -19,43 +20,12 @@ Shared data of the examples:
 | V6  | Vue developer          | Hooli    | 2500 USD      | vue     | new            | no     | djinni      |
 | V7  | React Native developer | Acme     | from 3000 USD | react   | not_interested | no     | dou         |
 
-- The demo rate of 1 EUR is 1.1 USD.
+- The rate of the mock back app is 1.1 USD for 1 EUR. The mock back app gives the feed of the capability `vacancy-feed`: with no filter, the items are V1, V3 and V4.
 - V1 has the ID 1, and so on. V1 is in Kyiv with remote work, has the publication time `2026-12-22T08:05:00Z` and the last check time `2026-12-22T16:00:00Z`.
 - V1 has the description `We build a web app.`, an empty line and `You know React.`, and the HR email `hr@acme.example`. V3 has no HR email.
 - V4 and V5 have the status `applied`. V5 is closed.
 
 ## Requirements
-
-### Requirement: Vacancies of the feed
-
-`listVacancies()` SHALL give the vacancies that fit one or more search requests, with the newest publication date first. It SHALL NOT give a closed vacancy. It SHALL give a vacancy with the status `not_interested` only for the filter of that status.
-
-#### Scenario: Feed with no filter
-
-- **WHEN** the code calls `listVacancies({ take: 20, skip: 0 })`
-- **THEN** the items are V1, V3 and V4 in this order
-- **AND** `total` is 3
-
-#### Scenario: Minimum salary hides vacancies with no salary
-
-- **WHEN** the code calls `listVacancies()` with `minSalary: 1600`
-- **THEN** the items are V1 and V4
-
-#### Scenario: Minimum salary of the search request
-
-- **GIVEN** R1 has `minSalaryUsd: 2000`
-- **WHEN** the code calls `listVacancies({ take: 20, skip: 0 })`
-- **THEN** the items are V1
-
-#### Scenario: Filter by the keyword
-
-- **WHEN** the code calls `listVacancies()` with `keyword: 'Next.js'`
-- **THEN** the items are V3
-
-#### Scenario: Filter by the status
-
-- **WHEN** the code calls `listVacancies()` with `status: 'applied'`, and then with `status: 'not_interested'`
-- **THEN** the items are V4, and then V7
 
 ### Requirement: Filters in the address
 
@@ -96,7 +66,7 @@ The feed SHALL show a form with the fields `Status`, `Minimum salary, USD` and `
 
 #### Scenario: Customer applies a filter (journey)
 
-- **GIVEN** a customer in the demo mode on `/vacancies`
+- **GIVEN** a signed-in customer on `/vacancies`
 - **WHEN** the customer selects `Applied` in `Status`, clicks `Apply filters`, and then goes back in the browser
 - **THEN** the address has `status=applied`, and then no filter
 - **AND** `Status` shows `Applied`, and then `All`
@@ -196,20 +166,6 @@ The feed SHALL show 20 vacancies on one page, and links to the previous page and
 - **WHEN** a customer opens `/vacancies?page=9`
 - **THEN** the page shows `This page has no vacancies.` and the link `Open the first page` to `/vacancies`
 
-### Requirement: Data of one vacancy
-
-`getVacancy(id)` SHALL give all data of a vacancy, also when it is closed or hidden. `getVacancy()` and `setVacancyStatus()` SHALL reject with an `ApiError` of the code `RESOURCE_NOT_FOUND` for an unknown ID.
-
-#### Scenario: Closed vacancy has data
-
-- **WHEN** the code calls `getVacancy(5)`
-- **THEN** the result has the title `React intern` and `closed: true`
-
-#### Scenario: Unknown ID is refused (SEC-01.2)
-
-- **WHEN** the code calls `getVacancy(99)` and `setVacancyStatus(99, 'applied')`
-- **THEN** each call rejects with an `ApiError` with `status: 404` and the message `Vacancy 99 not found`
-
 ### Requirement: Vacancy page
 
 The page `/vacancies/[id]` SHALL show the title, the company, the salary, the place and the 2 dates. It SHALL also show the links to the sites, the description, the HR email and the link `Back to vacancies`.
@@ -297,31 +253,9 @@ Each card of the feed SHALL have the button `Not interested`, except a card with
 
 #### Scenario: Status of the page shows in the feed (journey)
 
-- **GIVEN** a customer in the demo mode opened the first vacancy of the feed
+- **GIVEN** a signed-in customer opened the first vacancy of the feed
 - **WHEN** the customer selects `Tech interview` in `Status` and opens `Vacancies` in the navigation
 - **THEN** the card of the vacancy shows `Tech interview`
-
-### Requirement: Vacancies of the applications page
-
-`listApplications()` SHALL give each vacancy with a status of an application: `applied`, `hr_interview`, `test_task`, `tech_interview`, `c_level_interview`, `offer` or `rejected`. The newest publication date SHALL come first. A closed vacancy and a vacancy that fits no search request SHALL stay in the list.
-
-#### Scenario: Closed vacancy stays in the applications
-
-- **WHEN** the code calls `listApplications()`
-- **THEN** the result is V4 and V5 in this order
-
-#### Scenario: Deleted search request keeps the applications
-
-- **GIVEN** the store has no search request
-- **WHEN** the code calls `listApplications()`
-- **THEN** the result is V4 and V5 in this order
-
-#### Scenario: Each hiring stage is an application
-
-- **GIVEN** the store has one vacancy for each of the 10 statuses
-- **WHEN** the code calls `listApplications()`
-- **THEN** the result has the 7 vacancies with a status of an application
-- **AND** the result has no vacancy with the status `new`, `viewed` or `not_interested`
 
 ### Requirement: Applications page
 
@@ -359,3 +293,59 @@ The page `/applications` SHALL show the applications in one section for each sta
 - **GIVEN** the store has one vacancy for each of the 7 statuses of an application
 - **WHEN** a customer opens `/applications`
 - **THEN** the sections are `Offer (1)`, `C level interview (1)`, `Tech interview (1)`, `Test task (1)`, `HR interview (1)`, `Applied (1)` and `Rejected (1)` in this order
+
+### Requirement: Requests of the vacancy pages
+
+The pages `/vacancies`, `/vacancies/[id]` and `/applications` SHALL read and change the vacancies with the endpoints of the back app.
+
+#### Scenario: Feed sends the filters
+
+- **WHEN** a customer opens `/vacancies?status=applied&minSalary=2000&keyword=next.js&page=2`
+- **THEN** the app sends `GET /vacancies` with the query `take=20`, `skip=20`, `status=applied`, `minSalary=2000` and `keyword=next.js`
+
+#### Scenario: Feed with no filter sends only the page
+
+- **WHEN** a customer opens `/vacancies`
+- **THEN** the app sends `GET /vacancies` with only `take=20` and `skip=0` in the query
+
+#### Scenario: Status goes to the back app
+
+- **GIVEN** a customer opened `/vacancies/3`
+- **WHEN** the customer selects `Applied` in `Status`
+- **THEN** the app sends `PUT /vacancies/3/status` with `{ status: 'applied' }` 1 time
+
+#### Scenario: All pages of the applications
+
+- **GIVEN** the store has 150 vacancies with the status `applied`
+- **WHEN** a customer opens `/applications`
+- **THEN** the app sends `GET /applications?take=100&skip=0`, and then `GET /applications?take=100&skip=100`
+- **AND** the page shows the section `Applied (150)`
+
+#### Scenario: Vacancy of another customer (SEC-01.2)
+
+- **GIVEN** the server returns `404 Not Found` with the message `Vacancy 8 not found` for `GET /vacancies/8`
+- **WHEN** a customer opens `/vacancies/8`
+- **THEN** the page shows an error block with `Vacancy 8 not found` and no button `Try again`
+
+### Requirement: Salary text
+
+`salaryText()` SHALL give the amounts, the currency and the period of a salary. A salary for a month SHALL have no period in the text.
+
+#### Scenario: Salary with a period
+
+- **WHEN** the code calls `salaryText()` with `40 USD` for an hour, `60000–80000 EUR` for a year, and `2000–3000 USD` for a month
+- **THEN** the results are `40 USD per hour`, `60000–80000 EUR per year` and `2000–3000 USD`
+
+#### Scenario: Salary with one limit
+
+- **WHEN** the code calls `salaryText()` with a minimum of 3000 USD for a month, a maximum of 50 USD for an hour, and `null`
+- **THEN** the results are `from 3000 USD`, `up to 50 USD per hour` and `Salary not shown`
+
+### Requirement: Name of a site
+
+`siteName(site)` SHALL give the name of the site. For a site with no name in the front app, it SHALL give the ID of the site.
+
+#### Scenario: Known site and new site
+
+- **WHEN** the code calls `siteName('happymonday')`, `siteName('newsite')` and `siteName('constructor')`
+- **THEN** the results are `Happy Monday`, `newsite` and `constructor`

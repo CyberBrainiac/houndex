@@ -1,6 +1,6 @@
 # 261223-1515 — Front pages on the real API
 
-Status: Implemented
+Status: Archived
 Type: Feature, bug fix
 Depends on: 261223-1514 (the session cookie, the mock back app)
 Implements: 261223-0911 (`DELETE /me`), 261223-0914 (search requests), 261223-0916 (vacancy statuses), 261223-0917 (feed and applications), 261217-1357 (scrape status)
