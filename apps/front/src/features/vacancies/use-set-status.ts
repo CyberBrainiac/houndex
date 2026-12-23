@@ -1,8 +1,8 @@
 "use client";
 
+import type { ChosenStatus } from "@repo/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { setVacancyStatus } from "./vacancies.api";
-import type { ChosenStatus } from "./vacancy";
 
 /**
  * Saves the status of a vacancy, then loads the vacancies and the applications again

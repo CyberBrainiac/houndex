@@ -1,12 +1,9 @@
 import type { ScrapeStatus } from "@repo/shared";
-import { demoCall } from "@/lib/demo/demo-store";
+import { api } from "@/lib/api";
 
-/**
- * The last cycle and the runs of the sites. The sign-in change replaces the body with
- * `api.get<ScrapeStatus>("/admin/scrape-status", { signal })` (openspec change 261222-0658, SS1).
- */
+/** The last cycle and the runs of the sites (openspec changes 261222-0658, SS1; 261223-1515, RA1). */
 export function getScrapeStatus({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<ScrapeStatus> {
-  return demoCall((store) => store.scrapeStatus, signal);
+  return api.get("/admin/scrape-status", { signal });
 }

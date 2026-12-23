@@ -136,7 +136,8 @@ describe("New load of the scrape status", () => {
   it("Page loads the status again", async () => {
     vi.useFakeTimers();
     renderFeature(<ScrapeStatusView />);
-    await act(() => vi.advanceTimersByTimeAsync(0));
+    // The time of one response of the mock back app.
+    await act(() => vi.advanceTimersByTimeAsync(10));
     expect(screen.getByRole("rowheader", { name: "Djinni" })).toBeDefined();
     expect(getScrapeStatus).toHaveBeenCalledTimes(1);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { DemoNotice } from "@/components/demo-notice";
 import { ErrorBlock } from "@/components/error-block";
 import { NotificationSettingsForm } from "./notification-settings-form";
 import { getNotificationSettings } from "./notifications.api";
@@ -16,6 +17,7 @@ export function NotificationsView() {
   if (error) return <ErrorBlock error={error} onRetry={() => refetch()} />;
   return (
     <>
+      <DemoNotice />
       <TelegramConnection connected={data.telegramConnected} />
       <NotificationSettingsForm
         emailDigest={data.emailDigest}

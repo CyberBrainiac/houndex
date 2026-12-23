@@ -8,13 +8,13 @@ import { getErrorMessage } from "@/lib/errors";
 import {
   parseSearchRequestForm,
   type SearchRequestErrors,
-  type SearchRequestInput,
+  type SearchRequestFields,
 } from "./search-request";
 
 export interface SearchRequestFormProps {
   /** The first values of the fields. */
-  initial?: SearchRequestInput;
-  onSave: (input: SearchRequestInput) => void;
+  initial?: SearchRequestFields;
+  onSave: (fields: SearchRequestFields) => void;
   pending: boolean;
   /** The error of the last save, or `null`. */
   error: unknown;

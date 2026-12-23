@@ -3,6 +3,7 @@
 import { formatKyivDate, formatKyivDateTime } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ConfirmButton } from "@/components/confirm-button";
+import { DemoNotice } from "@/components/demo-notice";
 import { ErrorBlock } from "@/components/error-block";
 import { CARD, MUTED } from "@/components/styles";
 import { getErrorMessage } from "@/lib/errors";
@@ -52,6 +53,7 @@ export function AgentTokens() {
   });
   return (
     <>
+      <DemoNotice />
       <p>
         An AI agent uses a token to read your vacancies. It cannot change them.
         Give a token only to an agent that you trust.

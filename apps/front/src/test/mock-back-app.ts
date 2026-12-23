@@ -115,9 +115,13 @@ function pageOf(found: VacancyDetails[], query: URLSearchParams) {
   const items = found
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
     .slice(skip, skip + take)
-    .map(
-      ({ description: _text, hrEmail: _email, foundBy: _by, ...item }) => item,
-    );
+    .map((vacancy) => {
+      const item: Partial<VacancyDetails> = { ...vacancy };
+      delete item.description;
+      delete item.hrEmail;
+      delete item.foundBy;
+      return item;
+    });
   return success({ items, total: found.length });
 }
 
@@ -152,7 +156,9 @@ function listApplications(
 
 /** The body of POST and PUT: a missing list of site filters is an empty list (261223-0914, SA9). */
 function searchRequestOf(id: number, body: unknown): SearchRequest {
-  return { siteFilters: [], ...(body as Omit<SearchRequest, "id">), id };
+  const fields = body as Partial<SearchRequest> &
+    Omit<SearchRequest, "id" | "siteFilters">;
+  return { ...fields, siteFilters: fields.siteFilters ?? [], id };
 }
 
 function createSearchRequest(data: MockData, body: unknown): MockResponse {

@@ -24,6 +24,8 @@ export function renderFeature(element: ReactElement) {
 export function startMockBackApp(data?: Partial<MockData>): MockBackApp {
   const app = createMockBackApp(data);
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
+    // As in the browser, a response comes after the next render.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const { pathname, searchParams } = new URL(input);
     const { status, body } = app.handle({
       method: init.method ?? "GET",

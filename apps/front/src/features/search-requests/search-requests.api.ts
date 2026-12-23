@@ -1,64 +1,40 @@
-import { demoError } from "@/lib/demo/demo-error";
-import { demoCall, type DemoStore } from "@/lib/demo/demo-store";
-import {
-  LIMIT_TEXT,
-  MAX_SEARCH_REQUESTS,
-  type SearchRequest,
-  type SearchRequestInput,
-} from "./search-request";
+import type { SearchRequest } from "@repo/shared";
+import { api } from "@/lib/api";
+import type { SearchRequestInput } from "./search-request";
 
-// The data functions of the search requests (openspec change 261222-0653, SP3).
-// The back change replaces the bodies, for example `api.get("/search-requests", { signal })`.
+// The data functions of the search requests (openspec changes 261222-0653, SP3; 261223-1515, RA1).
 
 interface ReadOptions {
   signal?: AbortSignal;
 }
 
-function find(store: DemoStore, id: number): SearchRequest {
-  const item = store.searchRequests.find((request) => request.id === id);
-  if (!item) {
-    throw demoError("RESOURCE_NOT_FOUND", `Search request ${id} not found`);
-  }
-  return item;
-}
-
 export function listSearchRequests({ signal }: ReadOptions = {}): Promise<
   SearchRequest[]
 > {
-  return demoCall((store) => store.searchRequests, signal);
+  return api.get("/search-requests", { signal });
 }
 
 export function getSearchRequest(
   id: number,
   { signal }: ReadOptions = {},
 ): Promise<SearchRequest> {
-  return demoCall((store) => find(store, id), signal);
+  return api.get(`/search-requests/${id}`, { signal });
 }
 
 export function createSearchRequest(
   input: SearchRequestInput,
 ): Promise<SearchRequest> {
-  return demoCall((store) => {
-    if (store.searchRequests.length >= MAX_SEARCH_REQUESTS) {
-      throw demoError("BAD_REQUEST", LIMIT_TEXT);
-    }
-    const id = Math.max(0, ...store.searchRequests.map((item) => item.id)) + 1;
-    const item = { id, ...input };
-    store.searchRequests.push(item);
-    return item;
-  });
+  return api.post("/search-requests", input);
 }
 
+/** Replaces all fields: a missing list of site filters deletes them (openspec change 261223-0914, SA9). */
 export function updateSearchRequest(
   id: number,
   input: SearchRequestInput,
 ): Promise<SearchRequest> {
-  return demoCall((store) => Object.assign(find(store, id), input));
+  return api.put(`/search-requests/${id}`, input);
 }
 
 export function deleteSearchRequest(id: number): Promise<void> {
-  return demoCall((store) => {
-    const item = find(store, id);
-    store.searchRequests = store.searchRequests.filter((it) => it !== item);
-  });
+  return api.delete(`/search-requests/${id}`);
 }

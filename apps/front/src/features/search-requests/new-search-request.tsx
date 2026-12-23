@@ -1,12 +1,9 @@
 "use client";
 
+import { SEARCH_REQUEST_LIMITS } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorBlock } from "@/components/error-block";
-import {
-  LIMIT_TEXT,
-  MAX_SEARCH_REQUESTS,
-  type SearchRequestInput,
-} from "./search-request";
+import { LIMIT_TEXT, type SearchRequestInput } from "./search-request";
 import { SearchRequestForm } from "./search-request-form";
 import { SearchRequestSaved } from "./search-request-saved";
 import { createSearchRequest, listSearchRequests } from "./search-requests.api";
@@ -30,7 +27,7 @@ export function NewSearchRequest() {
   if (isPending) return <p>Loading…</p>;
   if (error) return <ErrorBlock error={error} onRetry={() => refetch()} />;
   // Not during a save: the list loads again before the success view shows.
-  if (data.length >= MAX_SEARCH_REQUESTS && !creation.isPending) {
+  if (data.length >= SEARCH_REQUEST_LIMITS.requests && !creation.isPending) {
     return <p>{LIMIT_TEXT}</p>;
   }
 
@@ -38,7 +35,12 @@ export function NewSearchRequest() {
     <SearchRequestForm
       pending={creation.isPending}
       error={creation.error}
-      onSave={(input) => creation.mutate({ input, first: data.length === 0 })}
+      onSave={(fields) =>
+        creation.mutate({
+          input: { ...fields, siteFilters: [] },
+          first: data.length === 0,
+        })
+      }
     />
   );
 }

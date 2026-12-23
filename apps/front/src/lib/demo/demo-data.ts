@@ -1,22 +1,11 @@
-import { createDemoScrapeStatus } from "./demo-scrape-status";
 import type { DemoStore } from "./demo-store";
-import { createDemoVacancies } from "./demo-vacancies";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The first data of the demo (openspec change 261222-0653, design.md §2). */
+/** The first data of the demo (openspec changes 261222-0653, design.md §2; 261223-1515, RA8). */
 export function createDemoData(): DemoStore {
   const now = Date.now();
   return {
-    searchRequests: [
-      {
-        id: 1,
-        keywords: ["react", "next.js"],
-        excludeWords: ["senior"],
-        minSalaryUsd: null,
-      },
-    ],
-    vacancies: createDemoVacancies(now),
     notificationSettings: {
       telegramConnected: false,
       // An email needs the consent of the customer (openspec change 261222-0657, SG3).
@@ -31,6 +20,5 @@ export function createDemoData(): DemoStore {
         lastUsedAt: null,
       },
     ],
-    scrapeStatus: createDemoScrapeStatus(now),
   };
 }

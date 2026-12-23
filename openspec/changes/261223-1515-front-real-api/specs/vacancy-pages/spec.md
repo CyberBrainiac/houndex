@@ -3,7 +3,7 @@
 Shared data of the examples (this text replaces the first 2 lines and the line about the rate; the table and the other lines stay):
 
 - "The store" is the data of the mock back app. The page reads and changes it only with requests.
-- The store has the search request R1: `{ id: 1, keywords: ['react', 'next.js'], excludeWords: ['senior'], minSalaryUsd: null, siteFilters: [] }`.
+- The store has the search request R1: `{ id: 1, keywords: ['react', 'next.js'], excludeWords: ['senior'], minSalaryUsd: null, siteFilters: [{ site: 'djinni', name: 'exp_level', value: '2y' }] }`.
 - The store has these vacancies. V1 is the newest, and V7 is the oldest. All salaries are for a month.
 - The rate of the mock back app is 1.1 USD for 1 EUR. The mock back app gives the feed of the capability `vacancy-feed`: with no filter, the items are V1, V3 and V4.
 

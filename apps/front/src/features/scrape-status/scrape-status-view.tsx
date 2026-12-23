@@ -9,7 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ErrorBlock } from "@/components/error-block";
 import { MUTED, TEXT_LINK } from "@/components/styles";
-import { SITE_NAMES } from "@/features/vacancies/vacancy";
+import { siteName } from "@/features/vacancies/vacancy";
 import { getScrapeStatus } from "./scrape-status.api";
 
 const CYCLE_STATES: Record<ScrapeCycleState, string> = {
@@ -39,9 +39,6 @@ const COLUMNS = [
 ];
 const NO_VALUE = "–";
 const CELL = "border-b border-zinc-500 px-3 py-2 text-left";
-const siteNames: ReadonlyMap<string, string> = new Map(
-  Object.entries(SITE_NAMES),
-);
 
 /** The texts of the cells after the name of the site. */
 function cellsOf(item: ScrapeSiteStatus): (string | number)[] {
@@ -85,7 +82,7 @@ function SiteTable({ sites }: { sites: ScrapeSiteStatus[] }) {
           {sites.map((item) => (
             <tr key={item.site}>
               <th scope="row" className={`${CELL} font-normal`}>
-                {siteNames.get(item.site) ?? item.site}
+                {siteName(item.site)}
               </th>
               {cellsOf(item).map((text, i) => (
                 <td key={COLUMNS[i + 1]} className={CELL}>

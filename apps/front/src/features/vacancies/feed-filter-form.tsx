@@ -1,12 +1,12 @@
+import { SEARCH_REQUEST_LIMITS, VACANCY_STATUSES } from "@repo/shared";
 import Form from "next/form";
 import Link from "next/link";
 import { CtaButton } from "@/components/cta-button";
 import { FormField } from "@/components/form-field";
 import { CARD, FIELD, TEXT_LINK } from "@/components/styles";
-import { MAX_SALARY_USD } from "@/features/search-requests/search-request";
 import { paths } from "@/lib/routes";
 import type { FeedFilters } from "./feed-filters";
-import { STATUS_LABELS, VACANCY_STATUSES } from "./vacancy";
+import { STATUS_LABELS } from "./vacancy";
 
 export interface FeedFilterFormProps {
   filters: FeedFilters;
@@ -49,7 +49,7 @@ export function FeedFilterForm({ filters, keywords }: FeedFilterFormProps) {
               name="minSalary"
               type="number"
               min={1}
-              max={MAX_SALARY_USD}
+              max={SEARCH_REQUEST_LIMITS.minSalaryUsd}
               defaultValue={minSalary ?? ""}
               className={FIELD}
             />

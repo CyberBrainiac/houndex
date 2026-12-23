@@ -1,26 +1,20 @@
-import { collapseSpaces } from "@repo/shared";
+import {
+  collapseSpaces,
+  SEARCH_REQUEST_LIMITS as LIMITS,
+  type SearchRequest,
+} from "@repo/shared";
 import { z } from "zod";
 
 // The search request of a customer and the checks of its form
-// (openspec change 261222-0653, SP5, SP8).
+// (openspec changes 261222-0653, SP5, SP8; 261223-1515, RA2, RA3).
 
-export interface SearchRequest {
-  id: number;
-  keywords: string[];
-  /** A vacancy with one of these words in the title does not show. */
-  excludeWords: string[];
-  minSalaryUsd: number | null;
-}
-
+/** The body of a save. */
 export type SearchRequestInput = Omit<SearchRequest, "id">;
 
-export const MAX_SEARCH_REQUESTS = 2;
-export const LIMIT_TEXT = `You have ${MAX_SEARCH_REQUESTS} of ${MAX_SEARCH_REQUESTS} search requests. Delete one to create another.`;
+/** The fields of the form. It has no fields for the site filters yet. */
+export type SearchRequestFields = Omit<SearchRequestInput, "siteFilters">;
 
-const MAX_KEYWORDS = 10;
-const MAX_EXCLUDE_WORDS = 20;
-const MAX_ENTRY_LENGTH = 60;
-export const MAX_SALARY_USD = 1_000_000;
+export const LIMIT_TEXT = `You have ${LIMITS.requests} of ${LIMITS.requests} search requests. Delete one to create another.`;
 
 /** One entry on each line. Empty lines and repeated entries go away, with no difference between upper and lower case. */
 function entriesOf(text: string): string[] {
@@ -36,10 +30,10 @@ function entriesOf(text: string): string[] {
 const entry = z
   .string()
   .max(
-    MAX_ENTRY_LENGTH,
-    `Write ${MAX_ENTRY_LENGTH} characters or fewer on each line.`,
+    LIMITS.entryLength,
+    `Write ${LIMITS.entryLength} characters or fewer on each line.`,
   );
-const SALARY_ERROR = `Write a whole number from 1 to ${MAX_SALARY_USD}, or leave the field empty.`;
+const SALARY_ERROR = `Write a whole number from 1 to ${LIMITS.minSalaryUsd}, or leave the field empty.`;
 
 const formSchema = z.object({
   keywords: z
@@ -49,7 +43,7 @@ const formSchema = z.object({
       z
         .array(entry)
         .min(1, "Write one keyword or more.")
-        .max(MAX_KEYWORDS, `Write ${MAX_KEYWORDS} keywords or fewer.`),
+        .max(LIMITS.keywords, `Write ${LIMITS.keywords} keywords or fewer.`),
     ),
   excludeWords: z
     .string()
@@ -57,7 +51,10 @@ const formSchema = z.object({
     .pipe(
       z
         .array(entry)
-        .max(MAX_EXCLUDE_WORDS, `Write ${MAX_EXCLUDE_WORDS} words or fewer.`),
+        .max(
+          LIMITS.excludeWords,
+          `Write ${LIMITS.excludeWords} words or fewer.`,
+        ),
     ),
   minSalaryUsd: z
     .string()
@@ -65,25 +62,26 @@ const formSchema = z.object({
     .regex(/^\d*$/, SALARY_ERROR)
     .transform((text) => (text === "" ? null : Number(text)))
     .refine(
-      (salary) => salary === null || (salary >= 1 && salary <= MAX_SALARY_USD),
+      (salary) =>
+        salary === null || (salary >= 1 && salary <= LIMITS.minSalaryUsd),
       SALARY_ERROR,
     ),
 });
 
 /** One text for each field with a problem. */
 export type SearchRequestErrors = Partial<
-  Record<keyof SearchRequestInput, string>
+  Record<keyof SearchRequestFields, string>
 >;
 
 /** Checks the fields of `SearchRequestForm`. */
 export function parseSearchRequestForm(
   form: FormData,
-): { data: SearchRequestInput } | { errors: SearchRequestErrors } {
+): { data: SearchRequestFields } | { errors: SearchRequestErrors } {
   const result = formSchema.safeParse(Object.fromEntries(form));
   if (result.success) return { data: result.data };
   const errors: SearchRequestErrors = {};
   for (const { path, message } of result.error.issues) {
-    errors[path[0] as keyof SearchRequestInput] ??= message;
+    errors[path[0] as keyof SearchRequestFields] ??= message;
   }
   return { errors };
 }

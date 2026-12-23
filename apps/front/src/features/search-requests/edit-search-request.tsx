@@ -37,7 +37,10 @@ export function EditSearchRequest({ id }: { id: number }) {
       initial={data}
       pending={update.isPending}
       error={update.error}
-      onSave={(input) => update.mutate(input)}
+      // The form does not show the site filters, so the save keeps them (openspec change 261223-1515, RA3).
+      onSave={(fields) =>
+        update.mutate({ ...fields, siteFilters: data.siteFilters })
+      }
     />
   );
 }

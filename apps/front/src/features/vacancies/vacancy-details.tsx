@@ -1,5 +1,6 @@
 "use client";
 
+import type { VacancyDetails as VacancyData } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -10,7 +11,6 @@ import { paths } from "@/lib/routes";
 import { StatusControl } from "./status-control";
 import { useSetStatus } from "./use-set-status";
 import { getVacancy } from "./vacancies.api";
-import type { VacancyDetailsData } from "./vacancy";
 import { VacancyFacts } from "./vacancy-facts";
 
 /** A new vacancy becomes "viewed" one time. An error shows no message: the next visit does it again (VP3). */
@@ -21,7 +21,7 @@ function useMarkViewed(id: number, isNew: boolean): void {
   }, [isNew, mutate]);
 }
 
-function VacancyContent({ vacancy }: { vacancy: VacancyDetailsData }) {
+function VacancyContent({ vacancy }: { vacancy: VacancyData }) {
   // The description is plain text of a site: React shows HTML in it as text (SEC-03.4).
   const paragraphs = vacancy.description
     .split("\n")

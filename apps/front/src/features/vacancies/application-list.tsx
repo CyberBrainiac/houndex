@@ -1,5 +1,6 @@
 "use client";
 
+import { APPLICATION_STATUSES, type Vacancy } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId } from "react";
@@ -10,7 +11,7 @@ import { paths } from "@/lib/routes";
 import { SourceLinks } from "./source-links";
 import { StatusControl } from "./status-control";
 import { listApplications } from "./vacancies.api";
-import { APPLICATION_STATUSES, STATUS_LABELS, type Vacancy } from "./vacancy";
+import { STATUS_LABELS } from "./vacancy";
 
 function ApplicationSection({
   label,

@@ -1,6 +1,6 @@
-import { demoCall, resetDemoStore } from "@/lib/demo/demo-store";
+import { api } from "@/lib/api";
 
-/** Deletes the account and all its data. In the demo, the data starts again (openspec change 261222-0657, SG2). */
+/** Deletes the account and all its data (openspec changes 261222-0657, SG2; 261223-1515, RA1). */
 export function deleteAccount(): Promise<void> {
-  return demoCall(() => resetDemoStore());
+  return api.delete("/me");
 }

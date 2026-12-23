@@ -1,15 +1,11 @@
 "use client";
 
+import type { ChosenStatus, VacancyStatus } from "@repo/shared";
 import { FormField } from "@/components/form-field";
 import { FIELD } from "@/components/styles";
 import { getErrorMessage } from "@/lib/errors";
 import { useSetStatus } from "./use-set-status";
-import {
-  CHOSEN_STATUSES,
-  STATUS_LABELS,
-  type ChosenStatus,
-  type VacancyStatus,
-} from "./vacancy";
+import { CHOSEN_STATUSES, STATUS_LABELS } from "./vacancy";
 
 export interface StatusControlProps {
   vacancyId: number;

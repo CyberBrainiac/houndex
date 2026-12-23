@@ -1,7 +1,10 @@
+import {
+  SEARCH_REQUEST_LIMITS,
+  VACANCY_STATUSES,
+  type VacancyStatus,
+} from "@repo/shared";
 import { z } from "zod";
-import { MAX_SALARY_USD } from "@/features/search-requests/search-request";
 import { paths } from "@/lib/routes";
-import { VACANCY_STATUSES, type VacancyStatus } from "./vacancy";
 
 // The filters of the feed in the address (openspec change 261222-0654, VF2).
 
@@ -25,7 +28,9 @@ function wholeNumber(max: number) {
 // A wrong value or a repeated parameter counts as no value, so a wrong link still shows a list.
 const querySchema = z.object({
   status: z.enum(VACANCY_STATUSES).optional().catch(undefined),
-  minSalary: wholeNumber(MAX_SALARY_USD).optional().catch(undefined),
+  minSalary: wholeNumber(SEARCH_REQUEST_LIMITS.minSalaryUsd)
+    .optional()
+    .catch(undefined),
   keyword: z.string().trim().min(1).max(60).optional().catch(undefined),
   page: wholeNumber(1000).catch(1),
 });

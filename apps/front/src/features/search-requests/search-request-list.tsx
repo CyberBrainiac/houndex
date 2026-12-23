@@ -1,5 +1,6 @@
 "use client";
 
+import { SEARCH_REQUEST_LIMITS, type SearchRequest } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -8,11 +9,7 @@ import { ErrorBlock } from "@/components/error-block";
 import { CARD, TEXT_LINK } from "@/components/styles";
 import { getErrorMessage } from "@/lib/errors";
 import { paths } from "@/lib/routes";
-import {
-  LIMIT_TEXT,
-  MAX_SEARCH_REQUESTS,
-  type SearchRequest,
-} from "./search-request";
+import { LIMIT_TEXT } from "./search-request";
 import { deleteSearchRequest, listSearchRequests } from "./search-requests.api";
 import { useSearchRequestMutation } from "./use-search-request-mutation";
 
@@ -66,7 +63,7 @@ export function SearchRequestList() {
           ))}
         </ul>
       )}
-      {data.length < MAX_SEARCH_REQUESTS ? (
+      {data.length < SEARCH_REQUEST_LIMITS.requests ? (
         <CtaLink href={paths.newSearchRequest}>Create a search request</CtaLink>
       ) : (
         <p>{LIMIT_TEXT}</p>

@@ -1,6 +1,6 @@
-import { safeHttpUrl } from "@repo/shared";
+import { safeHttpUrl, type VacancySource } from "@repo/shared";
 import { TEXT_LINK } from "@/components/styles";
-import { SITE_NAMES, type VacancySource } from "./vacancy";
+import { siteName } from "./vacancy";
 
 /** The URL is outside data: a URL that is not safe shows only the name (SEC-03.6) (openspec change 261222-0654, VF7). */
 function SourceLink({
@@ -10,7 +10,7 @@ function SourceLink({
   source: VacancySource;
   prefix?: string;
 }) {
-  const name = SITE_NAMES[source.site];
+  const name = siteName(source.site);
   const url = safeHttpUrl(source.url);
   if (!url) return <span>{name}</span>;
   return (

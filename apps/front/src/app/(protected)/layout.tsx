@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NavLinks } from "@/components/nav-links";
 import { SignOutButton } from "@/components/sign-out-button";
-import { MUTED } from "@/components/styles";
 import { paths } from "@/lib/routes";
 import { getOptionalSession } from "@/lib/session/session";
 
@@ -39,10 +38,6 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
         </div>
         <SignOutButton />
       </header>
-      <p role="note" className={`px-4 pt-4 text-center ${MUTED}`}>
-        Demo data: the pages do not use the server yet, and a page reload
-        deletes your changes.
-      </p>
       {children}
     </>
   );

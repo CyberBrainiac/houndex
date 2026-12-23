@@ -220,7 +220,7 @@ describe("Notice of the demo data", () => {
     for (const route of ["/settings/notifications", "/settings/agent-access"]) {
       await open(route);
 
-      expect(screen.getByRole("note").textContent).toBe(
+      expect((await screen.findByRole("note")).textContent).toBe(
         "Demo data: Houndex does not save the changes on this page yet.",
       );
       cleanup();
