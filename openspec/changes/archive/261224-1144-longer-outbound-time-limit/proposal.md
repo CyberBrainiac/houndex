@@ -1,6 +1,6 @@
 # 261224-1144 — Longer time limit of an outbound request
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 Decisions: OT1–OT3 (`design.md` §1)
