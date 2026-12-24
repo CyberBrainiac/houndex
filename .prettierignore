@@ -1,4 +1,3 @@
 # The Prisma agent skills come from github.com/prisma/skills. apps/back/skills-lock.json has their hashes.
 apps/back/.agents
 apps/back/.claude
-apps/back/.windsurf
