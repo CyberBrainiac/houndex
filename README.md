@@ -205,6 +205,8 @@ Run the commands from the repository root.
 pnpm dev
 ```
 
+The front app starts when `GET /health` of the back app answers. After 60 seconds with no answer, it starts with a warning. Read the log of `back:dev` then.
+
 - Run one app only:
 
 ```bash

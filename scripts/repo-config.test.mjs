@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// Tests of the changes 261208-1525, 261223-1016 and 261223-1038. Names come from
+// Tests of the changes 261208-1525, 261223-1016, 261223-1038 and 261224-1117. Names come from
 // openspec/specs/repo-config/spec.md.
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -86,5 +86,17 @@ describe('Env files in the build cache', () => {
 
     assert.ok(tasks.build.inputs?.includes('$TURBO_DEFAULT$'));
     assert.ok(tasks.build.inputs?.includes('.env*'));
+  });
+});
+
+describe('Start order of the dev task', () => {
+  it('Front dev task waits for the back app', async () => {
+    const { tasks } = JSON.parse(await read('apps/front/turbo.json'));
+    const { scripts } = JSON.parse(await read('apps/front/package.json'));
+
+    assert.ok(tasks.dev.dependsOn.includes('^build'));
+    assert.ok(tasks.dev.dependsOn.includes('wait:back'));
+    assert.match(scripts['wait:back'], /scripts\/wait-for-back\.mjs/);
+    assert.doesNotMatch(scripts.dev, /wait/);
   });
 });

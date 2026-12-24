@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3001",
+    "wait:back": "node --env-file-if-exists=.env.local ../../scripts/wait-for-back.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
