@@ -40,12 +40,6 @@ Shared data of the examples:
 - **WHEN** User A sends `GET /vacancies`
 - **THEN** the items are V1 and V4
 
-#### Scenario: Minimum salary of the search request
-
-- **GIVEN** R1 has `minSalaryUsd: 2000`
-- **WHEN** User A sends `GET /vacancies`
-- **THEN** the item is V1
-
 #### Scenario: Ended link gives no vacancy
 
 - **GIVEN** User A changed the keywords of R1 to `['next.js']`
@@ -206,3 +200,31 @@ The main posting SHALL give the title, the company, the salary, the place, the d
 
 - **WHEN** a client with no session sends `GET /applications`
 - **THEN** the back app returns `401 Unauthorized`
+
+### Requirement: Minimum salary of a search request
+
+The minimum salary of a search request SHALL hide a vacancy only when the highest known salary of its active postings is lower than the minimum. A vacancy with no known salary SHALL stay in the feed. A salary in a currency with no rate is not known.
+
+#### Scenario: Vacancy with no salary passes the minimum
+
+- **GIVEN** R1 has `minSalaryUsd: 2000`
+- **WHEN** User A sends `GET /vacancies`
+- **THEN** the items are V1 and V3
+
+#### Scenario: Posting with no salary does not show a vacancy that pays less
+
+- **GIVEN** R1 has `minSalaryUsd: 4000`
+- **WHEN** User A sends `GET /vacancies`
+- **THEN** the item is V3
+
+#### Scenario: Salary of a closed posting does not count
+
+- **GIVEN** R1 has `minSalaryUsd: 4000`, and the `dou` posting of V1 is closed
+- **WHEN** User A sends `GET /vacancies`
+- **THEN** the items are V1 and V3
+
+#### Scenario: Salary with no currency rate passes the minimum
+
+- **GIVEN** R1 has `minSalaryUsd: 2000`, and the table `currency_rate` has no rate of EUR
+- **WHEN** User A sends `GET /vacancies`
+- **THEN** the items are V1, V3 and V4

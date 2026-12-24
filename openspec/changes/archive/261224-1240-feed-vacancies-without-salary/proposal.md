@@ -1,6 +1,6 @@
 # 261224-1240 — Vacancies with no salary in the feed
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: 261223-0917 (vacancy feed API)
 Decisions: MS1–MS4 (`design.md` §1)
