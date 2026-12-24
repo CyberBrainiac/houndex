@@ -340,6 +340,8 @@ A key such as `__proto__` in outside data can change `Object.prototype` for the 
 | SEC-10.7 | The back app uses the Nest `Logger`, not `console.log`.                                                                                                  | One logger has one format and one place to remove secrets.                         | `static` |
 | SEC-10.8 | Collect CSP violation reports (SEC-05.8) and log them as security events.                                                                                | A violation report shows an XSS try or a wrong CSP.                                | `unit`   |
 
+**Saved pages of the scraper.** `SCRAPER_SAVE_PAGES=true` saves the pages of the sites as files, and a page can have HR contacts. It works only with `NODE_ENV=development`. The files have no cookie, and `.gitignore` and `.dockerignore` have the folder. Do not send the files to other people (SEC-10.6, change `261223-1517`).
+
 ---
 
 ## 11. Static and config checks

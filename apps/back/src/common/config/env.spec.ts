@@ -218,6 +218,28 @@ describe('Development admin token variable', () => {
   });
 });
 
+// Change 261223-1517.
+describe('Saved pages variable', () => {
+  it('Saved pages are on', () => {
+    expect(
+      parseEnv({ ...base, SCRAPER_SAVE_PAGES: 'true' }).SCRAPER_SAVE_PAGES,
+    ).toBe('true');
+  });
+
+  it('Saved pages are off by default', () => {
+    expect(parseEnv(base).SCRAPER_SAVE_PAGES).toBeUndefined();
+  });
+
+  it('Wrong value stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ ...base, SCRAPER_SAVE_PAGES: 'yes' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('SCRAPER_SAVE_PAGES');
+  });
+});
+
 // Change 261223-1016.
 describe('Env example of the back app', () => {
   it('Copy of the example passes the check (SEC-07.3)', () => {

@@ -1,6 +1,6 @@
 # 261223-1517 — Saved scraper pages
 
-Status: Reviewed
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: PF1–PF8 (`design.md` §1)

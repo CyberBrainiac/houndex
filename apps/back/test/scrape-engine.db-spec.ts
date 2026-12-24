@@ -12,6 +12,7 @@ import {
 } from '../src/scrape/engine/test-adapter.js';
 import type { VacancySink } from '../src/scrape/engine/vacancy-sink.js';
 import { RunLogService } from '../src/scrape/run-log.service.js';
+import { SavedPagesService } from '../src/scrape/saved-pages.service.js';
 import type { SafeFetchFn } from '../src/scrape/scrape-fetcher.js';
 import { SnapshotService } from '../src/scrape/snapshot.service.js';
 import { SiteFilterService } from '../src/site-filter/site-filter.service.js';
@@ -81,6 +82,8 @@ describe('Feed mode', () => {
       new RunLogService(prisma),
       fetch,
       new SiteFilterService(prisma),
+      // Off: the tests run outside development.
+      new SavedPagesService('unused'),
     );
     const session = engine.startRun('dou', {
       run: { id: current.id, cycleId: null, site: 'dou' },

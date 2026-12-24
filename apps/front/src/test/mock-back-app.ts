@@ -6,6 +6,7 @@ import {
   type ScrapeStatus,
   SEARCH_REQUEST_LIMITS,
   type SearchRequest,
+  type SiteSearchProgress,
   type Vacancy,
   type VacancyDetails,
   type VacancySalary,
@@ -34,6 +35,7 @@ export interface MockData {
   searchRequests: SearchRequest[];
   vacancies: VacancyDetails[];
   scrapeStatus: ScrapeStatus;
+  searchProgress: SiteSearchProgress[];
 }
 
 export interface MockBackApp {
@@ -199,6 +201,7 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
     searchRequests: [],
     vacancies: [],
     scrapeStatus: { cycle: null, sites: [] },
+    searchProgress: [],
     ...first,
   });
   const requests: MockRequest[] = [];
@@ -223,6 +226,8 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
       case "PUT /search-requests/:id":
       case "DELETE /search-requests/:id":
         return oneSearchRequest(data, id, request);
+      case "GET /search-progress":
+        return success(data.searchProgress);
       case "GET /vacancies":
         return listVacancies(data, query);
       case "GET /applications":

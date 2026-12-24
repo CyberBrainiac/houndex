@@ -282,6 +282,26 @@ The scraper starts at 10:00 and 18:00 Kyiv time. The admin can also start it wit
 
 The response is `409 Conflict` while a scrape waits or runs. With no worker, the jobs wait until it starts. `SCRAPER_SITES=dou` in `apps/back/.env` limits a test to one site.
 
+### Check the search flow
+
+These steps check the way from a new search request to the vacancies of the feed, on the real sites:
+
+1. Do the steps 1 and 2 of "Sign in in development". Add the line `SCRAPER_SAVE_PAGES=true` to `apps/back/.env`: the worker then saves each page of a site in `apps/back/scraped-pages/`.
+2. Apply the migrations and the seed: `pnpm --filter back db:deploy`, then `pnpm --filter back db:seed`.
+3. Start `pnpm dev`, and in a second terminal `pnpm --filter back dev:worker`.
+4. Open <http://localhost:3001/sign-in> and click `Continue as the developer`.
+5. Create a search request with one keyword, for example `nestjs`, and click `Open vacancies`.
+6. Wait until the progress goes away. The feed has the vacancies.
+7. Delete the search request and create it again. The feed has the vacancies at once, and the worker log has no new run: the data of a keyword is fresh for 16 hours.
+
+| Problem                                         | Place to look                                                                                                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| After the button, the sign-in page opens again. | The tokens of the 2 env files are not equal.                                                                                                                                      |
+| The progress does not change.                   | The worker does not run (step 3), or a cycle runs now: <http://localhost:3001/admin/scrape-status>.                                                                               |
+| `The last search on <site> did not work.`       | The page `/admin/scrape-status` has the kind of the error. Then read the worker log and the last file in `apps/back/scraped-pages/<site>/`.                                       |
+| The search is done, and the feed is empty.      | The pages in `apps/back/scraped-pages/`. A vacancy older than 14 days does not show, and `vacancy_posting` has it. The excluded words and the minimum salary also hide vacancies. |
+| A vacancy has wrong data.                       | The saved page of its site, and the adapter in `apps/back/src/scrape/sites/<site>/`.                                                                                              |
+
 ---
 
 ## 🐳 Docker

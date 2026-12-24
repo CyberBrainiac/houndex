@@ -31,6 +31,7 @@ import { ManualCycleService } from './scrape/manual-cycle.service.js';
 import { ScrapeCycleController } from './scrape/scrape-cycle.controller.js';
 import { ScrapeRequestModule } from './scrape/scrape-request.module.js';
 import { ScrapeStatusModule } from './scrape/status/scrape-status.module.js';
+import { SearchProgressModule } from './search-progress/search-progress.module.js';
 import { SearchRequestModule } from './search-request/search-request.module.js';
 import { UserAccountModule } from './user-account/user-account.module.js';
 import { UserVacancyModule } from './user-vacancy/user-vacancy.module.js';
@@ -69,6 +70,8 @@ function createSessionVerifier(prisma: PrismaService): SessionVerifier {
     UserAccountModule,
     // /search-requests (openspec change 261223-0914).
     SearchRequestModule,
+    // GET /search-progress (openspec change 261223-1516).
+    SearchProgressModule,
     // PUT /vacancies/:id/status (openspec change 261223-0916).
     UserVacancyModule,
     // GET /vacancies, GET /vacancies/:id and GET /applications (openspec change 261223-0917).

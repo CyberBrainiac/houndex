@@ -4,10 +4,11 @@ import type { SiteFilterService } from '../../site-filter/site-filter.service.js
 import type { SiteQuery } from '../../site-query/site-query.types.js';
 import { ScrapeError } from '../errors/scrape.error.js';
 import type { RunLogService } from '../run-log.service.js';
+import type { SavedPagesService } from '../saved-pages.service.js';
 import type { SafeFetchFn } from '../scrape-fetcher.js';
 import type { RunContext, RunSession } from '../site-query-runner.js';
 import type { SnapshotService } from '../snapshot.service.js';
-import { res } from '../test-utils.js';
+import { nodeError, res } from '../test-utils.js';
 import { AdapterRegistry } from './adapter-registry.js';
 import type { PostingDraft } from './posting-draft.js';
 import { ScrapeEngine } from './scrape-engine.js';
@@ -24,10 +25,10 @@ import {
 } from './test-adapter.js';
 import type { DraftState, VacancySink } from './vacancy-sink.js';
 
-// Unit tests of the changes 261217-1331 and 261223-0913. Names come from
+// Unit tests of the changes 261217-1331, 261223-0913 and 261223-1517. Names come from
 // openspec/specs/scrape-engine/spec.md.
 // The engine gets a fake safeFetch() with the fixture pages, a fake sink, a fake
-// SnapshotService and a fake SiteFilterService. `today` is 2026-12-17.
+// SnapshotService, SiteFilterService and SavedPagesService. `today` is 2026-12-17.
 
 const P1 = listUrl('node.js', null);
 const P2 = listUrl('node.js', 'p2');
@@ -86,6 +87,9 @@ function setup(adapter: SiteAdapter, routes: Routes) {
   const siteFilters = {
     paramsOf: vi.fn<SiteFilterService['paramsOf']>(async () => []),
   };
+  const savedPages = {
+    save: vi.fn<SavedPagesService['save']>(async () => {}),
+  };
   const controller = new AbortController();
   const progress = vi.fn(async () => {});
   const context: RunContext = {
@@ -100,6 +104,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     runLog as unknown as RunLogService,
     fetch,
     siteFilters as unknown as SiteFilterService,
+    savedPages as unknown as SavedPagesService,
   );
   const session: RunSession = engine.startRun('dou', context);
   const urls = () => fetch.mock.calls.map((call) => call[0]);
@@ -112,6 +117,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
     snapshots,
     runLog,
     siteFilters,
+    savedPages,
     controller,
     context,
     progress,
@@ -418,6 +424,70 @@ describe('Block ends the site', () => {
     const next = await session.run({ ...siteQuery(), id: 2, keyword: 'react' });
     expect(fetch).not.toHaveBeenCalled();
     expect(next.outcome).toBe('blocked');
+  });
+});
+
+describe('Saved pages of a run', () => {
+  const run = { id: 7, cycleId: 3, site: 'dou' };
+
+  it('Each list page and vacancy page is saved', async () => {
+    const cardUrl = 'https://jobs.example/vacancies/a';
+    const list = page(
+      P1,
+      listPage([
+        { id: 'a', title: 'Node.js Developer', date: '2026-12-15T09:00:00Z' },
+      ]),
+    );
+    const detail = jsonRes(fixture('detail-a.json'), cardUrl);
+    const { session, sink, savedPages } = setup(testAdapter({ detail: true }), {
+      [P1]: list,
+      [cardUrl]: detail,
+    });
+    sink.needDetail.mockResolvedValue(new Set(['a']));
+
+    await session.run(siteQuery());
+
+    expect(savedPages.save.mock.calls).toEqual([
+      [run, 1, list],
+      [run, 1, detail],
+    ]);
+  });
+
+  it('Retry and block are saved', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00Z') });
+    const overload = res(503, {}, 'busy', P1);
+    const blocked = res(403, {}, '<html>blocked</html>', P1);
+    const { session, savedPages } = setup(testAdapter(), {
+      [P1]: [overload, blocked],
+    });
+
+    const running = session.run(siteQuery());
+    await vi.runAllTimersAsync();
+    const result = await running;
+
+    expect(savedPages.save.mock.calls).toEqual([
+      [run, 1, overload],
+      [run, 1, blocked],
+    ]);
+    expect(result.outcome).toBe('blocked');
+  });
+
+  it('Failed write does not stop the run', async () => {
+    const url = `${P1}&page=1`;
+    const { session, savedPages } = setup(testAdapter(), {
+      [P1]: page(url, listPage(freshCards(1), 'p2')),
+      [P2]: page(url, listPage(freshCards(1, 'b'))),
+    });
+    savedPages.save.mockRejectedValue(nodeError('ENOSPC'));
+
+    const result = await session.run(siteQuery());
+
+    expect(result.outcome).toBe('done');
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    const warnings = JSON.stringify(warnSpy.mock.calls);
+    expect(warnings).toContain('ENOSPC');
+    expect(warnings).not.toContain('page=1');
+    expect(warnings).not.toContain('"cards"');
   });
 });
 

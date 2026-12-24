@@ -10,7 +10,7 @@ import { V1, VACANCY_STORE } from "@/test/vacancy-test-data";
 import { listVacancies } from "./vacancies.api";
 import { VacancyFeed } from "./vacancy-feed";
 
-// Unit tests of the changes 261222-0654 and 261222-0655. Names come from
+// Unit tests of the changes 261222-0654, 261222-0655 and 261223-1516. Names come from
 // openspec/specs/vacancy-pages/spec.md.
 
 vi.mock("./vacancies.api", { spy: true });
@@ -93,6 +93,21 @@ describe("Empty feed", () => {
         "No vacancies yet. Houndex searches at 10:00 and 18:00 Kyiv time.",
       ),
     ).toBeDefined();
+  });
+
+  it("Search runs and found no vacancy yet", async () => {
+    startMockBackApp({
+      ...VACANCY_STORE,
+      vacancies: [],
+      searchProgress: [
+        { site: "djinni", state: "searching", queriesDone: 1, queriesTotal: 4 },
+        { site: "dou", state: "done", queriesDone: 4, queriesTotal: 4 },
+      ],
+    });
+    renderFeature(<VacancyFeed filters={{ page: 1 }} />);
+
+    expect(await screen.findByText("No vacancies yet.")).toBeDefined();
+    expect(screen.queryByText(/at 10:00 and 18:00 Kyiv time/)).toBeNull();
   });
 });
 

@@ -5,6 +5,11 @@ import Link from "next/link";
 import { CtaLink } from "@/components/cta-button";
 import { ErrorBlock } from "@/components/error-block";
 import { TEXT_LINK } from "@/components/styles";
+import { SearchProgress } from "@/features/search-progress/search-progress";
+import {
+  isSearching,
+  useSearchProgress,
+} from "@/features/search-progress/use-search-progress";
 import { listSearchRequests } from "@/features/search-requests/search-requests.api";
 import { paths } from "@/lib/routes";
 import { FeedFilterForm } from "./feed-filter-form";
@@ -18,9 +23,12 @@ const PAGE_SIZE = 20;
 function EmptyFeed({
   filters,
   total,
+  searching,
 }: {
   filters: FeedFilters;
   total: number;
+  /** True while a search runs: the progress above the list tells it. */
+  searching: boolean;
 }) {
   if (total > 0) {
     return (
@@ -36,6 +44,7 @@ function EmptyFeed({
     // The link "Clear the filters" is in the filter form.
     return <p>No vacancies match the filters.</p>;
   }
+  if (searching) return <p>No vacancies yet.</p>;
   return (
     <p>No vacancies yet. Houndex searches at 10:00 and 18:00 Kyiv time.</p>
   );
@@ -79,7 +88,13 @@ function PageLinks({
   );
 }
 
-function VacancyList({ filters }: { filters: FeedFilters }) {
+function VacancyList({
+  filters,
+  searching,
+}: {
+  filters: FeedFilters;
+  searching: boolean;
+}) {
   const { page, ...rest } = filters;
   const { data, error, isPending, refetch } = useQuery({
     queryKey: ["vacancies", filters],
@@ -93,7 +108,9 @@ function VacancyList({ filters }: { filters: FeedFilters }) {
   if (error) return <ErrorBlock error={error} onRetry={() => refetch()} />;
 
   const { items, total } = data;
-  if (items.length === 0) return <EmptyFeed filters={filters} total={total} />;
+  if (items.length === 0) {
+    return <EmptyFeed filters={filters} total={total} searching={searching} />;
+  }
   return (
     <>
       <p role="status">{total === 1 ? "1 vacancy" : `${total} vacancies`}</p>
@@ -111,6 +128,7 @@ export function VacancyFeed({ filters }: { filters: FeedFilters }) {
     queryKey: ["search-requests"],
     queryFn: ({ signal }) => listSearchRequests({ signal }),
   });
+  const sites = useSearchProgress(data !== undefined && data.length > 0);
   if (isPending) return <p>Loading…</p>;
   if (error) return <ErrorBlock error={error} onRetry={() => refetch()} />;
   if (data.length === 0) {
@@ -129,7 +147,8 @@ export function VacancyFeed({ filters }: { filters: FeedFilters }) {
         filters={filters}
         keywords={data.flatMap(({ keywords }) => keywords)}
       />
-      <VacancyList filters={filters} />
+      <SearchProgress sites={sites} />
+      <VacancyList filters={filters} searching={isSearching(sites)} />
     </>
   );
 }

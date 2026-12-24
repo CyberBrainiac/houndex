@@ -11,6 +11,7 @@ import { SiteFilterService } from '../site-filter/site-filter.service.js';
 import type { CatalogFilter } from '../site-filter/site-filter.types.js';
 import { findCatalogOption, toSiteParams } from '../site-filter/site-params.js';
 import type { SiteParam } from '../site-filter/site-params.js';
+import { isFreshSiteQuery } from '../site-query/fresh-site-query.js';
 import { SiteQueryService } from '../site-query/site-query.service.js';
 import { SITE_IDS, SiteQueryError } from '../site-query/site-query.types.js';
 import type {
@@ -21,9 +22,6 @@ import { splitSearchRequest } from './site-query-split.js';
 import type { SearchRequestFields } from './site-query-split.js';
 
 // The search requests of the customers (openspec change 261223-0914, SA1–SA11).
-
-/** The longest time between two cycles, 18:00 to 10:00: an older site query was not active (SA11). */
-const NOT_ACTIVE_MS = 16 * 3_600_000;
 
 /** The columns of a response. */
 const COLUMNS = {
@@ -303,17 +301,17 @@ export class SearchRequestService {
   }
 
   /**
-   * Asks the worker to scrape the site queries that were not active. A failed send is only
+   * Asks the worker to scrape the site queries with no fresh data. A failed send is only
    * logged: the next cycle scrapes them (SA11).
    */
   private async requestScrapes(
     links: readonly Link<SiteQuery>[],
   ): Promise<void> {
-    const oldest = Date.now() - NOT_ACTIVE_MS;
+    const now = new Date();
     await Promise.all(
       links
         .map(({ siteQuery }) => siteQuery)
-        .filter(({ lastScrapedAt }) => (lastScrapedAt?.getTime() ?? 0) < oldest)
+        .filter((siteQuery) => !isFreshSiteQuery(siteQuery, now))
         .map((siteQuery) =>
           this.scrapeRequests
             .requestNewQuery(siteQuery)

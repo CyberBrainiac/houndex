@@ -386,6 +386,13 @@ When a response is classified as "layout changed" or "block", the engine saves i
 - The daily job (`DailyMaintenanceJob`) deletes the snapshots older than 30 days, 500 rows in one statement. It checks the job signal between two statements, so a stop of the worker ends it, and the retry deletes the rest.
 - To read a snapshot, export the body to a file and run `gunzip`. A snapshot is also a ready fixture for the adapter tests.
 
+**Saved pages (development only).** With `SCRAPER_SAVE_PAGES=true` in `apps/back/.env`, the worker saves each response of a site as a file, not only a block or a layout change (change `261223-1517`).
+
+- One run is one folder: `apps/back/scraped-pages/<site>/run-<run ID>/`. A file name has the number of the response, the site query and the status, for example `001-q12-200.html`.
+- `pages.jsonl` in the folder has one line for each file: the file name, the time, the site query ID, the URL, the status and the content type.
+- To find a wrong vacancy, open the page in the browser and compare it with `vacancy_posting`. A saved page can become a fixture of the adapter tests: remove the names and the contacts of people first.
+- Houndex does not delete the files, and Git ignores the folder. Delete it when you do not need it.
+
 ## 9. Alerts
 
 The scraper calls only `ALERT_PORT.send(event)` (`apps/back/src/alerts/`, change `261217-1355`). An event has a type, a level (`critical` or `warning`), the site, the cycle, the run and flat `details`. Until the admin Telegram channel exists, `OutboxAlertService` writes the event to the table `alert_event` (an outbox) and one log line: `error` for a critical event, `warn` for a warning. The dedup key of the row gives one event of a type for a site in a cycle, in a query run or for a job: a second one writes no row and no log line. `sent_at` stays `null` until the channel sends the row. A failed send of a site job is logged and does not change the end of the run.

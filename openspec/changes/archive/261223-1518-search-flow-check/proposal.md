@@ -1,6 +1,6 @@
 # 261223-1518 — Check of the whole search flow
 
-Status: Reviewed
+Status: Archived
 Type: Feature
 Depends on: 261223-1514 (development session), 261223-1515 (front pages on the real API), 261223-1516 (search progress), 261223-1517 (saved pages)
 Decisions: FL1–FL5 (`design.md` §1)
