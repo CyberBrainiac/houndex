@@ -414,7 +414,7 @@ The message of an event has no line breaks, at most 200 characters, and no query
 
 **Existing code to use:**
 
-- All scraper requests go through `safeFetch()` (`apps/back/src/common/outbound/`): host allowlist, 10 s timeout, 5 MB limit, checked redirects, `HostLimiter`, one log line for each request. Add each site host to `ALLOWED_HOSTS` (SEC-08.1).
+- All scraper requests go through `safeFetch()` (`apps/back/src/common/outbound/`): host allowlist, 120 s timeout (change `261224-1144`), 5 MB limit, checked redirects, `HostLimiter`, one log line for each request. Add each site host to `ALLOWED_HOSTS` (SEC-08.1).
 - Check each card with a zod schema before the write; save only the needed fields (SEC-08.5).
 - Logs: `createLogger()` with `LOG_FORMAT=json`; never log cookies, tokens, request bodies or HR contacts (SEC-10.6).
 - Writes that belong together run in one `prisma.$transaction` (SEC-10.4). Raw SQL (the advisory lock) uses `$executeRaw` with parameters.

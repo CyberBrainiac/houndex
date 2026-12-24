@@ -10,7 +10,8 @@ import { OutboundRequestError } from './outbound-request.error.js';
 
 // The one way of the back app to call another server (SEC-08) (openspec change 261207-1140, OR2–OR8).
 
-const MAX_TIMEOUT_MS = 10_000;
+/** Long enough for a slow network (openspec change 261224-1144, OT1). */
+const MAX_TIMEOUT_MS = 120_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
@@ -19,7 +20,7 @@ export interface SafeFetchOptions {
   method?: 'GET' | 'POST';
   headers?: Record<string, string>;
   body?: string;
-  /** 10 000 or lower. */
+  /** 120 000 or lower. */
   timeoutMs?: number;
   /** 5 MB or lower. */
   maxBytes?: number;
@@ -169,7 +170,7 @@ export function createSafeFetch(deps: SafeFetchDeps) {
     );
     const maxBytes = Math.min(options.maxBytes ?? MAX_BYTES, MAX_BYTES);
 
-    // The time limit covers all redirects (OR4). A fake timer can move it in the tests.
+    // The time limit covers the wait for the limiter, the DNS lookup, the redirects and the body (OT2). A fake timer can move it in the tests.
     const controller = new AbortController();
     let rejectTimeout: (error: unknown) => void = () => {};
     const timedOut = new Promise<never>((_resolve, reject) => {

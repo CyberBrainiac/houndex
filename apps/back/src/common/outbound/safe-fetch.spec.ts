@@ -5,8 +5,8 @@ import type { LookupFunction, Transport } from './safe-fetch.js';
 import { createSafeFetch } from './safe-fetch.js';
 import { fakeLookup, fakeTransport, HOSTS, response } from './test-utils.js';
 
-// Unit tests of change 261207-1140. Names come from
-// openspec/changes/261207-1140-back-outbound-requests/specs/outbound-requests/spec.md.
+// Unit tests of changes 261207-1140 and 261224-1144. Names come from
+// openspec/specs/outbound-requests/spec.md.
 
 let logSpy: ReturnType<typeof vi.spyOn>;
 
@@ -153,6 +153,27 @@ describe('Checked redirects', () => {
 });
 
 describe('Time and size limits', () => {
+  it('Response of a slow network arrives before the timeout (SEC-08.4)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const transport = vi.fn<Transport>(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(response(200)), 90_000);
+        }),
+    );
+
+    // The status, or the reason of the error: the call can fail while the time goes by.
+    const result = make(transport)
+      .safeFetch('https://jobs.example/jobs')
+      .then(
+        ({ status }) => status,
+        (error: OutboundRequestError) => error.reason,
+      );
+    await vi.advanceTimersByTimeAsync(90_000);
+
+    expect(await result).toBe(200);
+  });
+
   it('Slow response stops at the timeout (SEC-08.4)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const transport = vi.fn<Transport>(() => new Promise(() => {}));
@@ -160,7 +181,7 @@ describe('Time and size limits', () => {
     const call = reasonOf(
       make(transport).safeFetch('https://jobs.example/jobs'),
     );
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(120_000);
 
     expect(await call).toBe('TIMEOUT');
   });
