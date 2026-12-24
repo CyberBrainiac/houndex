@@ -27,6 +27,22 @@ function statusSql(status: VacancyStatus | undefined): Prisma.Sql {
   return Prisma.sql`uv.status = ${status}::"UserVacancyStatus"`;
 }
 
+/**
+ * The minimum salary of the search request hides a vacancy only when the highest known salary of
+ * its active postings is lower (openspec change 261224-1240, MS1–MS3). With no known salary,
+ * max() is null, the comparison is not true, and the vacancy stays.
+ */
+function minSalarySql(): Prisma.Sql {
+  return Prisma.sql`(r.min_salary_usd IS NULL OR (
+      (
+        SELECT max(${monthlySalaryUsdSql()})
+        FROM vacancy_posting s
+        LEFT JOIN currency_rate ON currency = salary_currency
+        WHERE s.vacancy_id = p.vacancy_id AND s.status = 'active'
+      ) < r.min_salary_usd
+    ) IS NOT TRUE)`;
+}
+
 /** The IDs of the vacancies that fit a search request of the customer and the filters (VA1, VA2). */
 export function feedSql(
   userId: string,
@@ -43,7 +59,7 @@ export function feedSql(
       SELECT 1 FROM unnest(r.exclude_words) AS w(word)
       WHERE position(lower(w.word) in lower(p.title)) > 0
     )`,
-    Prisma.sql`(r.min_salary_usd IS NULL OR ${monthlySalaryUsdSql()} >= r.min_salary_usd)`,
+    minSalarySql(),
     statusSql(status),
   ];
   if (minSalary !== undefined) {

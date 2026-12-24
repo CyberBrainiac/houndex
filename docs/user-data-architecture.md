@@ -122,25 +122,26 @@ erDiagram
 
 ## 3. Decisions
 
-| Decision                                                                                                                                                                             | Reason                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| The ID of a customer is a UUID. The other tables have integer IDs.                                                                                                                   | The session has a text ID, and nobody can guess a UUID. |
-| The sign-in accounts are in `user_identity`, apart from `app_user`.                                                                                                                  | The email can change, the ID of the provider does not.  |
-| A search request connects to a vacancy through `site_query` and `posting_match`. It has no direct link.                                                                              | The scraper writes this data already.                   |
-| The excluded words and the minimum salary apply only in the feed.                                                                                                                    | Customers with the same keyword share one site query.   |
-| An edit of a search request ends the old links and adds new ones. No link is deleted.                                                                                                | The links are the history of the search.                |
-| The link stores the site keys as JSON (`site_params`). No search reads them.                                                                                                         | They are a record for statistics.                       |
-| A deleted search request stays with `deleted_at`.                                                                                                                                    | A vacancy still shows which search found it.            |
-| Each filter has a stable name (`name`, `value`) and a site key (`param`, `siteValue`). Search requests store only the stable name.                                                   | A new key of a site changes only the catalog.           |
-| A change of the catalog adds a version. No version changes.                                                                                                                          | The catalog has a full history and needs no migration.  |
-| The catalog is checked at each write and each read. A wrong row falls back to the version before it.                                                                                 | One wrong row does not stop the scraper.                |
-| A filter that the site removed stays in the catalog with `retired: true`. The scraper sends no key for it.                                                                           | A stored choice always has a meaning.                   |
-| The status `new` is not stored. It means that `user_vacancy` has no row.                                                                                                             | The table holds only the actions of the customers.      |
-| The feed is a query on read. No table holds it.                                                                                                                                      | The feed is never out of date.                          |
-| A customer can open a vacancy only when it has their status or their search found it. An ended link counts for the vacancies that it found before its end. Else the answer is `404`. | Nobody can read all vacancies by their IDs (SEC-01.1).  |
-| One posting of a vacancy, the main posting, gives its text, salary and date: active first, then with a salary, then the latest.                                                      | 2 sites can show different data for one vacancy.        |
-| The feed compares the salary for a month in USD. A job reads the rates of the National Bank of Ukraine each day at 09:00.                                                            | The sites use UAH, USD and EUR.                         |
-| The deletion of an account deletes all its data with `ON DELETE CASCADE`. The shared tables have no customer ID.                                                                     | One statement deletes everything.                       |
+| Decision                                                                                                                                                                                                | Reason                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| The ID of a customer is a UUID. The other tables have integer IDs.                                                                                                                                      | The session has a text ID, and nobody can guess a UUID. |
+| The sign-in accounts are in `user_identity`, apart from `app_user`.                                                                                                                                     | The email can change, the ID of the provider does not.  |
+| A search request connects to a vacancy through `site_query` and `posting_match`. It has no direct link.                                                                                                 | The scraper writes this data already.                   |
+| The excluded words and the minimum salary apply only in the feed.                                                                                                                                       | Customers with the same keyword share one site query.   |
+| The minimum salary of a search request hides a vacancy only when its highest known salary is lower. The filter `minSalary` of the feed shows only vacancies with a known salary (change `261224-1240`). | Many vacancies give no salary.                          |
+| An edit of a search request ends the old links and adds new ones. No link is deleted.                                                                                                                   | The links are the history of the search.                |
+| The link stores the site keys as JSON (`site_params`). No search reads them.                                                                                                                            | They are a record for statistics.                       |
+| A deleted search request stays with `deleted_at`.                                                                                                                                                       | A vacancy still shows which search found it.            |
+| Each filter has a stable name (`name`, `value`) and a site key (`param`, `siteValue`). Search requests store only the stable name.                                                                      | A new key of a site changes only the catalog.           |
+| A change of the catalog adds a version. No version changes.                                                                                                                                             | The catalog has a full history and needs no migration.  |
+| The catalog is checked at each write and each read. A wrong row falls back to the version before it.                                                                                                    | One wrong row does not stop the scraper.                |
+| A filter that the site removed stays in the catalog with `retired: true`. The scraper sends no key for it.                                                                                              | A stored choice always has a meaning.                   |
+| The status `new` is not stored. It means that `user_vacancy` has no row.                                                                                                                                | The table holds only the actions of the customers.      |
+| The feed is a query on read. No table holds it.                                                                                                                                                         | The feed is never out of date.                          |
+| A customer can open a vacancy only when it has their status or their search found it. An ended link counts for the vacancies that it found before its end. Else the answer is `404`.                    | Nobody can read all vacancies by their IDs (SEC-01.1).  |
+| One posting of a vacancy, the main posting, gives its text, salary and date: active first, then with a salary, then the latest.                                                                         | 2 sites can show different data for one vacancy.        |
+| The feed compares the salary for a month in USD. A job reads the rates of the National Bank of Ukraine each day at 09:00.                                                                               | The sites use UAH, USD and EUR.                         |
+| The deletion of an account deletes all its data with `ON DELETE CASCADE`. The shared tables have no customer ID.                                                                                        | One statement deletes everything.                       |
 
 **Limits:** 2 search requests for a customer. A search request has 1–10 keywords, 0–20 excluded words and 0–30 site filters.
 
@@ -149,7 +150,7 @@ erDiagram
 **Known limits:**
 
 - Djinni ignores an unknown key and gives all vacancies, so a renamed key gives no error.
-- After the first deploy, a salary in UAH or EUR passes no minimum salary until the first run of the rate job at 09:00.
+- After the first deploy, a salary in UAH or EUR is not known until the first run of the rate job at 09:00: the minimum salary of a search request does not hide the vacancy, and the filter `minSalary` does.
 
 ## 4. Data flow
 

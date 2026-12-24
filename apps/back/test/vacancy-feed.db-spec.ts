@@ -13,8 +13,8 @@ import { addPosting } from './helpers/add-posting.js';
 import { expectSafeError } from './helpers/expect-safe.js';
 import { createTestApp } from './helpers/test-app.js';
 
-// Database test (http) of change 261223-0917. Names come from
-// openspec/changes/261223-0917-vacancy-feed-api/specs/vacancy-feed/spec.md.
+// Database test (http) of changes 261223-0917 and 261224-1240. Names come from
+// openspec/specs/vacancy-feed/spec.md.
 // The app runs on the test database with a mock SessionVerifier and a fake QueueSender.
 
 const USER_A: SessionUser = {
@@ -253,12 +253,6 @@ describe('Feed of a customer', () => {
     expect(await listOf('/vacancies')).toEqual([['V1', 'V4'], 2]);
   });
 
-  it('Minimum salary of the search request', async () => {
-    await changeR1({ minSalaryUsd: 2000 });
-
-    expect(await listOf('/vacancies')).toEqual([['V1'], 1]);
-  });
-
   it('Ended link gives no vacancy', async () => {
     await changeR1({ keywords: ['next.js'] });
 
@@ -291,6 +285,42 @@ describe('Feed of a customer', () => {
       ]) {
         expect(item).not.toHaveProperty(key);
       }
+    }
+  });
+});
+
+describe('Minimum salary of a search request', () => {
+  it('Vacancy with no salary passes the minimum', async () => {
+    await changeR1({ minSalaryUsd: 2000 });
+
+    expect(await listOf('/vacancies')).toEqual([['V1', 'V3'], 2]);
+  });
+
+  it('Posting with no salary does not show a vacancy that pays less', async () => {
+    await changeR1({ minSalaryUsd: 4000 });
+
+    expect(await listOf('/vacancies')).toEqual([['V3'], 1]);
+  });
+
+  it('Salary of a closed posting does not count', async () => {
+    await changeR1({ minSalaryUsd: 4000 });
+    await prisma.vacancyPosting.updateMany({
+      where: { vacancyId: v.V1, site: 'dou' },
+      data: { status: 'closed' },
+    });
+
+    expect(await listOf('/vacancies')).toEqual([['V1', 'V3'], 2]);
+  });
+
+  it('Salary with no currency rate passes the minimum', async () => {
+    await changeR1({ minSalaryUsd: 2000 });
+    const eur = await prisma.currencyRate.delete({
+      where: { currency: 'EUR' },
+    });
+    try {
+      expect(await listOf('/vacancies')).toEqual([['V1', 'V3', 'V4'], 3]);
+    } finally {
+      await prisma.currencyRate.create({ data: eur });
     }
   });
 });

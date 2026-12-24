@@ -106,7 +106,10 @@ function fitsRequest(vacancy: Vacancy, request: SearchRequest): boolean {
   return (
     request.keywords.some((keyword) => hasKeyword(vacancy, keyword)) &&
     !request.excludeWords.some((word) => title.includes(word.toLowerCase())) &&
-    (request.minSalaryUsd === null || hasSalary(vacancy, request.minSalaryUsd))
+    // A vacancy with no salary stays in the feed (openspec change 261224-1240).
+    (request.minSalaryUsd === null ||
+      vacancy.salary === null ||
+      hasSalary(vacancy, request.minSalaryUsd))
   );
 }
 
