@@ -1,6 +1,6 @@
 # 261224-1117 — Front app waits for the back app in development
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 Decisions: SO1–SO4 (`design.md` §1)
