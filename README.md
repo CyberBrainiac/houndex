@@ -89,17 +89,18 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 
 ## 📚 Docs
 
-| File                                                                 | Content                                                                                                                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/backend-error-handling.md`](docs/backend-error-handling.md)   | How the back app handles errors. Done (changes `261124-0853`, `261126-1154` to `261126-1156`).                                                                |
-| [`docs/api-layer-client.md`](docs/api-layer-client.md)               | The API layer of the front app: fetch client, log, retry, React Query. Implemented (changes `261201-1412` to `261201-1415`).                                  |
-| [`docs/frontend-error-handling.md`](docs/frontend-error-handling.md) | How the front app catches, logs and shows errors, the rules for new features and the decisions for later.                                                     |
-| [`docs/design-system/README.md`](docs/design-system/README.md)       | The design template of the front app: tokens, voice and visual rules, components, paw prints, dog pictures.                                                   |
-| [`docs/security.md`](docs/security.md)                               | The security rules of this repository: what each rule asks, why, and how it is checked. Start here for security.                                              |
-| [`docs/claude-code-tools-setup.md`](docs/claude-code-tools-setup.md) | The Claude Code tools of this repository.                                                                                                                     |
-| [`docs/scraper-architecture.md`](docs/scraper-architecture.md)       | Architecture of the vacancy scrapers: terms, rules, decisions, sites, worker and jobs, tables, deduplication, errors, alerts, integration rules, future work. |
-| [`docs/user-data-architecture.md`](docs/user-data-architecture.md)   | The tables of the customers, the site filters and the endpoints that use them: schemas, decisions and data flow.                                              |
-| [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                |
+| File                                                                 | Content                                                                                                                                                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/backend-error-handling.md`](docs/backend-error-handling.md)   | How the back app handles errors. Done (changes `261124-0853`, `261126-1154` to `261126-1156`).                                                                 |
+| [`docs/api-layer-client.md`](docs/api-layer-client.md)               | The API layer of the front app: fetch client, log, retry, React Query. Implemented (changes `261201-1412` to `261201-1415`).                                   |
+| [`docs/frontend-error-handling.md`](docs/frontend-error-handling.md) | How the front app catches, logs and shows errors, the rules for new features and the decisions for later.                                                      |
+| [`docs/design-system/README.md`](docs/design-system/README.md)       | The design template of the front app: tokens, voice and visual rules, components, paw prints, dog pictures.                                                    |
+| [`docs/security.md`](docs/security.md)                               | The security rules of this repository: what each rule asks, why, and how it is checked. Start here for security.                                               |
+| [`docs/claude-code-tools-setup.md`](docs/claude-code-tools-setup.md) | The Claude Code tools of this repository.                                                                                                                      |
+| [`docs/scraper-architecture.md`](docs/scraper-architecture.md)       | Architecture of the vacancy scrapers: terms, rules, decisions, sites, worker and jobs, tables, deduplication, errors, alerts, integration rules, future work.  |
+| [`docs/user-data-architecture.md`](docs/user-data-architecture.md)   | The tables of the customers, the site filters and the endpoints that use them: schemas, decisions and data flow.                                               |
+| [`docs/auth-architecture.md`](docs/auth-architecture.md)             | Research for the sign-in: Google sign-in, sessions, password restore and reset, authorization, common security problems and their solutions. Draft for review. |
+| [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                 |
 
 ---
 
