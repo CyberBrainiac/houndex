@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 - **The back app decides.** The front app only hides pages and buttons. An attacker can call the API with no front app.
-- **One host.** The browser sends a `__Host-` cookie only to the exact host that set it. So both apps need one host in production, for example `houndex.example` and a path for the API. The front app has the route `/api/csp-report`, so the path of the API cannot be `/api` with no exception for this route.
+- **One host.** The browser sends a `__Host-` cookie only to the exact host that set it. So both apps need one host in production, `houndex.online` and a path for the API. The front app has the route `/api/csp-report`, so the path of the API cannot be `/api` with no exception for this route.
 - In development, `localhost:3000` and `localhost:3001` share the cookie, because a cookie does not depend on the port.
 
 What exists and what is new:
@@ -544,15 +544,15 @@ Each change has the scenarios of SEC-00.1. These are the ones that people forget
 
 ### 11.5 Plan
 
-| Order | Change                                                                                      | Needs                                            |
-| ----- | ------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                           | –                                                |
-| 2     | Google sign-in in the back app                                                              | A Google OAuth client (you make it)              |
-| 3     | Front app: button, error text, sign-out on all devices, delete the developer session        | 1, 2                                             |
-| 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app, `CSP_MODE=enforce` | A domain                                         |
-| 5     | Step 2: email service, email links, password sign-in, restore, reset                        | A domain with SPF, DKIM and DMARC; your decision |
+| Order | Change                                                                                      | Needs                                                                                |
+| ----- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                           | –                                                                                    |
+| 2     | Google sign-in in the back app                                                              | A Google OAuth client (you make it)                                                  |
+| 3     | Front app: button, error text, sign-out on all devices, delete the developer session        | 1, 2                                                                                 |
+| 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app, `CSP_MODE=enforce` | The deployment on `houndex.online` ([plan](domain-and-email-setup.md))               |
+| 5     | Step 2: email service, email links, password sign-in, restore, reset                        | SPF, DKIM and DMARC of the domain ([plan](domain-and-email-setup.md)); your decision |
 
-For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day, Brevo 300 (an overview of September 2026; check it before the choice). The email digest (MVP-11) can use the same service.
+For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day (checked on 2026-12-25), Brevo 300 (an overview of September 2026). The plan is Resend, also for the email digest (MVP-11): [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
 ## 12. Decisions for you
 

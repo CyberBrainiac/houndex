@@ -100,6 +100,8 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 | [`docs/scraper-architecture.md`](docs/scraper-architecture.md)       | Architecture of the vacancy scrapers: terms, rules, decisions, sites, worker and jobs, tables, deduplication, errors, alerts, integration rules, future work.  |
 | [`docs/user-data-architecture.md`](docs/user-data-architecture.md)   | The tables of the customers, the site filters and the endpoints that use them: schemas, decisions and data flow.                                               |
 | [`docs/auth-architecture.md`](docs/auth-architecture.md)             | Research for the sign-in: Google sign-in, sessions, password restore and reset, authorization, common security problems and their solutions. Draft for review. |
+| [`docs/server-setup.md`](docs/server-setup.md)                       | The production server: users, Docker, PostgreSQL, firewall, SSH and the open items.                                                                            |
+| [`docs/domain-and-email-setup.md`](docs/domain-and-email-setup.md)   | The domain `houndex.online` and the plan for the DNS, the site protection (Cloudflare) and the emails (Resend). Plan for review.                               |
 | [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                 |
 
 ---
