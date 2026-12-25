@@ -2,7 +2,7 @@
 
 This page is the plan for the domain `houndex.online`: the DNS and the site protection (Cloudflare), the emails that the app sends (Resend) and the emails that people send to us (Cloudflare Email Routing). Read it before you change a DNS record, deploy the site or write the email digest (MVP-11).
 
-Status: **plan for review** (2026-12-25). Only the domain exists. Cloudflare, Resend and the site on the domain are not set up. The limits and the menus of the services were checked on 2026-12-25.
+Status: **plan for review** (2026-12-25). Only the domain exists. The decisions of 2026-12-25 are in section 8. Cloudflare, Resend and the site on the domain are not set up. The limits and the menus of the services were checked on 2026-12-25.
 
 The repository is public. Do not write the server IP address, an API key, a tunnel token or a personal email address in this page.
 
@@ -13,7 +13,7 @@ The repository is public. Do not write the server IP address, an API key, a tunn
 | What comes first, the domain or Resend?            | The domain. Resend checks DNS records, so the DNS must have its final place first.             |
 | Does Resend need a running site?                   | No. It needs only DNS records. You can verify the domain before the first deployment.          |
 | Is Cloudflare worth it?                            | Yes, with the free plan (section 3).                                                           |
-| Which address sends the emails?                    | A subdomain: `notifications.houndex.online`. The root domain sends nothing.                    |
+| Which address sends the emails?                    | A subdomain: `digest.houndex.online`. The root domain sends nothing.                           |
 | Which address gets the emails of people?           | `support@houndex.online`. Cloudflare forwards it to a personal mailbox.                        |
 | How does the traffic of the site reach the server? | Through Cloudflare Tunnel. Ports 80 and 443 of the server can then close.                      |
 | What does it cost?                                 | Nothing except the domain. The first limit that you can reach is 100 emails a day (section 7). |
@@ -22,14 +22,15 @@ The repository is public. Do not write the server IP address, an API key, a tunn
 
 ## 2. Domain
 
-| Item         | Value                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Name         | `houndex.online`                                                                                                                        |
-| Registrar    | Hostinger. The domain stays there. Only the DNS moves to Cloudflare                                                                     |
-| Period       | 3 years, bought on 2026-12-25. It ends about 2029-12-25; the exact date is in the Hostinger dashboard                                   |
-| Auto-renewal | On by default at Hostinger. The payment goes out 27 days before the end, at the usual price. Turn it off in **Billing → Subscriptions** |
-| DNS          | Hostinger now, Cloudflare after step 1                                                                                                  |
-| Used for     | Nothing yet                                                                                                                             |
+| Item         | Value                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Name         | `houndex.online`                                                                                      |
+| Registrar    | Hostinger. The domain stays there. Only the DNS moves to Cloudflare                                   |
+| Period       | 3 years, bought on 2026-12-25. It ends about 2029-12-25; the exact date is in the Hostinger dashboard |
+| Auto-renewal | Off (2026-12-25). Without a renewal by hand, the domain ends with its period                          |
+| Owner email  | Confirmed (2026-12-25)                                                                                |
+| DNS          | Hostinger now, Cloudflare after step 1                                                                |
+| Used for     | Nothing yet                                                                                           |
 
 ## 3. Cloudflare: is it worth it
 
@@ -52,7 +53,7 @@ Steps 1 to 4 need no code and no deployment. Do them now, in this order. Steps 5
 
 ### Step 1. Move the DNS to Cloudflare
 
-1. Look for an email from Hostinger that asks you to confirm your email address as the owner of the domain. Confirm it. The limit is 15 days. After that, the domain stops working until you confirm.
+1. **Done (2026-12-25):** confirm your email address as the owner of the domain at Hostinger. The limit is 15 days, and a domain with no confirmed address stops working. A change of the contact data starts this check again.
 2. Turn on two-factor sign-in at Hostinger. A person with this account can take the domain.
 3. Make an account at [Cloudflare](https://dash.cloudflare.com/sign-up) and turn on two-factor sign-in there too.
 4. In Cloudflare, open **Domains → Onboard a domain**, type `houndex.online` and choose the **Free** plan.
@@ -76,13 +77,13 @@ From now on, change DNS records only in Cloudflare. A record at Hostinger has no
 ### Step 3. Verify the sending subdomain in Resend
 
 1. Make an account at [Resend](https://resend.com) and turn on two-factor sign-in.
-2. Open **Domains → Add Domain**. Type `notifications.houndex.online` and choose the region **Ireland (`eu-west-1`)**: it is the nearest one to Ukraine. A later change of the region means a new domain setup.
+2. Open **Domains → Add Domain**. Type `digest.houndex.online` and choose the region **Ireland (`eu-west-1`)**: it is the nearest one to Ukraine. A later change of the region means a new domain setup.
 3. Choose **Sign in to Cloudflare**. Resend then adds the records by itself. The manual way is in section 6.
 4. Leave "Receiving", open tracking and click tracking off. Houndex counts the clicks with its own redirect address (MVP-15), with no data about the browser.
 5. Wait for the status **Verified**. It takes about 15 minutes, at most 72 hours.
 6. Make an API key with the permission **Sending access** and only for this domain. Resend shows it one time. Keep it in a password manager. It never goes into Git or a chat.
 
-**Why a subdomain:** mail services give each sending domain a reputation. If people mark digests as spam, only `notifications.houndex.online` loses its reputation, and not the root domain.
+**Why a subdomain:** mail services give each sending domain a reputation. If people mark digests as spam, only `digest.houndex.online` loses its reputation, and not the root domain. Emails of the sign-in (step 2 of [`auth-architecture.md`](auth-architecture.md) §11.5) must later get their own subdomain, for example `account.houndex.online`. Then spam marks on the digest do not stop a password restore. The free plan has 3 domains.
 
 ### Step 4. Turn on DMARC and test
 
@@ -95,7 +96,7 @@ SPF and DKIM prove who sent an email. DMARC tells the mail services what to do w
    curl -X POST https://api.resend.com/emails \
      -H "Authorization: Bearer <API key>" \
      -H "Content-Type: application/json" \
-     -d '{"from":"Houndex <digest@notifications.houndex.online>","to":"<your address>","subject":"Test","text":"Test"}'
+     -d '{"from":"Houndex <vacancies@digest.houndex.online>","to":"<your address>","subject":"Test","text":"Test"}'
    ```
 
 3. In Gmail, open the email and choose **Show original**. SPF, DKIM and DMARC must have the value `PASS`.
@@ -156,7 +157,8 @@ This step needs OpenSpec changes. These facts are for them:
 
 - **Request:** `POST https://api.resend.com/emails` through `safeFetch()`, with `api.resend.com` in `ALLOWED_HOSTS`. The npm package `resend` makes its own requests, so it goes around SEC-08.1.
 - **Place:** a job of the worker sends the emails, not a request of the API.
-- **Two sends of one email:** give each email the header `Idempotency-Key`, for example `digest/<user ID>/<date and time of the digest>`. Resend keeps the key for 24 hours and does not send the email again.
+- **Frequency:** one digest a day for each customer (decision of 2026-12-25). The page `/settings/notifications` still offers `2 times a day` and `1 time in 2 days` with demo data (`openspec/specs/settings-pages/spec.md`). The change of MVP-11 removes this choice.
+- **Two sends of one email:** give each email the header `Idempotency-Key`, for example `digest/<user ID>/<date of the digest>`. Resend keeps the key for 24 hours and does not send the email again.
 - **Limits:** 10 requests a second for the account. After the answer `429`, the job must wait. If the daily limit is used up, it must wait until 00:00 UTC.
 - **Variables:** `RESEND_API_KEY` and the sender address. In development with no key, the app writes a log line and sends nothing.
 - **Unsubscribe:** the headers `List-Unsubscribe` and `List-Unsubscribe-Post` give the mail services their "Unsubscribe" button. The mail service then sends a `POST` with a **form** body. `JsonBodyGuard` answers `415` to it today, so this one route needs an exception from SEC-01.11.
@@ -180,16 +182,16 @@ This step needs OpenSpec changes. These facts are for them:
 
 All records after steps 1 to 5. Copy the values from the dashboards: the values here show only the form. `Name` has no `houndex.online` at the end, because Cloudflare adds it.
 
-| Name                              | Type    | Value                                                | Who adds it       | Step |
-| --------------------------------- | ------- | ---------------------------------------------------- | ----------------- | ---- |
-| `@`                               | `MX`    | `route1`, `route2`, `route3` of `mx.cloudflare.net`  | Email Routing     | 2    |
-| `@`                               | `TXT`   | `v=spf1 include:_spf.mx.cloudflare.net ~all`         | Email Routing     | 2    |
-| `cf2024-1._domainkey`             | `TXT`   | The DKIM key of Cloudflare                           | Email Routing     | 2    |
-| `send.notifications`              | `MX`    | `feedback-smtp.eu-west-1.amazonses.com`, priority 10 | Resend, or you    | 3    |
-| `send.notifications`              | `TXT`   | `v=spf1 include:amazonses.com ~all`                  | Resend, or you    | 3    |
-| `resend._domainkey.notifications` | `TXT`   | `p=...`, the DKIM key of Resend                      | Resend, or you    | 3    |
-| `_dmarc`                          | `TXT`   | `v=DMARC1; p=none; rua=mailto:dmarc@houndex.online;` | You               | 4    |
-| `@`                               | `CNAME` | `<tunnel ID>.cfargotunnel.com`, proxied              | Cloudflare Tunnel | 5    |
+| Name                       | Type    | Value                                                | Who adds it       | Step |
+| -------------------------- | ------- | ---------------------------------------------------- | ----------------- | ---- |
+| `@`                        | `MX`    | `route1`, `route2`, `route3` of `mx.cloudflare.net`  | Email Routing     | 2    |
+| `@`                        | `TXT`   | `v=spf1 include:_spf.mx.cloudflare.net ~all`         | Email Routing     | 2    |
+| `cf2024-1._domainkey`      | `TXT`   | The DKIM key of Cloudflare                           | Email Routing     | 2    |
+| `send.digest`              | `MX`    | `feedback-smtp.eu-west-1.amazonses.com`, priority 10 | Resend, or you    | 3    |
+| `send.digest`              | `TXT`   | `v=spf1 include:amazonses.com ~all`                  | Resend, or you    | 3    |
+| `resend._domainkey.digest` | `TXT`   | `p=...`, the DKIM key of Resend                      | Resend, or you    | 3    |
+| `_dmarc`                   | `TXT`   | `v=DMARC1; p=none; rua=mailto:dmarc@houndex.online;` | You               | 4    |
+| `@`                        | `CNAME` | `<tunnel ID>.cfargotunnel.com`, proxied              | Cloudflare Tunnel | 5    |
 
 If Resend shows other records than this table, use the records of Resend.
 
@@ -197,21 +199,22 @@ If the domain does not verify after 24 hours, check these points: the record is 
 
 ## 7. Limits of the free plans
 
-| Service       | Limit                                                             | What it means for Houndex                                                                                                        |
-| ------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Resend        | 100 emails a day, 3,000 a month, 3 domains. Each recipient counts | About 100 customers with one digest a day, or 50 with two. Telegram (MVP-12) is the main channel, so this is enough at the start |
-| Resend, paid  | 50,000 emails a month for $20, no daily limit                     | The next step when the free plan is too small                                                                                    |
-| Email Routing | No limit for forwarding                                           | Enough                                                                                                                           |
-| Cloudflare    | 5 firewall rules and 1 rate limiting rule                         | Enough                                                                                                                           |
+| Service       | Limit                                                             | What it means for Houndex                                                                                                                  |
+| ------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Resend        | 100 emails a day, 3,000 a month, 3 domains. Each recipient counts | About 100 customers, because each one gets one digest a day at most. Telegram (MVP-12) is the main channel, so this is enough at the start |
+| Resend, paid  | 50,000 emails a month for $20, no daily limit                     | The next step when the free plan is too small                                                                                              |
+| Email Routing | No limit for forwarding                                           | Enough                                                                                                                                     |
+| Cloudflare    | 5 firewall rules and 1 rate limiting rule                         | Enough                                                                                                                                     |
 
-## 8. Decisions for you
+## 8. Decisions
 
-| #   | Question                                     | Recommendation                                  |
-| --- | -------------------------------------------- | ----------------------------------------------- |
-| 1   | Does the DNS move to Cloudflare?             | Yes, before Resend                              |
-| 2   | Which subdomain sends the emails?            | `notifications.houndex.online`                  |
-| 3   | Tunnel or open ports for the site?           | Tunnel. You can decide it with the deployment   |
-| 4   | Does the auto-renewal of the domain stay on? | Yes, but look at the price before December 2029 |
+| #   | Question                                     | Answer                                                              |
+| --- | -------------------------------------------- | ------------------------------------------------------------------- |
+| 1   | Which subdomain sends the emails?            | Decided (2026-12-25): `digest.houndex.online`                       |
+| 2   | How many digests does a customer get?        | Decided (2026-12-25): one a day at most                             |
+| 3   | Does the auto-renewal of the domain stay on? | Decided (2026-12-25): no, it is off                                 |
+| 4   | Does the DNS move to Cloudflare?             | Open. Recommendation: yes, before Resend                            |
+| 5   | Tunnel or open ports for the site?           | Open. Recommendation: tunnel. You can decide it with the deployment |
 
 ## 9. Sources
 
