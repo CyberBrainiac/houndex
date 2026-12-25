@@ -157,7 +157,7 @@ This step needs OpenSpec changes. These facts are for them:
 
 - **Request:** `POST https://api.resend.com/emails` through `safeFetch()`, with `api.resend.com` in `ALLOWED_HOSTS`. The npm package `resend` makes its own requests, so it goes around SEC-08.1.
 - **Place:** a job of the worker sends the emails, not a request of the API.
-- **Frequency:** one digest a day for each customer (decision of 2026-12-25). The page `/settings/notifications` still offers `2 times a day` and `1 time in 2 days` with demo data (`openspec/specs/settings-pages/spec.md`). The change of MVP-11 removes this choice.
+- **Frequency:** the email digest comes one time a day at most, with no choice. The frequency of Telegram (MVP-12) is a separate choice: up to 2 times a day, after each run of the scraper. The page `/settings/notifications` still has one frequency for the two channels until change `261225-1319` is done.
 - **Two sends of one email:** give each email the header `Idempotency-Key`, for example `digest/<user ID>/<date of the digest>`. Resend keeps the key for 24 hours and does not send the email again.
 - **Limits:** 10 requests a second for the account. After the answer `429`, the job must wait. If the daily limit is used up, it must wait until 00:00 UTC.
 - **Variables:** `RESEND_API_KEY` and the sender address. In development with no key, the app writes a log line and sends nothing.
@@ -199,22 +199,22 @@ If the domain does not verify after 24 hours, check these points: the record is 
 
 ## 7. Limits of the free plans
 
-| Service       | Limit                                                             | What it means for Houndex                                                                                                                  |
-| ------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Resend        | 100 emails a day, 3,000 a month, 3 domains. Each recipient counts | About 100 customers, because each one gets one digest a day at most. Telegram (MVP-12) is the main channel, so this is enough at the start |
-| Resend, paid  | 50,000 emails a month for $20, no daily limit                     | The next step when the free plan is too small                                                                                              |
-| Email Routing | No limit for forwarding                                           | Enough                                                                                                                                     |
-| Cloudflare    | 5 firewall rules and 1 rate limiting rule                         | Enough                                                                                                                                     |
+| Service       | Limit                                                             | What it means for Houndex                                                                                                                 |
+| ------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Resend        | 100 emails a day, 3,000 a month, 3 domains. Each recipient counts | About 100 customers, because each one gets one email a day at most. Telegram (MVP-12) is the main channel, so this is enough at the start |
+| Resend, paid  | 50,000 emails a month for $20, no daily limit                     | The next step when the free plan is too small                                                                                             |
+| Email Routing | No limit for forwarding                                           | Enough                                                                                                                                    |
+| Cloudflare    | 5 firewall rules and 1 rate limiting rule                         | Enough                                                                                                                                    |
 
 ## 8. Decisions
 
-| #   | Question                                     | Answer                                                              |
-| --- | -------------------------------------------- | ------------------------------------------------------------------- |
-| 1   | Which subdomain sends the emails?            | Decided (2026-12-25): `digest.houndex.online`                       |
-| 2   | How many digests does a customer get?        | Decided (2026-12-25): one a day at most                             |
-| 3   | Does the auto-renewal of the domain stay on? | Decided (2026-12-25): no, it is off                                 |
-| 4   | Does the DNS move to Cloudflare?             | Open. Recommendation: yes, before Resend                            |
-| 5   | Tunnel or open ports for the site?           | Open. Recommendation: tunnel. You can decide it with the deployment |
+| #   | Question                                     | Answer                                                                                       |
+| --- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | Which subdomain sends the emails?            | Decided (2026-12-25): `digest.houndex.online`                                                |
+| 2   | How many digests does a customer get?        | Decided (2026-12-25): one email a day at most. Telegram: up to 2 a day, the customer chooses |
+| 3   | Does the auto-renewal of the domain stay on? | Decided (2026-12-25): no, it is off                                                          |
+| 4   | Does the DNS move to Cloudflare?             | Open. Recommendation: yes, before Resend                                                     |
+| 5   | Tunnel or open ports for the site?           | Open. Recommendation: tunnel. You can decide it with the deployment                          |
 
 ## 9. Sources
 
