@@ -26,7 +26,7 @@ flowchart LR
   CF -- "tunnel" --> S["server"]
 ```
 
-The first path works. In the second path, Resend is ready, but the back app does not send emails yet: [`mailer-architecture.md`](mailer-architecture.md) describes the plan. The third path starts with the first deployment.
+The first path works. In the second path, Resend is ready, but the back app does not send emails yet: [`mailer-architecture.md`](mailer-architecture.md) describes the plan. The third path starts with the first deployment ([`deployment.md`](deployment.md)).
 
 | Address                           | Use                                                           |
 | --------------------------------- | ------------------------------------------------------------- |
@@ -127,54 +127,7 @@ Keep them in a password manager and in the secret files of the server ([`server-
 | Resend answers `429`                            | More than 10 requests a second, or the daily limit is used up. The daily limit starts again at 00:00 UTC                              |
 | The domain stops working after a contact change | The registrar asks the owner to confirm the email address again. The limit is 15 days                                                 |
 
-## 8. Notes for the open work
-
-These facts wait for their own page. When the page of the deployment has them, delete this section.
-
-### 8.1 Site on the domain (deployment)
-
-The path of a request: browser → Cloudflare → tunnel → `cloudflared` container → Caddy container → front app or back app. `cloudflared` opens the connection from the server to Cloudflare.
-
-| Way                               | Work                                                                                                                                                                  | Choice          |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Cloudflare Tunnel                 | One more container and one token. No open ports, no certificate on the server                                                                                         | **Recommended** |
-| Open port 443 for Cloudflare only | A certificate on the server and a firewall list of the Cloudflare addresses. Docker goes around `ufw` ([`server-setup.md`](server-setup.md) §4), so a mistake is easy | Backup          |
-
-1. In Cloudflare, open **Networking → Tunnels → Create Tunnel** and choose Docker. Save the token on the server in `/srv/houndex/secrets/` (owner `deploy`, mode `600`).
-2. Add `cloudflared` and Caddy to the compose file of the apps. No container publishes a port.
-3. Add a route of the tunnel: `houndex.online` → `http://caddy:80`. Cloudflare makes the DNS record.
-4. Redirect `www.houndex.online` to `https://houndex.online` with a redirect rule of Cloudflare.
-5. Turn on the settings of section 5.
-6. Set the variables of the apps: `TRUST_PROXY=1`, `CORS_ORIGIN=https://houndex.online`, `CSP_MODE=enforce`. The front app is built with `NEXT_PUBLIC_API_URL`, the public address of the API.
-7. Check the site from outside. Then close ports 80 and 443 in `ufw`.
-
-**The IP address of the visitor.** The rate limit of the back app counts requests for each IP address (SEC-09.8), so Caddy must pass on the right one. Use this configuration. `/backend` is an example: the deployment change decides the path of the API, and it cannot be `/api` ([`auth-architecture.md`](auth-architecture.md) §2).
-
-```text
-{
-	servers {
-		trusted_proxies static private_ranges
-		client_ip_headers CF-Connecting-IP
-	}
-}
-
-:80 {
-	handle_path /backend/* {
-		reverse_proxy back:3000 {
-			header_up X-Forwarded-For {client_ip}
-		}
-	}
-	handle {
-		reverse_proxy front:3001 {
-			header_up X-Forwarded-For {client_ip}
-		}
-	}
-}
-```
-
-This was tested with Caddy 2.11.2 on 2026-12-25, with requests that copy the headers of Cloudflare and no real tunnel. The line `client_ip_headers` is necessary: without it, Caddy took the address that the visitor wrote in `X-Forwarded-For`, so a visitor could go around the rate limit. The configuration is safe only while Caddy has no published port.
-
-## 9. Sources
+## 8. Sources
 
 - Cloudflare: [email](https://developers.cloudflare.com/email-service/configuration/domains/), [protection of the server](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/), [tunnel](https://developers.cloudflare.com/tunnel/get-started/), [headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/), [cache](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)
 - Resend: [domains](https://resend.com/docs/add-a-domain), [mail servers (Forge)](https://resend.com/docs/forge), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [prices](https://resend.com/pricing)
