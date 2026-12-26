@@ -26,7 +26,7 @@ flowchart LR
   CF -- "tunnel" --> S["server"]
 ```
 
-The first path works. In the second path, Resend is ready, but the back app does not send emails yet. The third path starts with the first deployment.
+The first path works. In the second path, Resend is ready, but the back app does not send emails yet: [`mailer-architecture.md`](mailer-architecture.md) describes the plan. The third path starts with the first deployment.
 
 | Address                           | Use                                                           |
 | --------------------------------- | ------------------------------------------------------------- |
@@ -129,7 +129,7 @@ Keep them in a password manager and in the secret files of the server ([`server-
 
 ## 8. Notes for the open work
 
-These facts wait for their own pages. When the page of the deployment or of the mailer has them, delete the part here.
+These facts wait for their own page. When the page of the deployment has them, delete this section.
 
 ### 8.1 Site on the domain (deployment)
 
@@ -174,19 +174,7 @@ The path of a request: browser → Cloudflare → tunnel → `cloudflared` conta
 
 This was tested with Caddy 2.11.2 on 2026-12-25, with requests that copy the headers of Cloudflare and no real tunnel. The line `client_ip_headers` is necessary: without it, Caddy took the address that the visitor wrote in `X-Forwarded-For`, so a visitor could go around the rate limit. The configuration is safe only while Caddy has no published port.
 
-### 8.2 Digest (mailer)
-
-- **Request:** `POST https://api.resend.com/emails` through `safeFetch()`, with `api.resend.com` in `ALLOWED_HOSTS`. The npm package `resend` makes its own requests, so it goes around SEC-08.1.
-- **Place:** a job of the worker sends the emails, not a request of the API.
-- **Frequency:** the email digest comes one time a day at most, with no choice. The frequency of Telegram (MVP-12) is a separate choice: up to 2 times a day, after each run of the scraper. The page `/settings/notifications` still has one frequency for the two channels until change `261225-1319` is done.
-- **Two sends of one email:** give each email the header `Idempotency-Key`, for example `digest/<user ID>/<date of the digest>`. Resend keeps the key for 24 hours and does not send the email again.
-- **Limits:** 10 requests a second for the account. After the answer `429`, the job must wait. If the daily limit is used up, it must wait until 00:00 UTC.
-- **Variables:** `RESEND_API_KEY` and the sender address. In development with no key, the app writes a log line and sends nothing.
-- **Unsubscribe:** the headers `List-Unsubscribe` and `List-Unsubscribe-Post` give the mail services their "Unsubscribe" button. The mail service then sends a `POST` with a **form** body. `JsonBodyGuard` answers `415` to it today, so this one route needs an exception from SEC-01.11.
-- **Bad addresses:** Resend can pause an account with more than 4% of returned emails or more than 0.08% of spam complaints. The webhook events `email.bounced` and `email.complained` must turn off the digest of this customer. The webhook needs a check of its signature over the raw body.
-- **Privacy policy:** Resend keeps the data of the account in the USA, also with the region Ireland. The policy must name Resend and Cloudflare.
-
 ## 9. Sources
 
 - Cloudflare: [email](https://developers.cloudflare.com/email-service/configuration/domains/), [protection of the server](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/), [tunnel](https://developers.cloudflare.com/tunnel/get-started/), [headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/), [cache](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)
-- Resend: [domains](https://resend.com/docs/add-a-domain), [mail servers (Forge)](https://resend.com/docs/forge), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [prices](https://resend.com/pricing), [idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys), [unsubscribe](https://resend.com/docs/dashboard/emails/add-unsubscribe-to-transactional-emails), [webhook check](https://resend.com/docs/webhooks/verify-webhooks-requests)
+- Resend: [domains](https://resend.com/docs/add-a-domain), [mail servers (Forge)](https://resend.com/docs/forge), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [prices](https://resend.com/pricing)

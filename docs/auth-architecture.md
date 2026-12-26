@@ -552,7 +552,7 @@ Each change has the scenarios of SEC-00.1. These are the ones that people forget
 | 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app, `CSP_MODE=enforce` | The deployment on `houndex.online` ([domain and email](domain-and-email-setup.md))               |
 | 5     | Step 2: email service, email links, password sign-in, restore, reset                        | SPF, DKIM and DMARC of the domain ([domain and email](domain-and-email-setup.md)); your decision |
 
-For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day (checked on 2026-12-25), Brevo 300 (an overview of September 2026). The plan is Resend, also for the email digest (MVP-11): [`domain-and-email-setup.md`](domain-and-email-setup.md).
+For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day (checked on 2026-12-25), Brevo 300 (an overview of September 2026). The plan is Resend, also for the email digest (MVP-11). [`mailer-architecture.md`](mailer-architecture.md) §11 tells how to add an email.
 
 ## 12. Decisions for you
 

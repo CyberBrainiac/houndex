@@ -102,6 +102,7 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 | [`docs/auth-architecture.md`](docs/auth-architecture.md)             | Research for the sign-in: Google sign-in, sessions, password restore and reset, authorization, common security problems and their solutions. Draft for review. |
 | [`docs/server-setup.md`](docs/server-setup.md)                       | The production server: users, Docker, PostgreSQL, firewall, SSH and the open items.                                                                            |
 | [`docs/domain-and-email-setup.md`](docs/domain-and-email-setup.md)   | How the domain `houndex.online` and its email work: DNS, incoming and outgoing email, site protection, secrets.                                                |
+| [`docs/mailer-architecture.md`](docs/mailer-architecture.md)         | How Houndex sends emails: the daily digest, errors and retries, unsubscribe, tables, tests, how to add another email. Designed, not built.                     |
 | [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                 |
 
 ---

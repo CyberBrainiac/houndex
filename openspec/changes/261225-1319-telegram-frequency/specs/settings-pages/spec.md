@@ -1,38 +1,27 @@
 # Delta for settings-pages
 
-Shared data of the examples (it replaces the line of the notification settings in the purpose):
-
-- The demo store has the notification settings `{ telegramConnected: false, telegramFrequency: 'once_a_day', emailDigest: false }`.
-
 ## MODIFIED Requirements
 
-### Requirement: Digest settings
+### Requirement: Telegram frequency
 
-The page `/settings/notifications` SHALL have a form with the frequency in Telegram and the email digest. The email digest SHALL NOT have a choice of the frequency. The button `Save` SHALL save the two values.
+The part `Telegram` of `/settings/notifications` SHALL have a form with the frequency of the messages in Telegram. The button `Save the frequency` SHALL save the value in the demo store.
 
-#### Scenario: First values of the form
+#### Scenario: First value of the frequency
 
 - **WHEN** a customer opens `/settings/notifications`
-- **THEN** the checkbox `Send the digest to my email` is not checked
-- **AND** the group `Frequency in Telegram` has `2 times a day, after each search`, `1 time a day` and `1 time in 2 days`
+- **THEN** the group `Frequency in Telegram` has `2 times a day, after each search`, `1 time a day` and `1 time in 2 days`
 - **AND** the frequency `1 time a day` is selected
 
-#### Scenario: Email digest has no frequency
+#### Scenario: Customer saves the frequency
 
-- **WHEN** a customer opens `/settings/notifications`
-- **THEN** the page shows `The email digest comes 1 time a day.`
-- **AND** the form has only one group of radio buttons, `Frequency in Telegram`
-
-#### Scenario: Customer saves the digest
-
-- **GIVEN** the customer checked `Send the digest to my email` and selected `2 times a day, after each search`
-- **WHEN** the customer clicks `Save`
-- **THEN** the store has `emailDigest: true` and `telegramFrequency: 'twice_a_day'`
+- **GIVEN** the customer selected `2 times a day, after each search`
+- **WHEN** the customer clicks `Save the frequency`
+- **THEN** the store has `frequency: 'twice_a_day'`
 - **AND** a status element shows `The settings are saved.`
 
-#### Scenario: Digest does not save
+#### Scenario: Frequency does not save
 
-- **GIVEN** `updateNotificationSettings()` rejects with an `ApiError` of the code `NETWORK_ERROR`, and the customer selected `2 times a day, after each search`
-- **WHEN** the customer clicks `Save`
+- **GIVEN** `updateTelegramFrequency()` rejects with an `ApiError` of the code `NETWORK_ERROR`, and the customer selected `2 times a day, after each search`
+- **WHEN** the customer clicks `Save the frequency`
 - **THEN** an alert shows `Cannot reach the server. Try again later.`
 - **AND** the frequency `2 times a day, after each search` is still selected
