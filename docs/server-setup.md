@@ -39,7 +39,7 @@ For CI/CD, make a new key pair for GitHub Actions and add its public key to `/ho
 - Docker Engine and the plugins `docker compose` and `docker buildx` come from the official Docker repository (`/etc/apt/sources.list.d/docker.list`).
 - `/etc/docker/daemon.json` sets the `local` log driver with rotation (3 files of 10 MB for each container).
 - The app files go in `/srv/houndex` (owner `deploy`).
-- **Docker bypasses the firewall.** A port that a container publishes (`ports: "3000:3000"`) is open to the internet, also when `ufw` does not allow it. Publish the app ports on localhost only (`ports: "127.0.0.1:3000:3000"`). The reverse proxy on ports 80 and 443 sends the traffic to them. With the tunnel that [`domain-and-email-setup.md`](domain-and-email-setup.md) §4 recommends, no container publishes a port.
+- **Docker bypasses the firewall.** A port that a container publishes (`ports: "3000:3000"`) is open to the internet, also when `ufw` does not allow it. Publish the app ports on localhost only (`ports: "127.0.0.1:3000:3000"`). The reverse proxy on ports 80 and 443 sends the traffic to them. With the tunnel that [`domain-and-email-setup.md`](domain-and-email-setup.md) §8.1 describes, no container publishes a port.
 
 ## 5. PostgreSQL
 
@@ -109,7 +109,7 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 ## 7. Open items
 
 - SSH password login off (key login only), after the developer agrees.
-- The connection of `houndex.online` and the reverse proxy with HTTPS. The DNS is ready at Cloudflare. The plan is in [`domain-and-email-setup.md`](domain-and-email-setup.md) §4, step 5. With the tunnel of the plan, close ports 80 and 443 in `ufw`.
+- The connection of `houndex.online` and the reverse proxy with HTTPS. The DNS is ready at Cloudflare. The notes for it are in [`domain-and-email-setup.md`](domain-and-email-setup.md) §8.1. With the tunnel of the plan, close ports 80 and 443 in `ufw`.
 - GitHub Actions deployment as the `deploy` user (new key pair, §3).
 - PostgreSQL backups (for example a daily `pg_dump` to off-server storage).
 - Monitoring of disk, memory and the containers.

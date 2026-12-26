@@ -25,7 +25,7 @@ The page works with demo data and sends no message.
 | Pages             | `/settings/notifications`                                                                                                                                                              |
 | Files (front app) | `apps/front/src/features/notifications/notifications.api.ts`, `notification-settings-form.tsx` and `notifications-view.tsx` in the same folder, `apps/front/src/lib/demo/demo-data.ts` |
 | Tests             | `notification-settings-form.spec.tsx`, `telegram-connection.spec.tsx` in the same folder                                                                                               |
-| Docs              | `docs/domain-and-email-setup.md` §4 step 6                                                                                                                                             |
+| Docs              | `docs/domain-and-email-setup.md` §8.2                                                                                                                                                  |
 | Database          | No change                                                                                                                                                                              |
 | Front app         | The customer sets the frequency of Telegram only                                                                                                                                       |
 

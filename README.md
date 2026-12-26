@@ -101,7 +101,7 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 | [`docs/user-data-architecture.md`](docs/user-data-architecture.md)   | The tables of the customers, the site filters and the endpoints that use them: schemas, decisions and data flow.                                               |
 | [`docs/auth-architecture.md`](docs/auth-architecture.md)             | Research for the sign-in: Google sign-in, sessions, password restore and reset, authorization, common security problems and their solutions. Draft for review. |
 | [`docs/server-setup.md`](docs/server-setup.md)                       | The production server: users, Docker, PostgreSQL, firewall, SSH and the open items.                                                                            |
-| [`docs/domain-and-email-setup.md`](docs/domain-and-email-setup.md)   | The domain `houndex.online`, the DNS and the site protection (Cloudflare) and the emails (Resend): the steps, the records and what is open.                    |
+| [`docs/domain-and-email-setup.md`](docs/domain-and-email-setup.md)   | How the domain `houndex.online` and its email work: DNS, incoming and outgoing email, site protection, secrets.                                                |
 | [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                 |
 
 ---

@@ -12,24 +12,24 @@ The back app has the vacancy scrapers of 3 sites ([`../docs/scraper-architecture
 
 ## 2. Stack
 
-| Part                  | Technology                                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime               | Node.js 26 LTS, exact version in `.nvmrc` (CI reads it), `engines.node` `>=26 <27`                                                                             |
-| Monorepo              | pnpm 12 workspaces + Turborepo 2                                                                                                                               |
-| Back app              | NestJS 12 on Express, ES modules (`"type": "module"`), port 3000 (`PORT`)                                                                                      |
-| Front app             | Next.js 16 (App Router) + React 19 + Tailwind CSS 4, port 3001                                                                                                 |
-| Language              | TypeScript, `strict` (`tsconfig.base.json`)                                                                                                                    |
-| Back unit tests       | Vitest 4 (`vitest.config.ts`)                                                                                                                                  |
-| Back end-to-end tests | Vitest 4 + supertest (`vitest.config.e2e.ts`)                                                                                                                  |
-| Front data cache      | React Query 5 (`@tanstack/react-query`), devtools in development                                                                                               |
-| Front unit tests      | Vitest 4 (`apps/front/vitest.config.ts`, environment `node`), `jsdom` and Testing Library for React code                                                       |
-| Journey tests         | Playwright (`apps/front/playwright.config.ts`), Chromium                                                                                                       |
-| Lint                  | oxlint (back), ESLint 9 with `eslint-config-next` (front)                                                                                                      |
-| Format                | Prettier (back: single quotes, trailing commas)                                                                                                                |
-| Shared types          | `@repo/shared` in `packages/shared`, built with `tsc` to `dist/`                                                                                               |
-| Shared unit tests     | Vitest 4 (`packages/shared/vitest.config.ts`, environment `node`)                                                                                              |
-| Database              | PostgreSQL 18 (built-in locale `C.UTF-8`) with Prisma 7 and the driver adapter `@prisma/adapter-pg`                                                            |
-| Domain                | `houndex.online` (Hostinger, 3 years from 2026-12-25). DNS at Cloudflare, emails set up at Resend, no site on it yet ([plan](/docs/domain-and-email-setup.md)) |
+| Part                  | Technology                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime               | Node.js 26 LTS, exact version in `.nvmrc` (CI reads it), `engines.node` `>=26 <27`                                                            |
+| Monorepo              | pnpm 12 workspaces + Turborepo 2                                                                                                              |
+| Back app              | NestJS 12 on Express, ES modules (`"type": "module"`), port 3000 (`PORT`)                                                                     |
+| Front app             | Next.js 16 (App Router) + React 19 + Tailwind CSS 4, port 3001                                                                                |
+| Language              | TypeScript, `strict` (`tsconfig.base.json`)                                                                                                   |
+| Back unit tests       | Vitest 4 (`vitest.config.ts`)                                                                                                                 |
+| Back end-to-end tests | Vitest 4 + supertest (`vitest.config.e2e.ts`)                                                                                                 |
+| Front data cache      | React Query 5 (`@tanstack/react-query`), devtools in development                                                                              |
+| Front unit tests      | Vitest 4 (`apps/front/vitest.config.ts`, environment `node`), `jsdom` and Testing Library for React code                                      |
+| Journey tests         | Playwright (`apps/front/playwright.config.ts`), Chromium                                                                                      |
+| Lint                  | oxlint (back), ESLint 9 with `eslint-config-next` (front)                                                                                     |
+| Format                | Prettier (back: single quotes, trailing commas)                                                                                               |
+| Shared types          | `@repo/shared` in `packages/shared`, built with `tsc` to `dist/`                                                                              |
+| Shared unit tests     | Vitest 4 (`packages/shared/vitest.config.ts`, environment `node`)                                                                             |
+| Database              | PostgreSQL 18 (built-in locale `C.UTF-8`) with Prisma 7 and the driver adapter `@prisma/adapter-pg`                                           |
+| Domain                | `houndex.online` with the DNS at Cloudflare and the emails at Resend. No site on it yet ([domain and email](/docs/domain-and-email-setup.md)) |
 
 ## 3. Repository map
 

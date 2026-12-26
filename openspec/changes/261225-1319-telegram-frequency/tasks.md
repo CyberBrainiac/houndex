@@ -14,7 +14,7 @@ Run the tests. The tests of "Digest settings" must fail for the expected reason:
 - [ ] `apps/front/src/features/notifications/notifications.api.ts` — the type `TelegramFrequency` and the field `telegramFrequency` (NF1).
 - [ ] `apps/front/src/lib/demo/demo-data.ts` — the field `telegramFrequency` with `once_a_day` (NF1, NF2).
 - [ ] `apps/front/src/features/notifications/notification-settings-form.tsx`, `notifications-view.tsx` — the group, the labels and the text of the email (NF1–NF4).
-- [ ] `docs/domain-and-email-setup.md` §4 step 6 — delete the sentence about the old form.
+- [ ] `docs/domain-and-email-setup.md` §8.2 — delete the sentence about the old form.
 - [ ] At the archive (README §9): update the shared data and the requirement in `openspec/specs/settings-pages/spec.md`.
 
 ## 3. Checks

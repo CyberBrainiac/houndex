@@ -544,13 +544,13 @@ Each change has the scenarios of SEC-00.1. These are the ones that people forget
 
 ### 11.5 Plan
 
-| Order | Change                                                                                      | Needs                                                                                |
-| ----- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                           | –                                                                                    |
-| 2     | Google sign-in in the back app                                                              | A Google OAuth client (you make it)                                                  |
-| 3     | Front app: button, error text, sign-out on all devices, delete the developer session        | 1, 2                                                                                 |
-| 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app, `CSP_MODE=enforce` | The deployment on `houndex.online` ([plan](domain-and-email-setup.md))               |
-| 5     | Step 2: email service, email links, password sign-in, restore, reset                        | SPF, DKIM and DMARC of the domain ([plan](domain-and-email-setup.md)); your decision |
+| Order | Change                                                                                      | Needs                                                                                            |
+| ----- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                           | –                                                                                                |
+| 2     | Google sign-in in the back app                                                              | A Google OAuth client (you make it)                                                              |
+| 3     | Front app: button, error text, sign-out on all devices, delete the developer session        | 1, 2                                                                                             |
+| 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app, `CSP_MODE=enforce` | The deployment on `houndex.online` ([domain and email](domain-and-email-setup.md))               |
+| 5     | Step 2: email service, email links, password sign-in, restore, reset                        | SPF, DKIM and DMARC of the domain ([domain and email](domain-and-email-setup.md)); your decision |
 
 For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day (checked on 2026-12-25), Brevo 300 (an overview of September 2026). The plan is Resend, also for the email digest (MVP-11): [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
