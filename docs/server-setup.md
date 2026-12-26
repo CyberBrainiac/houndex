@@ -2,7 +2,7 @@
 
 This page tells how the production server is set up: the packages, the users, Docker, PostgreSQL, the firewall and SSH. Read it before you write the deployment (Dockerfiles, compose file, CI/CD) or change the server.
 
-Status: initial setup done on 2026-12-14. The app is not deployed. The domain `houndex.online` exists since 2026-12-25 and does not point to the server yet. The connection of the domain, the reverse proxy (HTTPS) and the GitHub CI/CD pipeline come later.
+Status: initial setup done on 2026-12-14. The app is not deployed. The domain `houndex.online` exists since 2026-12-25. Its DNS is at Cloudflare, and it does not point to the server yet. The connection of the domain, the reverse proxy (HTTPS) and the GitHub CI/CD pipeline come later.
 
 The repository is public. Do not write the server IP address, the SSH port or any password in this page or in other files of the repository.
 
@@ -109,7 +109,7 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 ## 7. Open items
 
 - SSH password login off (key login only), after the developer agrees.
-- DNS of `houndex.online` and the reverse proxy with HTTPS. The domain is bought (Hostinger, 3 years). The plan is in [`domain-and-email-setup.md`](domain-and-email-setup.md); it waits for the review. With the tunnel of the plan, close ports 80 and 443 in `ufw`.
+- The connection of `houndex.online` and the reverse proxy with HTTPS. The DNS is ready at Cloudflare. The plan is in [`domain-and-email-setup.md`](domain-and-email-setup.md) §4, step 5. With the tunnel of the plan, close ports 80 and 443 in `ufw`.
 - GitHub Actions deployment as the `deploy` user (new key pair, §3).
 - PostgreSQL backups (for example a daily `pg_dump` to off-server storage).
 - Monitoring of disk, memory and the containers.

@@ -2,7 +2,7 @@
 
 This page is the plan for the domain `houndex.online`: the DNS and the site protection (Cloudflare), the emails that the app sends (Resend) and the emails that people send to us (Cloudflare Email Routing). Read it before you change a DNS record, deploy the site or write the email digest (MVP-11).
 
-Status: **plan for review** (2026-12-25). Only the domain exists. The decisions of 2026-12-25 are in section 8. Cloudflare, Resend and the site on the domain are not set up. The limits and the menus of the services were checked on 2026-12-25.
+Status: **email set up, site not connected** (2026-12-26). Steps 1 to 3 and the DMARC record of step 4 are done. Open: the test email and the stricter DMARC policy (step 4), the site (step 5) and the digest of the back app (step 6). The decisions are in section 8. The limits and the menus of the services were checked on 2026-12-25.
 
 The repository is public. Do not write the server IP address, an API key, a tunnel token or a personal email address in this page.
 
@@ -29,8 +29,8 @@ The repository is public. Do not write the server IP address, an API key, a tunn
 | Period       | 3 years, bought on 2026-12-25. It ends about 2029-12-25; the exact date is in the Hostinger dashboard |
 | Auto-renewal | Off (2026-12-25). Without a renewal by hand, the domain ends with its period                          |
 | Owner email  | Confirmed (2026-12-25)                                                                                |
-| DNS          | Hostinger now, Cloudflare after step 1                                                                |
-| Used for     | Nothing yet                                                                                           |
+| DNS          | Cloudflare (checked on 2026-12-26)                                                                    |
+| Used for     | Email only. The site is not connected yet                                                             |
 
 ## 3. Cloudflare: is it worth it
 
@@ -90,13 +90,10 @@ From now on, change DNS records only in Cloudflare. A record at Hostinger has no
 SPF and DKIM prove who sent an email. DMARC tells the mail services what to do with an email that has no such proof.
 
 1. Add the DMARC record of section 6 with `p=none`. It covers the root domain and all subdomains. If step 2 or 3 made a DMARC record already, change that one: only one can exist.
-2. Send a test email to a Gmail address: from the Resend dashboard, or with this command in Git Bash (write your key and your address):
+2. Send a test email to a Gmail address: from the Resend dashboard, or with this one-line command in PowerShell (write your key and your address). A sent email gives an `id`:
 
-   ```bash
-   curl -X POST https://api.resend.com/emails \
-     -H "Authorization: Bearer <API key>" \
-     -H "Content-Type: application/json" \
-     -d '{"from":"Houndex <vacancies@digest.houndex.online>","to":"<your address>","subject":"Test","text":"Test"}'
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "https://api.resend.com/emails" -Headers @{ Authorization = "Bearer <API key>" } -ContentType "application/json" -Body (@{ from = "Houndex <vacancies@digest.houndex.online>"; to = "<your address>"; subject = "Test"; text = "Test" } | ConvertTo-Json)
    ```
 
 3. In Gmail, open the email and choose **Show original**. SPF, DKIM and DMARC must have the value `PASS`.
@@ -180,22 +177,21 @@ This step needs OpenSpec changes. These facts are for them:
 
 ## 6. DNS records
 
-All records after steps 1 to 5. Copy the values from the dashboards: the values here show only the form. `Name` has no `houndex.online` at the end, because Cloudflare adds it.
+All records after steps 1 to 5. The records of steps 2 to 4 were checked in the public DNS on 2026-12-26. Copy the values from the dashboards when you make a record again. `Name` has no `houndex.online` at the end, because Cloudflare adds it.
 
 | Name                       | Type    | Value                                                | Who adds it       | Step |
 | -------------------------- | ------- | ---------------------------------------------------- | ----------------- | ---- |
 | `@`                        | `MX`    | `route1`, `route2`, `route3` of `mx.cloudflare.net`  | Email Routing     | 2    |
 | `@`                        | `TXT`   | `v=spf1 include:_spf.mx.cloudflare.net ~all`         | Email Routing     | 2    |
 | `cf2024-1._domainkey`      | `TXT`   | The DKIM key of Cloudflare                           | Email Routing     | 2    |
-| `send.digest`              | `MX`    | `feedback-smtp.eu-west-1.amazonses.com`, priority 10 | Resend, or you    | 3    |
-| `send.digest`              | `TXT`   | `v=spf1 include:amazonses.com ~all`                  | Resend, or you    | 3    |
+| `send.digest`              | `CNAME` | `send.forge.rmta.net`, not proxied (DNS only)        | Resend, or you    | 3    |
 | `resend._domainkey.digest` | `TXT`   | `p=...`, the DKIM key of Resend                      | Resend, or you    | 3    |
 | `_dmarc`                   | `TXT`   | `v=DMARC1; p=none; rua=mailto:dmarc@houndex.online;` | You               | 4    |
 | `@`                        | `CNAME` | `<tunnel ID>.cfargotunnel.com`, proxied              | Cloudflare Tunnel | 5    |
 
-If Resend shows other records than this table, use the records of Resend.
+The `CNAME` belongs to Forge, the own mail servers of Resend. Forge runs only in North Virginia (`us-east-1`), also when the domain has the region Ireland. It gives the `MX` and SPF values of `send.digest`, so these records do not exist in Cloudflare. Older guides show the servers of Amazon (`amazonses.com`) there. If Resend shows other records than this table, use the records of Resend.
 
-If the domain does not verify after 24 hours, check these points: the record is in Cloudflare and not at Hostinger, the name does not have `houndex.online` two times, the value has no extra quotes or spaces, and the region in the `MX` value is the region of the domain in Resend.
+If the domain does not verify after 24 hours, check these points: the record is in Cloudflare and not at Hostinger, the name does not have `houndex.online` two times, the value has no extra quotes or spaces, and the `CNAME` is not proxied (gray cloud).
 
 ## 7. Limits of the free plans
 
@@ -213,12 +209,12 @@ If the domain does not verify after 24 hours, check these points: the record is 
 | 1   | Which subdomain sends the emails?            | Decided (2026-12-25): `digest.houndex.online`                                                |
 | 2   | How many digests does a customer get?        | Decided (2026-12-25): one email a day at most. Telegram: up to 2 a day, the customer chooses |
 | 3   | Does the auto-renewal of the domain stay on? | Decided (2026-12-25): no, it is off                                                          |
-| 4   | Does the DNS move to Cloudflare?             | Open. Recommendation: yes, before Resend                                                     |
+| 4   | Does the DNS move to Cloudflare?             | Decided: yes. Done                                                                           |
 | 5   | Tunnel or open ports for the site?           | Open. Recommendation: tunnel. You can decide it with the deployment                          |
 
 ## 9. Sources
 
-- Resend: [add a domain](https://resend.com/docs/add-a-domain), [records at Cloudflare](https://resend.com/docs/knowledge-base/cloudflare), [a domain does not verify](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying), [regions](https://resend.com/docs/dashboard/domains/regions), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [prices](https://resend.com/pricing), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys), [unsubscribe](https://resend.com/docs/dashboard/emails/add-unsubscribe-to-transactional-emails), [webhook check](https://resend.com/docs/webhooks/verify-webhooks-requests)
+- Resend: [add a domain](https://resend.com/docs/add-a-domain), [records at Cloudflare](https://resend.com/docs/knowledge-base/cloudflare), [a domain does not verify](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying), [regions](https://resend.com/docs/dashboard/domains/regions), [Forge](https://resend.com/docs/forge), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [prices](https://resend.com/pricing), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys), [unsubscribe](https://resend.com/docs/dashboard/emails/add-unsubscribe-to-transactional-emails), [webhook check](https://resend.com/docs/webhooks/verify-webhooks-requests)
 - Cloudflare, DNS and email: [onboard a domain](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/), [email setup](https://developers.cloudflare.com/email-service/configuration/domains/), [email prices](https://developers.cloudflare.com/email-service/platform/pricing/)
 - Cloudflare, protection: [protect the server](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/), [tunnel setup](https://developers.cloudflare.com/tunnel/get-started/), [headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/), [email obfuscation](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/), [managed rules](https://developers.cloudflare.com/waf/managed-rules/), [rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/), [cache](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)
 - Hostinger: [confirm the owner of the domain](https://www.hostinger.com/support/1583443-how-to-verify-domain-registrant-s-contact-details-at-hostinger/), [change the nameservers](https://www.hostinger.com/support/1696789-how-to-change-nameservers-at-hostinger/), [auto-renewal](https://www.hostinger.com/support/how-to-manage-domain-auto-renewal-at-hostinger/)
