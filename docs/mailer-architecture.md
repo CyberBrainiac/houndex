@@ -2,7 +2,7 @@
 
 This page describes how Houndex sends emails: what a customer gets, which part does what, and what happens when something fails. The first email is the daily digest of new vacancies (MVP-11). Later emails, for example for the sign-in, use the same parts.
 
-Status (2026-12-26): designed, not built. The changes of section 10 are drafts. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
+Status: in progress. Section 10 tells which changes are built. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
 The OpenSpec changes hold the exact requirements. When a spec and this page differ, the spec is correct: update this page.
 
@@ -190,13 +190,13 @@ These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server
 
 ## 10. Order of the work
 
-| Change        | Result                                                                        |
-| ------------- | ----------------------------------------------------------------------------- |
-| `261226-1413` | `EmailSender`, the Resend class, the log class, the error kinds               |
-| `261226-1414` | The setting of the digest: table, endpoints, a real form on the settings page |
-| `261226-1415` | The digest job, the template, the table `email_digest`                        |
-| `261226-1416` | Unsubscribe: the endpoint, the page and the one-click route                   |
-| `261226-1417` | The webhook for returned emails and complaints                                |
+| Change        | Result                                                                        | Built |
+| ------------- | ----------------------------------------------------------------------------- | ----- |
+| `261226-1413` | `EmailSender`, the Resend class, the log class, the error kinds               | yes   |
+| `261226-1414` | The setting of the digest: table, endpoints, a real form on the settings page | no    |
+| `261226-1415` | The digest job, the template, the table `email_digest`                        | no    |
+| `261226-1416` | Unsubscribe: the endpoint, the page and the one-click route                   | no    |
+| `261226-1417` | The webhook for returned emails and complaints                                | no    |
 
 Before the first real digest in production:
 

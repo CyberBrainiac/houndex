@@ -116,6 +116,13 @@ const envSchema = z.object({
   SCRAPER_SAVE_PAGES: z
     .literal('true', { error: 'must be true or no value' })
     .optional(),
+  // The API key of Resend. Optional: no value, no real email (openspec change 261226-1413, ES5).
+  RESEND_API_KEY: z
+    .string({ error: 'must be re_ and 10-100 characters A-Z a-z 0-9 _' })
+    .regex(/^re_[A-Za-z0-9_]{10,100}$/, {
+      error: 'must be re_ and 10-100 characters A-Z a-z 0-9 _',
+    })
+    .optional(),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

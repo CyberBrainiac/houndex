@@ -22,4 +22,6 @@ export const ALLOWED_HOSTS: readonly AllowedHost[] = [
   { host: 'bank.gov.ua', maxConcurrent: 1, minIntervalMs: 1000 },
   // The backup of these rates: one request when the bank fails (openspec change 261223-1522, CF3).
   { host: 'api.frankfurter.dev', maxConcurrent: 1, minIntervalMs: 1000 },
+  // The emails: 5 requests a second, half of the limit of Resend (openspec change 261226-1413, ES3).
+  { host: 'api.resend.com', maxConcurrent: 1, minIntervalMs: 200 },
 ];

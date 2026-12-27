@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import type { EmailSender } from './email-sender.js';
 import { LogEmailSender } from './log-email-sender.js';
 
 // Unit tests of change 261226-1413. Names come from openspec/specs/email-sender/spec.md.
@@ -11,7 +12,8 @@ describe('Email in the log', () => {
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
 
-    await new LogEmailSender().send(
+    const sender: EmailSender = new LogEmailSender();
+    await sender.send(
       {
         from: 'Houndex <vacancies@digest.example.com>',
         to: 'anna@example.com',

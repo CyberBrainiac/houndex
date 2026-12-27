@@ -36,6 +36,7 @@
         "SCRAPER_SAVE_PAGES",
         "CURRENCY_RATE_SOURCES",
         "DEV_ADMIN_TOKEN",
+        "RESEND_API_KEY",
         "CSP_MODE"
       ]
     },
