@@ -1,6 +1,6 @@
 # 261226-1413 — Email sender
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: ES1–ES7 (`design.md` §1)
