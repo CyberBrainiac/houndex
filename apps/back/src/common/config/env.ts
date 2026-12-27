@@ -123,6 +123,14 @@ const envSchema = z.object({
       error: 'must be re_ and 10-100 characters A-Z a-z 0-9 _',
     })
     .optional(),
+  // The secret of the Resend webhook. Optional: no value, the route refuses all messages
+  // (openspec change 261226-1417, WH8).
+  RESEND_WEBHOOK_SECRET: z
+    .string({ error: 'must be whsec_ and 20-100 base64 characters' })
+    .regex(/^whsec_[A-Za-z0-9+/=]{20,100}$/, {
+      error: 'must be whsec_ and 20-100 base64 characters',
+    })
+    .optional(),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

@@ -26,7 +26,7 @@ flowchart LR
   CF -- "tunnel" --> S["server"]
 ```
 
-The first path works. In the second path, Resend is ready, but the back app does not send emails yet: [`mailer-architecture.md`](mailer-architecture.md) describes the plan. The third path starts with the first deployment ([`deployment.md`](deployment.md)).
+The first path works. In the second path, Resend is ready, but the app is not in production, so it sends no digest yet: [`mailer-architecture.md`](mailer-architecture.md) describes the emails. The third path starts with the first deployment ([`deployment.md`](deployment.md)).
 
 | Address                           | Use                                                           |
 | --------------------------------- | ------------------------------------------------------------- |

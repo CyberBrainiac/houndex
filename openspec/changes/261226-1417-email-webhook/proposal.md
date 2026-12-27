@@ -1,6 +1,6 @@
 # 261226-1417 — Returned emails and spam complaints
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261226-1414 (`notification_setting`), 261226-1415 (`email_digest`)
 Decisions: WH1–WH8 (`design.md` §1)

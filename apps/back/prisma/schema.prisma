@@ -294,12 +294,21 @@ model User {
   @@map("app_user")
 }
 
+// Why the email service cannot send to a customer (openspec change 261226-1417).
+enum EmailStopReason {
+  bounced
+  complained
+  suppressed
+}
+
 // The notification settings of one customer (openspec change 261226-1414).
 model NotificationSetting {
   userId           String    @id @map("user_id") @db.Uuid
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   // The time when the customer turned the digest on. Null: the digest is off (NS1).
   emailDigestSince DateTime? @map("email_digest_since") @db.Timestamptz
+  // Not null: an event of the email service turned the digest off (openspec change 261226-1417).
+  emailStopReason  EmailStopReason? @map("email_stop_reason")
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("notification_setting")

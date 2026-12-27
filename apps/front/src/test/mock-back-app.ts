@@ -207,7 +207,7 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
     vacancies: [],
     scrapeStatus: { cycle: null, sites: [] },
     searchProgress: [],
-    notificationSettings: { emailDigest: false },
+    notificationSettings: { emailDigest: false, emailStopped: false },
     ...first,
   });
   const requests: MockRequest[] = [];

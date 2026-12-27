@@ -1,7 +1,15 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import helmet from 'helmet';
 import { parseEnv } from './common/config/env.js';
 import { requestId } from './common/request-id/request-id.middleware.js';
+
+/**
+ * The options that main.ts and the tests create the app with. `rawBody` keeps the bytes of the
+ * body for the signature of a webhook (openspec change 261226-1417, WH3).
+ */
+export const APP_OPTIONS = {
+  rawBody: true,
+} as const satisfies NestApplicationOptions;
 
 /**
  * The app setup that only main.ts can do (SEC-00.6). main.ts and the e2e tests call it

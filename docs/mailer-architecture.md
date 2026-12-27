@@ -2,7 +2,7 @@
 
 This page describes how Houndex sends emails: what a customer gets, which part does what, and what happens when something fails. The first email is the daily digest of new vacancies (MVP-11). Later emails, for example for the sign-in, use the same parts.
 
-Status: in progress. Section 10 tells which changes are built. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
+Status: built, and not in production yet. Section 10 tells what must come before the first real digest. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
 The OpenSpec changes hold the exact requirements. When a spec and this page differ, the spec is correct: update this page.
 
@@ -176,7 +176,7 @@ Both are secrets ([`domain-and-email-setup.md`](domain-and-email-setup.md) §6).
 | Real sending              | `email:digest` with an API key and your own address in the local account                                                                                                                                     | Yes            |
 | Returned email, complaint | The test addresses `bounced@resend.dev`, `complained@resend.dev`, `delivered@resend.dev` and `suppressed@resend.dev`. They do not hurt the reputation of the domain, but each one counts for the daily limit | To Resend only |
 
-The two scripts come with change `261226-1415`.
+README "Check the email digest" has the steps for a real email on your PC.
 
 These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server that answers as the documentation of Resend tells. No request went to the real Resend:
 
@@ -196,14 +196,14 @@ These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server
 | `261226-1414` | The setting of the digest: table, endpoints, a real form on the settings page | yes   |
 | `261226-1415` | The digest job, the template, the table `email_digest`                        | yes   |
 | `261226-1416` | Unsubscribe: the endpoint, the page and the one-click route                   | yes   |
-| `261226-1417` | The webhook for returned emails and complaints                                | no    |
+| `261226-1417` | The webhook for returned emails and complaints                                | yes   |
 
 Before the first real digest in production:
 
 1. The sign-in works: only a customer with an account can turn the digest on.
 2. All five changes are built and deployed.
 3. The privacy policy names Resend and Cloudflare.
-4. Resend has a webhook to the public address of `POST /webhooks/resend` with the events `email.bounced`, `email.complained` and `email.suppressed`. Its secret is in `RESEND_WEBHOOK_SECRET`. The free plan allows one webhook.
+4. Resend has a webhook to `https://houndex.online/backend/webhooks/resend` (the prefix `/backend` leads to the back app, [`deployment.md`](deployment.md)) with the events `email.bounced`, `email.complained` and `email.suppressed`. Its secret is in `RESEND_WEBHOOK_SECRET`. The free plan allows one webhook.
 5. `RESEND_API_KEY` is in `/srv/houndex/secrets/app.env`, and the worker started again. This step turns the digest on, so it is the last one.
 
 ## 11. How to add another email

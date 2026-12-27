@@ -2,12 +2,17 @@
 
 import type { NotificationSettings } from "@repo/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MUTED } from "@/components/styles";
+import { MUTED, TEXT_LINK } from "@/components/styles";
 import { updateNotificationSettings } from "./notifications.api";
 import { CHOICE, MARK, SettingsForm } from "./settings-form";
 
-/** The email digest: on or off, with no frequency (openspec change 261226-1414, NS5). */
-export function EmailDigestForm({ emailDigest }: NotificationSettings) {
+const SUPPORT_EMAIL = "support@houndex.online";
+
+/** The email digest: on or off, with no frequency (openspec changes 261226-1414, NS5, and 261226-1417, WH7). */
+export function EmailDigestForm({
+  emailDigest,
+  emailStopped,
+}: NotificationSettings) {
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: updateNotificationSettings,
@@ -20,6 +25,16 @@ export function EmailDigestForm({ emailDigest }: NotificationSettings) {
       save={save}
       onSave={(form) => save.mutate({ emailDigest: form.has("emailDigest") })}
     >
+      {emailStopped && (
+        <p>
+          The digest is off: the email service cannot send to your address.
+          Write to{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className={TEXT_LINK}>
+            {SUPPORT_EMAIL}
+          </a>
+          .
+        </p>
+      )}
       <label className={CHOICE}>
         <input
           type="checkbox"

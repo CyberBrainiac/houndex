@@ -14,17 +14,17 @@ Run `pnpm --filter back test webhook env`, `pnpm --filter back test:db webhook n
 
 ## 2. Code (step 5)
 
-- [ ] `apps/back/src/common/config/env.ts`, `apps/back/.env.example`, `passThroughEnv` in `turbo.json` — `RESEND_WEBHOOK_SECRET` (WH8, SEC-07.3).
-- [ ] `apps/back/prisma/schema.prisma` — NEW enum `EmailStopReason` (`bounced`, `complained`, `suppressed`) and the column `email_stop_reason`, which can be `null` (WH6).
-- [ ] Run `pnpm --filter back db:migrate --name email_stop_reason`. Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database.
-- [ ] `apps/back/src/configure-app.ts` — `APP_OPTIONS`. `apps/back/src/main.ts` and `apps/back/test/helpers/test-app.ts` use it (WH3).
-- [ ] NEW `apps/back/src/email-webhook/webhook-signature.ts` (WH2). NEW `email-webhook.module.ts`, `email-webhook.controller.ts`, `email-webhook.service.ts` in the same folder (WH1, WH4–WH6). Import the module in `app.module.ts`.
-- [ ] `packages/shared/src/notification-settings.ts`, `apps/back/src/notification-setting/` — `emailStopped` (WH7).
-- [ ] `apps/front/src/features/notifications/email-digest-form.tsx`, `apps/front/src/test/mock-back-app.ts` — the text of `design.md` §4 (WH7).
-- [ ] `docs/security.md` — NEW rule in SEC-01 for a public webhook route. It checks the signature of the raw body, the age of the message and the shape. It needs no DTO: add this exception to SEC-02.2.
-- [ ] `docs/user-data-architecture.md` — the column and the endpoint. `docs/mailer-architecture.md` — the status line and §10. `openspec/project.md` §3 and §8 — the folder and the variable.
-- [ ] `openspec/README.md` §10 — 2 terms with `(NEW in change 261226-1417)`. "Webhook": a route that another service calls when something happens there. "Stopped email": the email service cannot send to the address of a customer.
-- [ ] At the archive (README §9): make `openspec/specs/email-webhook/spec.md`. Update `notification-setting`, `settings-pages` and `back-config`.
+- [x] `apps/back/src/common/config/env.ts`, `apps/back/.env.example`, `passThroughEnv` in `turbo.json` — `RESEND_WEBHOOK_SECRET` (WH8, SEC-07.3).
+- [x] `apps/back/prisma/schema.prisma` — NEW enum `EmailStopReason` (`bounced`, `complained`, `suppressed`) and the column `email_stop_reason`, which can be `null` (WH6).
+- [x] Run `pnpm --filter back db:migrate --name email_stop_reason`. Write `down.sql` (rule DB8 of change `261217-1318`) and check it on the test database.
+- [x] `apps/back/src/configure-app.ts` — `APP_OPTIONS`. `apps/back/src/main.ts` and `apps/back/test/helpers/test-app.ts` use it (WH3).
+- [x] NEW `apps/back/src/email-webhook/webhook-signature.ts` (WH2). NEW `email-webhook.module.ts`, `email-webhook.controller.ts`, `email-webhook.service.ts` in the same folder (WH1, WH4–WH6). Import the module in `app.module.ts`.
+- [x] `packages/shared/src/notification-settings.ts`, `apps/back/src/notification-setting/` — `emailStopped` (WH7).
+- [x] `apps/front/src/features/notifications/email-digest-form.tsx`, `apps/front/src/test/mock-back-app.ts` — the text of `design.md` §4 (WH7).
+- [x] `docs/security.md` — NEW rule in SEC-01 for a public webhook route. It checks the signature of the raw body, the age of the message and the shape. It needs no DTO: add this exception to SEC-02.2.
+- [x] `docs/user-data-architecture.md` — the column and the endpoint. `docs/mailer-architecture.md` — the status line and §10. `openspec/project.md` §3 and §8 — the folder and the variable.
+- [x] `openspec/README.md` §10 — 2 terms with `(NEW in change 261226-1417)`. "Webhook": a route that another service calls when something happens there. "Stopped email": the email service cannot send to the address of a customer.
+- [x] At the archive (README §9): make `openspec/specs/email-webhook/spec.md`. Update `notification-setting`, `settings-pages` and `back-config`.
 
 ## 3. Checks
 
@@ -60,4 +60,18 @@ After the deployment, the developer makes the webhook in the dashboard of Resend
 
 ## 4. Results
 
-Not started.
+Before the code, the tests failed as expected: the endpoint returned `404`, `parseEnv()` ignored the variable, and the settings had no `emailStopped`.
+
+Run on 2026-12-27 in the cloud container (Node.js 26.14.0, pnpm 12.29.0, PostgreSQL 18):
+
+| Command                       | Result                   |
+| ----------------------------- | ------------------------ |
+| `pnpm --filter back test`     | 52 files, 373 tests pass |
+| `pnpm --filter back test:e2e` | 11 files, 59 tests pass  |
+| `pnpm --filter back test:db`  | 27 files, 265 tests pass |
+| `pnpm --filter front test`    | 69 files, 321 tests pass |
+| `pnpm lint`                   | 0 errors, 0 warnings     |
+| `pnpm build`                  | 3 tasks pass             |
+| `pnpm security:check`         | 0 errors                 |
+
+`down.sql` and a second `db:deploy` work on the test database. The built back app also got an event with a signature of `openssl`: the answer was `200` and the digest went off. With a wrong signature, the answer was `401`. The journey tests of the front app pass (22 tests). The check with the real Resend comes after the deployment.
