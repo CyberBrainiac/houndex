@@ -254,27 +254,28 @@ flowchart LR
 
 ## 5. API
 
-All endpoints need a session. The `/admin` endpoints need the role `admin`. A missing object and an object of another customer give `404`.
+All endpoints need a session, except the unsubscribe endpoint. The `/admin` endpoints need the role `admin`. A missing object and an object of another customer give `404`.
 
-| Endpoint                         | What it does                                                           | Change        |
-| -------------------------------- | ---------------------------------------------------------------------- | ------------- |
-| `GET /me`                        | The account of the customer                                            | `261223-0911` |
-| `DELETE /me`                     | Deletes the account and all its data                                   | `261223-0911` |
-| `GET /site-filters`              | The filters of each site for the form                                  | `261223-0912` |
-| `GET /admin/site-filters/:site`  | All versions of the filters of a site (admin)                          | `261223-0912` |
-| `POST /admin/site-filters/:site` | Saves a new version (admin)                                            | `261223-0912` |
-| `GET /search-requests`           | The search requests of the customer                                    | `261223-0914` |
-| `POST /search-requests`          | Makes a search request, 2 at most                                      | `261223-0914` |
-| `GET /search-requests/:id`       | One search request                                                     | `261223-0914` |
-| `PUT /search-requests/:id`       | Changes it                                                             | `261223-0914` |
-| `DELETE /search-requests/:id`    | Deletes it and keeps its history                                       | `261223-0914` |
-| `GET /search-progress`           | The state of the search on each site: `searching`, `done` or `failed`  | `261223-1516` |
-| `PUT /vacancies/:id/status`      | Sets the status of a vacancy                                           | `261223-0916` |
-| `GET /vacancies`                 | The feed. Filters: `status`, `minSalary`, `keyword`, `searchRequestId` | `261223-0917` |
-| `GET /vacancies/:id`             | All data of a vacancy and `foundBy`                                    | `261223-0917` |
-| `GET /applications`              | The vacancies with a status from `applied` to `rejected`               | `261223-0917` |
-| `GET /notification-settings`     | The choices of the customer for the digest                             | `261226-1414` |
-| `PUT /notification-settings`     | Turns the email digest on or off                                       | `261226-1414` |
+| Endpoint                          | What it does                                                                | Change        |
+| --------------------------------- | --------------------------------------------------------------------------- | ------------- |
+| `GET /me`                         | The account of the customer                                                 | `261223-0911` |
+| `DELETE /me`                      | Deletes the account and all its data                                        | `261223-0911` |
+| `GET /site-filters`               | The filters of each site for the form                                       | `261223-0912` |
+| `GET /admin/site-filters/:site`   | All versions of the filters of a site (admin)                               | `261223-0912` |
+| `POST /admin/site-filters/:site`  | Saves a new version (admin)                                                 | `261223-0912` |
+| `GET /search-requests`            | The search requests of the customer                                         | `261223-0914` |
+| `POST /search-requests`           | Makes a search request, 2 at most                                           | `261223-0914` |
+| `GET /search-requests/:id`        | One search request                                                          | `261223-0914` |
+| `PUT /search-requests/:id`        | Changes it                                                                  | `261223-0914` |
+| `DELETE /search-requests/:id`     | Deletes it and keeps its history                                            | `261223-0914` |
+| `GET /search-progress`            | The state of the search on each site: `searching`, `done` or `failed`       | `261223-1516` |
+| `PUT /vacancies/:id/status`       | Sets the status of a vacancy                                                | `261223-0916` |
+| `GET /vacancies`                  | The feed. Filters: `status`, `minSalary`, `keyword`, `searchRequestId`      | `261223-0917` |
+| `GET /vacancies/:id`              | All data of a vacancy and `foundBy`                                         | `261223-0917` |
+| `GET /applications`               | The vacancies with a status from `applied` to `rejected`                    | `261223-0917` |
+| `GET /notification-settings`      | The choices of the customer for the digest                                  | `261226-1414` |
+| `PUT /notification-settings`      | Turns the email digest on or off                                            | `261226-1414` |
+| `POST /email-digests/unsubscribe` | Turns the email digest off with the token of the email. It needs no session | `261226-1416` |
 
 ## 6. Changes
 

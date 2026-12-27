@@ -9,6 +9,7 @@ export const ROUTE_ACCESS: Readonly<Record<string, RouteAccess>> = {
   "/sign-in": "public",
   "/privacy": "public",
   "/terms": "public",
+  "/unsubscribe": "public",
   "/vacancies": "customer",
   "/vacancies/[id]": "customer",
   "/applications": "customer",
@@ -30,6 +31,7 @@ export const paths = {
   signIn: "/sign-in",
   privacy: "/privacy",
   terms: "/terms",
+  unsubscribe: "/unsubscribe",
   vacancies: "/vacancies",
   // The ID can be the text of an address, which is outside data.
   vacancy: (id: number | string) =>

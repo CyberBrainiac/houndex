@@ -21,7 +21,7 @@ const WRONG_LINK =
   "This link does not work. Turn off the email digest in the settings.";
 
 /** Opens the page as Next.js does. */
-async function open(query: Record<string, string | string[]>) {
+async function open(query: { token?: string | string[] }) {
   renderFeature(
     await UnsubscribePage({
       params: Promise.resolve({}),
@@ -78,8 +78,8 @@ describe("Unsubscribe page", () => {
 
   it("Address with no token", async () => {
     startMockBackApp();
-    for (const query of [{}, { token: "abc" }, { token: ["a", "b"] }]) {
-      await open(query);
+    for (const token of [undefined, "abc", ["a", "b"]]) {
+      await open({ token });
 
       expect(screen.getByRole("main").textContent).toContain(WRONG_LINK);
       expect(screen.queryByRole("button")).toBeNull();

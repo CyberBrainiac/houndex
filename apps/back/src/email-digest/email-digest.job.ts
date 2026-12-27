@@ -188,7 +188,17 @@ export class EmailDigestJob implements JobHandler {
       from: SENDER,
       to: email,
       replyTo: REPLY_TO,
-      ...digestEmail({ vacancies: items, total, appOrigin: this.appOrigin }),
+      ...digestEmail({
+        vacancies: items,
+        total,
+        appOrigin: this.appOrigin,
+        digestId: id,
+      }),
+      // The button of Gmail and other services, RFC 8058 (openspec change 261226-1416, UN6).
+      headers: {
+        'List-Unsubscribe': `<${this.appOrigin}/api/unsubscribe?token=${id}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
       tags: { digest_id: id },
     };
     const { count } = await this.prisma.emailDigest.createMany({

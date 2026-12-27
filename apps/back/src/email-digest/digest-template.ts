@@ -19,6 +19,8 @@ export interface DigestContent {
   readonly total: number;
   /** The origin of the front app, for example `https://houndex.online`. */
   readonly appOrigin: string;
+  /** The unsubscribe token (openspec change 261226-1416, UN1). */
+  readonly digestId: string;
 }
 
 const COLORS = {
@@ -93,6 +95,7 @@ export function digestEmail({
   vacancies,
   total,
   appOrigin,
+  digestId,
 }: DigestContent): Pick<EmailMessage, 'subject' | 'html' | 'text'> {
   const heading = total === 1 ? '1 new vacancy' : `${total} new vacancies`;
   const intro =
@@ -104,6 +107,7 @@ export function digestEmail({
   const others = total - vacancies.length;
   const more = others > 0 ? `And ${others} more.` : null;
   const feedUrl = `${appOrigin}/vacancies?status=new`;
+  const unsubscribeUrl = `${appOrigin}/unsubscribe?token=${digestId}`;
   const settingsUrl = `${appOrigin}/settings/notifications`;
 
   const html = `<!DOCTYPE html>
@@ -125,7 +129,7 @@ ${items.map(vacancyHtml).join('\n')}
 ${more ? `<p style="margin:0;padding:16px 0 0;border-top:1px solid ${COLORS.line}">${more}</p>` : ''}
 <p style="margin:20px 0 0"><a href="${escapeHtml(feedUrl)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:${COLORS.action};color:${COLORS.onAction};text-decoration:none">Open all new vacancies</a></p>
 </td></tr></table>
-<p style="max-width:600px;margin:16px auto 0;${FONT};${SMALL}">${FOOTER}<br>${link(settingsUrl, 'Change the settings', COLORS.muted)}</p>
+<p style="max-width:600px;margin:16px auto 0;${FONT};${SMALL}">${FOOTER}<br>${link(unsubscribeUrl, 'Unsubscribe', COLORS.muted)} &#183; ${link(settingsUrl, 'Change the settings', COLORS.muted)}</p>
 </td></tr></table>
 </body>
 </html>`;
@@ -135,7 +139,7 @@ ${more ? `<p style="margin:0;padding:16px 0 0;border-top:1px solid ${COLORS.line
     ...items.map(vacancyText),
     ...(more ? [more] : []),
     `Open all new vacancies: ${feedUrl}`,
-    `${FOOTER}\nChange the settings: ${settingsUrl}`,
+    `${FOOTER}\nUnsubscribe: ${unsubscribeUrl}\nChange the settings: ${settingsUrl}`,
   ].join('\n\n');
 
   return { subject, html, text };

@@ -237,6 +237,9 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
       case "PUT /notification-settings":
         Object.assign(data.notificationSettings, body);
         return success(data.notificationSettings);
+      // `:id` is any second part of a path.
+      case "POST /email-digests/:id":
+        return NO_CONTENT;
       case "GET /search-progress":
         return success(data.searchProgress);
       case "GET /vacancies":

@@ -56,6 +56,7 @@ const { html, text } = digestEmail({
   vacancies,
   total: 14,
   appOrigin: 'http://localhost:3001',
+  digestId: '00000000-0000-4000-8000-000000000000',
 });
 mkdirSync(FOLDER, { recursive: true });
 writeFileSync(new URL('digest.html', FOLDER), html);

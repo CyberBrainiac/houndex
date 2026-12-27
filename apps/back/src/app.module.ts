@@ -24,6 +24,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { PrismaService } from './common/database/prisma.service.js';
+import { UnsubscribeModule } from './email-digest/unsubscribe/unsubscribe.module.js';
 import { HealthModule } from './health/health.module.js';
 import { NotificationSettingModule } from './notification-setting/notification-setting.module.js';
 import { SiteFilterModule } from './site-filter/site-filter.module.js';
@@ -79,6 +80,8 @@ function createSessionVerifier(prisma: PrismaService): SessionVerifier {
     VacancyFeedModule,
     // GET and PUT /notification-settings (openspec change 261226-1414).
     NotificationSettingModule,
+    // POST /email-digests/unsubscribe (openspec change 261226-1416).
+    UnsubscribeModule,
   ],
   // POST /admin/scrape-cycles (openspec change 261223-1300, MC1).
   controllers: [AppController, ScrapeCycleController],
