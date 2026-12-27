@@ -11,7 +11,7 @@ Run `pnpm test:scripts`. Expected failure: the check does not exist.
 ## 2. Code (step 5)
 
 - [x] Run `pnpm audit --audit-level high` again. When it shows other packages than `mysql2`, `parse5` and `domutils`, update the design first.
-- [x] `pnpm-workspace.yaml` — the overrides (AH1) and `auditConfig.ignoreGhsas` with the two reasons (AH2, AH3).
+- [x] `pnpm-workspace.yaml` — the overrides (AH1) and `audit.ignore` with the two reasons (AH2, AH3).
 - [x] `pnpm-lock.yaml` — run `pnpm install`.
 - [x] `scripts/security-check.mjs` — the check of AH4.
 - [x] `docs/security.md` — SEC-06.6 in §6 (an ignored warning needs a reason) and its row in §11.

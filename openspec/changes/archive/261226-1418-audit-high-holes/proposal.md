@@ -1,6 +1,6 @@
 # 261226-1418 — High security holes in three packages
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 Decisions: AH1–AH4 (`design.md` §1)
@@ -31,7 +31,7 @@ Decisions: AH1–AH4 (`design.md` §1)
 ## Validation
 
 - [x] 1. Requirements and scenarios — `security-checks`: 1 ADDED requirement with 3 scenarios. Each scenario has WHEN and THEN.
-- [x] 2. Names exist — `runChecks()`, `pnpm-workspace.yaml` and the rule SEC-06.6 exist. The key `auditConfig.ignoreGhsas` is a setting of pnpm.
+- [x] 2. Names exist — `runChecks()`, `pnpm-workspace.yaml` and the rule SEC-06.6 exist. The key `audit.ignore` is a setting of pnpm.
 - [x] 3. No conflict — no open change modifies these requirements. Change `261226-1420` adds another requirement to `security-checks`.
 - [x] 4. Decisions — AH1–AH3: tasks. AH4: "Ignored audit warnings".
 - [x] 5. Tests — `node:test` checks all scenarios.

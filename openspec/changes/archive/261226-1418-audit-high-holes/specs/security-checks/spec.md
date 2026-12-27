@@ -9,17 +9,17 @@ Shared data of the examples:
 
 ### Requirement: Ignored audit warnings
 
-For each entry of `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, the line directly before the entry SHALL be a comment with a reason of 10 or more characters. `runChecks()` SHALL give an error of `SEC-06.6` with the line of each entry that has none.
+For each entry of `audit.ignore` in `pnpm-workspace.yaml`, the line directly before the entry SHALL be a comment with a reason of 10 or more characters. `runChecks()` SHALL give an error of `SEC-06.6` with the line of each entry that has none.
 
 #### Scenario: Ignored warning with no reason is an error (SEC-06.6)
 
-- **GIVEN** `ignoreGhsas` has the entry `GHSA-aaaa-bbbb-cccc` with no comment before it
+- **GIVEN** `audit.ignore` has the entry `GHSA-aaaa-bbbb-cccc` with no comment before it
 - **WHEN** the test calls `runChecks()`
 - **THEN** the result has an error of `SEC-06.6` with the file `pnpm-workspace.yaml` and the line of the entry
 
 #### Scenario: Ignored warning with a reason passes (SEC-06.6)
 
-- **GIVEN** `ignoreGhsas` has the entry `GHSA-aaaa-bbbb-cccc` after the line `# No code calls the function with the hole.`
+- **GIVEN** `audit.ignore` has the entry `GHSA-aaaa-bbbb-cccc` after the line `# No code calls the function with the hole.`
 - **WHEN** the test calls `runChecks()`
 - **THEN** the result has no error of `SEC-06.6` for `pnpm-workspace.yaml`
 
