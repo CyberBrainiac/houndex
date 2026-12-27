@@ -2,10 +2,11 @@ import type { Vacancy } from '@repo/shared';
 import { load } from 'cheerio';
 import { digestEmail } from './digest-template.js';
 
-// Unit tests of change 261226-1415. Names come from
+// Unit tests of the changes 261226-1415 and 261226-1416. Names come from
 // openspec/specs/email-digest/spec.md.
 
 const APP = 'https://app.example';
+const T1 = '5f0c6a52-6c0e-4b5e-9d57-3f1f0b7a1c11';
 
 const V2: Vacancy = {
   id: 2,
@@ -23,7 +24,12 @@ const V2: Vacancy = {
 };
 
 function email(vacancies: Vacancy[], total = vacancies.length) {
-  return digestEmail({ vacancies, total, appOrigin: APP });
+  return digestEmail({
+    vacancies,
+    total,
+    appOrigin: APP,
+    digestId: T1,
+  });
 }
 
 function many(count: number, fields: Partial<Vacancy> = {}): Vacancy[] {
@@ -103,5 +109,15 @@ describe('Content of the digest email', () => {
     );
 
     expect(Buffer.byteLength(html)).toBeLessThan(100_000);
+  });
+});
+
+describe('Unsubscribe link in the email', () => {
+  it('Footer has the link', () => {
+    const { html, text } = email([V2]);
+
+    const address = `${APP}/unsubscribe?token=${T1}`;
+    expect(load(html)(`a[href="${address}"]`).text()).toBe('Unsubscribe');
+    expect(text).toContain(address);
   });
 });

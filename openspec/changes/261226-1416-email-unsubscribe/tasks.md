@@ -4,12 +4,12 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/email-unsubscribe.db-spec.ts` — "Turn the digest off with a token".
-- [ ] `apps/back/src/email-digest/digest-template.spec.ts` — "Unsubscribe link in the email", scenario "Footer has the link".
-- [ ] `apps/back/test/email-digest.db-spec.ts` — "Unsubscribe link in the email", scenario "Headers of the mail services".
-- [ ] NEW `apps/front/src/features/unsubscribe/unsubscribe-form.spec.tsx` — "Unsubscribe page".
-- [ ] NEW `apps/front/src/app/api/unsubscribe/route.spec.ts` — "One-click unsubscribe".
-- [ ] `apps/front/src/app/pages.spec.tsx` — the new row of the page list in "Title and heading of each page".
+- [x] NEW `apps/back/test/email-unsubscribe.db-spec.ts` — "Turn the digest off with a token".
+- [x] `apps/back/src/email-digest/digest-template.spec.ts` — "Unsubscribe link in the email", scenario "Footer has the link".
+- [x] `apps/back/test/email-digest.db-spec.ts` — "Unsubscribe link in the email", scenario "Headers of the mail services".
+- [x] NEW `apps/front/src/features/unsubscribe/unsubscribe-form.spec.tsx` — "Unsubscribe page".
+- [x] NEW `apps/front/src/app/api/unsubscribe/route.spec.ts` — "One-click unsubscribe".
+- [x] `apps/front/src/app/pages.spec.tsx` — the new row of the page list in "Title and heading of each page".
 
 Run `pnpm --filter back test:db email` and `pnpm --filter front test unsubscribe pages`. Expected failure: the endpoint returns `404`, and the page and the Route Handler do not exist.
 

@@ -36,6 +36,7 @@ const PAGE_LIST: Record<string, [title: string, heading: string]> = {
   "/sign-in": ["Sign in", "Sign in to Houndex"],
   "/privacy": ["Privacy policy", "Privacy policy"],
   "/terms": ["Terms of use", "Terms of use"],
+  "/unsubscribe": ["Email digest", "Email digest"],
   "/vacancies": ["Vacancies", "Vacancies"],
   "/vacancies/[id]": ["Vacancy", "Vacancy"],
   "/applications": ["Applications", "Applications"],

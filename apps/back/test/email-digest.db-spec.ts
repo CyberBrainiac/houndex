@@ -13,7 +13,7 @@ import type { SiteId } from '../src/site-query/site-query.types.js';
 import { VacancyFeedService } from '../src/vacancy-feed/vacancy-feed.service.js';
 import { addPosting } from './helpers/add-posting.js';
 
-// Database test of change 261226-1415. Names come from
+// Database test of the changes 261226-1415 and 261226-1416. Names come from
 // openspec/specs/email-digest/spec.md.
 // The job runs on the test database with a fake EmailSender and a fake AlertPort.
 
@@ -457,5 +457,17 @@ describe('Order of the customers', () => {
     await run();
 
     expect(addresses()).toEqual(['u3@example.com', 'u2@example.com', U1_EMAIL]);
+  });
+});
+
+describe('Unsubscribe link in the email', () => {
+  it('Headers of the mail services', async () => {
+    await run();
+
+    const digest = await digestOf(u1);
+    expect(calls[0]?.message.headers).toEqual({
+      'List-Unsubscribe': `<https://app.example/api/unsubscribe?token=${digest?.id}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    });
   });
 });
