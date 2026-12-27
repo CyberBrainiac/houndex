@@ -7,7 +7,7 @@ A customer sees the account, sets the notifications and controls the tokens of t
 Shared data of the examples:
 
 - "The demo customer" is the shared data of the capability `front-access`.
-- The server returns the notification settings `{ emailDigest: false }`.
+- The server returns the notification settings `{ emailDigest: false, emailStopped: false }`.
 - The demo store has the Telegram settings `{ connected: false, frequency: 'once_a_day' }`.
 - The demo store has one agent token T1: `{ id: 1, name: 'Claude', createdAt: '2026-12-22T08:05:00Z', lastUsedAt: null }`.
 
@@ -168,3 +168,19 @@ The part `Telegram` of `/settings/notifications` SHALL have a form with the freq
 - **WHEN** the customer clicks `Save the frequency`
 - **THEN** an alert shows `Cannot reach the server. Try again later.`
 - **AND** the frequency `2 times a day` is still selected
+
+### Requirement: Text for a stopped email
+
+The part `Email` of `/settings/notifications` SHALL tell the customer when the email service cannot send to the address.
+
+#### Scenario: Page tells about the stopped email
+
+- **GIVEN** the server returns `{ emailDigest: false, emailStopped: true }`
+- **WHEN** the customer opens `/settings/notifications`
+- **THEN** the page shows `The digest is off: the email service cannot send to your address. Write to support@houndex.online.`
+- **AND** `support@houndex.online` is a link to `mailto:support@houndex.online`
+
+#### Scenario: Working email has no such text
+
+- **WHEN** the customer opens `/settings/notifications`
+- **THEN** the page does not show `the email service cannot send to your address`
