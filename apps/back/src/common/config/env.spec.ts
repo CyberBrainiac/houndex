@@ -240,6 +240,27 @@ describe('Saved pages variable', () => {
   });
 });
 
+// Change 261226-1413.
+describe('Resend key variable', () => {
+  it('Missing Resend key is allowed', () => {
+    expect(parseEnv(base).RESEND_API_KEY).toBeUndefined();
+    expect(
+      parseEnv({ ...base, RESEND_API_KEY: 're_test_0123456789' })
+        .RESEND_API_KEY,
+    ).toBe('re_test_0123456789');
+  });
+
+  it('Wrong Resend key stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ ...base, RESEND_API_KEY: 'my-secret-key' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('RESEND_API_KEY');
+    expect((error as EnvError).message).not.toContain('my-secret-key');
+  });
+});
+
 // Change 261223-1016.
 describe('Env example of the back app', () => {
   it('Copy of the example passes the check (SEC-07.3)', () => {

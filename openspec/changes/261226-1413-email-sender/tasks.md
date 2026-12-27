@@ -4,10 +4,10 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/common/email/resend-email-sender.spec.ts` — "Email through Resend", "Kinds of email errors". Use `createSafeFetch()` with a fake transport.
-- [ ] NEW `apps/back/src/common/email/log-email-sender.spec.ts` — "Email in the log".
-- [ ] NEW `apps/back/src/common/email/email.module.spec.ts` — "Choice of the email sender".
-- [ ] `apps/back/src/common/config/env.spec.ts` — "Resend key variable".
+- [x] NEW `apps/back/src/common/email/resend-email-sender.spec.ts` — "Email through Resend", "Kinds of email errors". Use `createSafeFetch()` with a fake transport.
+- [x] NEW `apps/back/src/common/email/log-email-sender.spec.ts` — "Email in the log".
+- [x] NEW `apps/back/src/common/email/email.module.spec.ts` — "Choice of the email sender".
+- [x] `apps/back/src/common/config/env.spec.ts` — "Resend key variable".
 
 Run `pnpm --filter back test email env`. Expected failure: the files of `common/email/` do not exist, and `parseEnv()` ignores `RESEND_API_KEY`.
 
