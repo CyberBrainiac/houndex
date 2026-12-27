@@ -1,6 +1,7 @@
 import "server-only";
 import type { Account } from "@repo/shared";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { isIP } from "node:net";
 import { cache } from "react";
 import { api, ApiError } from "@/lib/api";
 
@@ -31,6 +32,16 @@ export function isDevSessionOn(): boolean {
 }
 
 /**
+ * `X-Forwarded-For` of the page request, so the rate limit of the back app counts the customer and
+ * not the front server (SEC-09.8). Caddy sets it to one address. Another value did not come through
+ * Caddy and is not sent (openspec change 261226-1419, IA3, IA4).
+ */
+async function clientIpHeader(): Promise<Record<string, string>> {
+  const address = (await headers()).get("X-Forwarded-For") ?? "";
+  return isIP(address) ? { "X-Forwarded-For": address } : {};
+}
+
+/**
  * The session of the request from the back app, or `null`. Another error than `401` rejects: a
  * stopped back app is not a sign-out. `cache()` gives one request for each page render.
  */
@@ -39,7 +50,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!COOKIE_VALUE.test(value)) return null;
   try {
     const { id, name, email, roles } = await api.get<Account>("/me", {
-      headers: { Cookie: `${SESSION_COOKIE}=${value}` },
+      headers: {
+        Cookie: `${SESSION_COOKIE}=${value}`,
+        ...(await clientIpHeader()),
+      },
       retry: false,
       timeoutMs: SESSION_TIMEOUT_MS,
     });

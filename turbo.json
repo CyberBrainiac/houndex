@@ -38,7 +38,8 @@
         "DEV_ADMIN_TOKEN",
         "RESEND_API_KEY",
         "RESEND_WEBHOOK_SECRET",
-        "CSP_MODE"
+        "CSP_MODE",
+        "API_INTERNAL_URL"
       ]
     },
     "lint": {}

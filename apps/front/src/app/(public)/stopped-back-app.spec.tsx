@@ -8,7 +8,10 @@ import HomePage from "./page";
 // openspec/specs/front-access/spec.md.
 // The session module is the real one: only the cookies and `fetch` are mocks.
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(),
+  headers: async () => new Headers(),
+}));
 
 afterEach(() => {
   cleanup();

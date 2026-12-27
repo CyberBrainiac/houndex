@@ -1,6 +1,6 @@
 # 261226-1419 — Internal address of the back app for the front server
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: none
 Decisions: IA1–IA4 (`design.md` §1)

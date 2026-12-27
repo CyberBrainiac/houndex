@@ -66,7 +66,7 @@ flowchart TD
   H --> B
 ```
 
-- The URL is `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`), then the path, then the query. The query skips `undefined` and `null`. An array gives repeated keys: `tag=react&tag=node`.
+- The URL is the base URL, then the path, then the query. The base URL is `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`). On the server of the front app, `API_INTERNAL_URL` replaces it when it is set: in the containers of the server, the front app calls the back app directly and not through Cloudflare. The query skips `undefined` and `null`. An array gives repeated keys: `tag=react&tag=node`.
 - Each request has `Accept: application/json`. A request with a body also has `Content-Type: application/json`.
 - Each attempt has a time limit of 30 seconds (option `timeoutMs`).
 - A cancel during a wait also rejects with `AbortError` and no log. The retry rules are in §5.

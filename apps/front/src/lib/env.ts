@@ -11,6 +11,8 @@ import { z } from "zod";
 export type FrontEnv = Readonly<{
   /** Missing only at `next start`: the value is in the code of the build. */
   NEXT_PUBLIC_API_URL?: string;
+  /** The address of the back app for the front server only (openspec change 261226-1419, IA1). */
+  API_INTERNAL_URL?: string;
   CSP_MODE: "enforce" | "report-only";
   /** `true` in the Docker build: Next.js makes the standalone output (openspec change 261208-1526, DI10). */
   NEXT_STANDALONE?: "true";
@@ -56,6 +58,7 @@ function schemaOf(phase: string) {
         : phase === PHASE_DEVELOPMENT_SERVER
           ? apiUrl.default("http://localhost:3000")
           : apiUrl.optional(),
+    API_INTERNAL_URL: apiUrl.optional(),
     CSP_MODE: z
       .enum(["enforce", "report-only"], {
         error: "must be enforce or report-only",
