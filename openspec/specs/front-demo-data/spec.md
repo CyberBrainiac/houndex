@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Only the pages of the notifications and of the agent access work with demo data in the memory of the browser, until the back app has their endpoints. A person confirms each delete.
+Only the Telegram part of `/settings/notifications` and the page of the agent access work with demo data in the memory of the browser, until the back app has their endpoints. A person confirms each delete.
 
 ## Requirements
 
 ### Requirement: Demo store
 
-`demoStore()` SHALL give the notification settings and the agent tokens of the browser, with the changes of the person. The data SHALL stay only in the memory of the page. On the Next server, `demoStore()` SHALL throw an error.
+`demoStore()` SHALL give the Telegram settings and the agent tokens of the browser, with the changes of the person. The data SHALL stay only in the memory of the page. On the Next server, `demoStore()` SHALL throw an error.
 
 #### Scenario: Change stays until a reset
 
@@ -55,12 +55,13 @@ Only the pages of the notifications and of the agent access work with demo data 
 
 ### Requirement: Notice of the demo data
 
-The pages `/settings/notifications` and `/settings/agent-access` SHALL show the notice `Demo data: Houndex does not save the changes on this page yet.` in an element with `role="note"`. No other page SHALL show it.
+The page `/settings/agent-access` SHALL show the notice `Demo data: Houndex does not save the changes on this page yet.` in an element with `role="note"`. The part `Telegram` of `/settings/notifications` SHALL show the notice `Demo data: the Telegram bot does not work yet.` in such an element. No other page SHALL show a notice of the demo data.
 
 #### Scenario: Page with demo data shows the notice
 
 - **WHEN** a customer opens `/settings/notifications`, and then `/settings/agent-access`
-- **THEN** each page shows the notice
+- **THEN** the first page has 1 element with `role="note"` and the text `Demo data: the Telegram bot does not work yet.`
+- **AND** the second page has 1 such element with the text `Demo data: Houndex does not save the changes on this page yet.`
 
 #### Scenario: Page with real data has no notice
 
