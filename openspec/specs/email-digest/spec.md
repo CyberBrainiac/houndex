@@ -219,3 +219,21 @@ The worker SHALL run `EmailDigestJob` each day at 19:00 Kyiv time. Outside devel
 - **GIVEN** `NODE_ENV` is `development` and `RESEND_API_KEY` has no value
 - **WHEN** `workerHandlers(env)` runs
 - **THEN** the list has `EmailDigestJob`
+
+### Requirement: Unsubscribe link in the email
+
+Each digest SHALL have a link to `/unsubscribe` of the front app with the ID of the digest as the token. It SHALL also have the headers `List-Unsubscribe` and `List-Unsubscribe-Post` of RFC 8058.
+
+#### Scenario: Footer has the link
+
+- **GIVEN** the ID of the digest is T1, and the front app has the origin `https://app.example`
+- **WHEN** `digestEmail()` runs
+- **THEN** the HTML has a link `Unsubscribe` to `https://app.example/unsubscribe?token=<T1>`
+- **AND** the text has the same address
+
+#### Scenario: Headers of the mail services
+
+- **GIVEN** the front app has the origin `https://app.example`
+- **WHEN** the job sends the digest of U1
+- **THEN** the email message has the header `List-Unsubscribe` with `<https://app.example/api/unsubscribe?token=<ID of the digest>>`
+- **AND** the email message has the header `List-Unsubscribe-Post` with `List-Unsubscribe=One-Click`

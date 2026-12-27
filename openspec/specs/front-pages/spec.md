@@ -14,6 +14,7 @@ Shared data of the examples:
 | `/sign-in`                | public   | Sign in            | Sign in to Houndex              |
 | `/privacy`                | public   | Privacy policy     | Privacy policy                  |
 | `/terms`                  | public   | Terms of use       | Terms of use                    |
+| `/unsubscribe`            | public   | Email digest       | Email digest                    |
 | `/vacancies`              | customer | Vacancies          | Vacancies                       |
 | `/vacancies/[id]`         | customer | Vacancy            | Vacancy                         |
 | `/applications`           | customer | Applications       | Applications                    |
