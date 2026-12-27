@@ -11,6 +11,7 @@ Shared data of the examples:
 - "No session" means that `getSession()` gives `null`.
 - "The development session is on" means that `NODE_ENV` is `development` and `DEV_ADMIN_TOKEN` is `token`. The tests set them with `vi.stubEnv()`.
 - The tests of `getSession()` replace the global `fetch` with a mock.
+- For the requirement "Client IP address of the session request": the request has a correct session cookie, and the server returns `200` with the data of the demo customer.
 
 ## Requirements
 
@@ -200,3 +201,25 @@ The button `Sign out` SHALL clear the React Query cache, delete the session cook
 - **GIVEN** the development session is on
 - **WHEN** a client calls the action with `next` `//evil.example`
 - **THEN** the app redirects to `/vacancies`
+
+### Requirement: Client IP address of the session request
+
+`getSession()` SHALL send the header `X-Forwarded-For` of the page request with `GET /me`, when its value is exactly one IPv4 or IPv6 address. Else it SHALL send no `X-Forwarded-For`.
+
+#### Scenario: Session request has the client IP address (SEC-09.8)
+
+- **GIVEN** the page request has the header `X-Forwarded-For: 203.0.113.7`
+- **WHEN** the code calls `getSession()`
+- **THEN** `fetch` gets `GET /me` with the header `X-Forwarded-For: 203.0.113.7`
+
+#### Scenario: List of addresses is not sent (SEC-09.8)
+
+- **GIVEN** the page request has the header `X-Forwarded-For: 198.51.100.1, 203.0.113.7`
+- **WHEN** the code calls `getSession()`
+- **THEN** `fetch` gets `GET /me` with no header `X-Forwarded-For`
+
+#### Scenario: Missing address is not sent
+
+- **GIVEN** the page request has no header `X-Forwarded-For`
+- **WHEN** the code calls `getSession()`
+- **THEN** `fetch` gets `GET /me` with no header `X-Forwarded-For`
