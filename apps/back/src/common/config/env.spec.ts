@@ -261,6 +261,29 @@ describe('Resend key variable', () => {
   });
 });
 
+// Change 261226-1417.
+describe('Resend webhook secret variable', () => {
+  it('Missing webhook secret is allowed', () => {
+    const secret = `whsec_${Buffer.from('0123456789abcdef01234567').toString('base64')}`;
+
+    expect(parseEnv(base).RESEND_WEBHOOK_SECRET).toBeUndefined();
+    expect(
+      parseEnv({ ...base, RESEND_WEBHOOK_SECRET: secret })
+        .RESEND_WEBHOOK_SECRET,
+    ).toBe(secret);
+  });
+
+  it('Wrong webhook secret stops the start (SEC-07.3)', () => {
+    const error = thrown(() =>
+      parseEnv({ ...base, RESEND_WEBHOOK_SECRET: 'my-secret-value' }),
+    );
+
+    expect(error).toBeInstanceOf(EnvError);
+    expect((error as EnvError).message).toContain('RESEND_WEBHOOK_SECRET');
+    expect((error as EnvError).message).not.toContain('my-secret-value');
+  });
+});
+
 // Change 261223-1016.
 describe('Env example of the back app', () => {
   it('Copy of the example passes the check (SEC-07.3)', () => {

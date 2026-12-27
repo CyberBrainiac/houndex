@@ -9,7 +9,7 @@ import { crossSite } from './helpers/cross-site.js';
 import { expectSafeError } from './helpers/expect-safe.js';
 import { createTestApp } from './helpers/test-app.js';
 
-// Database test (http) of change 261226-1414. Names come from
+// Database test (http) of the changes 261226-1414 and 261226-1417. Names come from
 // openspec/specs/notification-setting/spec.md.
 // The app runs on the test database with a mock SessionVerifier.
 
@@ -83,7 +83,7 @@ describe('Read the notification settings', () => {
     const res = await read();
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ emailDigest: false });
+    expect(res.body.data).toEqual({ emailDigest: false, emailStopped: false });
   });
 
   it('Settings of another customer stay private (SEC-01.1)', async () => {
@@ -93,7 +93,7 @@ describe('Read the notification settings', () => {
     const res = await read();
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ emailDigest: false });
+    expect(res.body.data).toEqual({ emailDigest: false, emailStopped: false });
   });
 
   it('Read with no session (SEC-01.3)', async () => {
@@ -110,11 +110,14 @@ describe('Change the notification settings', () => {
     const res = await save({ emailDigest: true });
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ emailDigest: true });
+    expect(res.body.data).toEqual({ emailDigest: true, emailStopped: false });
     const since = (await sinceOf(U1))?.getTime();
     expect(since).toBeGreaterThanOrEqual(before);
     expect(since).toBeLessThanOrEqual(Date.now());
-    expect((await read()).body.data).toEqual({ emailDigest: true });
+    expect((await read()).body.data).toEqual({
+      emailDigest: true,
+      emailStopped: false,
+    });
   });
 
   it('Second save keeps the time', async () => {
@@ -132,7 +135,7 @@ describe('Change the notification settings', () => {
     const res = await save({ emailDigest: false });
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ emailDigest: false });
+    expect(res.body.data).toEqual({ emailDigest: false, emailStopped: false });
     expect(await sinceOf(U1)).toBeNull();
     expect(await sinceOf(U2)).toEqual(SINCE);
   });
@@ -174,5 +177,36 @@ describe('Change the notification settings', () => {
 
     expect(res.status).toBe(204);
     expect(await sinceOf(U1)).toBeUndefined();
+  });
+});
+
+describe('Stopped email in the settings', () => {
+  /** An event of the email service turned the digest off. */
+  async function stop(emailStopReason: 'bounced' | 'complained') {
+    await prisma.notificationSetting.create({
+      data: { userId: U1.id, emailStopReason },
+    });
+  }
+
+  it('Settings tell about the stopped email', async () => {
+    await stop('bounced');
+
+    const res = await read();
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ emailDigest: false, emailStopped: true });
+  });
+
+  it('Customer turns a stopped digest on again', async () => {
+    await stop('complained');
+
+    const res = await save({ emailDigest: true });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ emailDigest: true, emailStopped: false });
+    const row = await prisma.notificationSetting.findUniqueOrThrow({
+      where: { userId: U1.id },
+    });
+    expect(row.emailStopReason).toBeNull();
   });
 });

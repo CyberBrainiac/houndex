@@ -4,11 +4,11 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/src/email-webhook/webhook-signature.spec.ts` — "Signature of the webhook". Use the example of `design.md` §2.
-- [ ] NEW `apps/back/test/email-webhook.db-spec.ts` — "Events of the email service".
-- [ ] `apps/back/test/notification-setting.db-spec.ts` — "Stopped email in the settings".
-- [ ] `apps/back/src/common/config/env.spec.ts` — "Resend webhook secret variable".
-- [ ] `apps/front/src/features/notifications/email-digest-form.spec.tsx` — "Text for a stopped email".
+- [x] NEW `apps/back/src/email-webhook/webhook-signature.spec.ts` — "Signature of the webhook". Use the example of `design.md` §2.
+- [x] NEW `apps/back/test/email-webhook.db-spec.ts` — "Events of the email service".
+- [x] `apps/back/test/notification-setting.db-spec.ts` — "Stopped email in the settings".
+- [x] `apps/back/src/common/config/env.spec.ts` — "Resend webhook secret variable".
+- [x] `apps/front/src/features/notifications/email-digest-form.spec.tsx` — "Text for a stopped email".
 
 Run `pnpm --filter back test webhook env`, `pnpm --filter back test:db webhook notification-setting` and `pnpm --filter front test notifications`. Expected failure: the endpoint returns `404`, and the settings have no `emailStopped`.
 

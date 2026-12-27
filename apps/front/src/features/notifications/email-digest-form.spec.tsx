@@ -11,7 +11,7 @@ import { failure } from "@/test/mock-back-app";
 import { updateNotificationSettings } from "./notifications.api";
 import { NotificationsView } from "./notifications-view";
 
-// Unit tests of change 261226-1414. Names come from
+// Unit tests of the changes 261226-1414 and 261226-1417. Names come from
 // openspec/specs/settings-pages/spec.md.
 
 vi.mock("./notifications.api", { spy: true });
@@ -81,5 +81,32 @@ describe("Email digest setting", () => {
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeDefined();
     expect(await screen.findByText("Telegram is not connected.")).toBeDefined();
+  });
+});
+
+describe("Text for a stopped email", () => {
+  it("Page tells about the stopped email", async () => {
+    startMockBackApp({
+      notificationSettings: { emailDigest: false, emailStopped: true },
+    });
+    renderFeature(<NotificationsView />);
+
+    const link = await screen.findByRole("link", {
+      name: "support@houndex.online",
+    });
+    expect(link.getAttribute("href")).toBe("mailto:support@houndex.online");
+    expect(link.closest("p")?.textContent).toBe(
+      "The digest is off: the email service cannot send to your address. Write to support@houndex.online.",
+    );
+  });
+
+  it("Working email has no such text", async () => {
+    startMockBackApp();
+    renderFeature(<NotificationsView />);
+    await digest();
+
+    expect(
+      screen.queryByText(/the email service cannot send to your address/),
+    ).toBeNull();
   });
 });
