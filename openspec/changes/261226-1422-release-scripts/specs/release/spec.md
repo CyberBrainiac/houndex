@@ -42,12 +42,12 @@ Shared data of the examples:
 
 ### Requirement: Steps of a release
 
-`release.sh` SHALL do these steps in this order: get the images, copy the database, apply the migrations, start the containers, load the Caddyfile, compare the version. After a failed step, it SHALL NOT do the next steps.
+`release.sh` SHALL do these steps in this order: get the images, copy the database, apply the migrations, start the containers of the site, start the worker, start the tunnel, load the Caddyfile, compare the version. After a failed step, it SHALL NOT do the next steps.
 
 #### Scenario: Order of the steps
 
 - **WHEN** the test runs `release.sh` with the SHA of B
-- **THEN** the calls are `docker compose pull`, `pg_dump`, `docker compose run migrate`, `docker compose up --wait`, `caddy reload` and `GET /backend/health`, in this order
+- **THEN** the calls are `docker compose pull`, `pg_dump`, `docker compose run migrate`, `docker compose up --wait` for `back`, `front` and `caddy`, the same for `worker`, `docker compose up` for all containers, `caddy reload` and `GET /backend/health`, in this order
 - **AND** each `docker compose` call has `HOUNDEX_COMMIT` with the SHA of B
 
 #### Scenario: Failed migration keeps the old containers
@@ -65,7 +65,7 @@ Shared data of the examples:
 
 ### Requirement: Return to the previous version
 
-After a failed release, `gate.sh` SHALL release the commit of the file `release` again and SHALL end with the exit code 1. It SHALL NOT change the file `release`.
+After a failed release, `gate.sh` SHALL release the commit of the file `release` again and SHALL end with the exit code 1. It SHALL NOT change the file `release`. A closed SSH connection SHALL NOT stop a release.
 
 #### Scenario: Broken version goes back
 
@@ -80,6 +80,12 @@ After a failed release, `gate.sh` SHALL release the commit of the file `release`
 - **WHEN** the deploy key sends the SHA of A
 - **THEN** `gate.sh` ends with the exit code 1
 - **AND** the file `release` does not exist
+
+#### Scenario: Closed connection does not stop the release
+
+- **GIVEN** a release of B runs
+- **WHEN** the SSH connection closes
+- **THEN** the release goes on, and the file `release` has the SHA of B at the end
 
 #### Scenario: Older commit is a rollback
 

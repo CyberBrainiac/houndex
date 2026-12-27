@@ -2,7 +2,7 @@
 
 This page describes how Houndex gets from the branch `main` to the server and how to run it there: the release, the containers, the first setup, the rollback and the usual problems.
 
-Status (2026-12-26): **planned, not built yet**. The OpenSpec changes `261226-1418` to `261226-1423` build it. The images, the containers, the release and the rollback were tried on a test computer on 2026-12-26 and work. The real server, the tunnel and GitHub Actions were not part of this test.
+Status (2026-12-27): **built, waits for the first setup** (§6). The OpenSpec changes `261226-1418` to `261226-1423` have the details. On a test computer, the release through SSH, a broken release and the restore of a database copy work. The real server, the tunnel and GitHub Actions had no run yet.
 
 This page is public. It has no server address, no SSH port, no key, no token and no password. Keep it so.
 
@@ -66,7 +66,7 @@ With no traffic, the apps and Caddy need about 240 MB together. The limits stop 
 4. The server checks that this commit is on `main`, then gets the images.
 5. It saves a copy of the database in `/srv/houndex/backups/` and keeps the last 5 copies.
 6. It applies the new database migrations. The old version still runs.
-7. It starts the new containers and waits until they are healthy. Caddy holds the requests for the short time of the change.
+7. It starts the new containers of the site and waits until they are healthy. Caddy holds the requests for the short time of the change: in the test, 140 of 140 requests got their answer, the slowest in 0.8 seconds. Then it starts the worker and the tunnel.
 8. It asks `GET /health` for the version. The version must be the new commit.
 9. GitHub Actions asks the same through the public address.
 
@@ -78,7 +78,7 @@ With no traffic, the apps and Caddy need about 240 MB together. The limits stop 
 | 7 or 8      | The server starts the previous version again                                                                  |
 | 9           | The new version runs, but the way from the internet to it does not work. Look at Cloudflare and `cloudflared` |
 
-A release starts only after the running one ends. When more merges wait, only the newest one is released.
+A release starts only after the running one ends. When more merges wait, only the newest one is released. A release that started also ends when somebody cancels the run in GitHub. The server keeps the output of the last one in `/srv/houndex/release.log`.
 
 ## 4. Daily use
 
@@ -109,6 +109,7 @@ Run these from PowerShell. `houndex` is the SSH alias of the developer PC.
 | The containers        | `ssh houndex '/srv/houndex/repo/deploy/compose.sh ps'`                   |
 | The log of one app    | `ssh houndex '/srv/houndex/repo/deploy/compose.sh logs --tail 100 back'` |
 | The log of the worker | `ssh houndex 'journalctl -t houndex-worker -o cat -n 100'`               |
+| The last release      | `ssh houndex 'cat /srv/houndex/release.log'`                             |
 | Memory and CPU        | `ssh houndex 'docker stats --no-stream'`                                 |
 | Restart one app       | `ssh houndex '/srv/houndex/repo/deploy/compose.sh restart back'`         |
 | Use a changed secret  | `ssh houndex '/srv/houndex/repo/deploy/compose.sh up -d'`                |
@@ -168,7 +169,7 @@ ssh -t houndex 'read -rs T; install -o deploy -g deploy -m 600 /dev/null /srv/ho
 ssh-keygen -t ed25519 -C github-actions-deploy -f $HOME\.ssh\houndex_deploy
 ```
 
-**Step 5. Prepare the server.** The first command gets the code. The second one installs the release script, gives the new key only this script, and shows the value of `DEPLOY_KNOWN_HOSTS`.
+**Step 5. Prepare the server.** The first command gets the code. The second one checks the secret files, installs the release script, gives the new key only this script, and shows the value of `DEPLOY_KNOWN_HOSTS`. When `gate.sh` or `setup.sh` changes later, run the second command again.
 
 ```powershell
 ssh houndex 'runuser -u deploy -- git clone https://github.com/CyberBrainiac/houndex.git /srv/houndex/repo'
@@ -208,6 +209,7 @@ ssh houndex 'ufw delete allow 80/tcp; ufw delete allow 443/tcp; ufw status'
 | `Refused: the commit is not on main`            | The SHA is from another branch, or `main` was changed by force                                                                                                    |
 | `denied` or `unauthorized` when the images come | The packages are still private (§6, step 2)                                                                                                                       |
 | `Host key verification failed`                  | `DEPLOY_KNOWN_HOSTS` does not start with the word `houndex`, or the server was installed again                                                                    |
+| `has no TUNNEL_TOKEN` in step 5 of §6           | The token is not on the server yet: do step 3 of §6                                                                                                               |
 | Error `1033` of Cloudflare on the site          | `cloudflared` does not run: look at its log. A wrong token gives `Provided Tunnel token is not valid`                                                             |
 | Error `502` on the site                         | Caddy has no answer from an app: look at `compose.sh ps`                                                                                                          |
 | The migration fails with `P3009`                | An earlier migration stopped in the middle. The old version still runs. Correct the database by hand, then use `prisma migrate resolve`                           |

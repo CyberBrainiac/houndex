@@ -101,7 +101,7 @@ Status flow: `Draft` → `Reviewed` → `Tested` → `Implemented` → `Archived
 | [`docs/user-data-architecture.md`](docs/user-data-architecture.md)   | The tables of the customers, the site filters and the endpoints that use them: schemas, decisions and data flow.                                               |
 | [`docs/auth-architecture.md`](docs/auth-architecture.md)             | Research for the sign-in: Google sign-in, sessions, password restore and reset, authorization, common security problems and their solutions. Draft for review. |
 | [`docs/server-setup.md`](docs/server-setup.md)                       | The production server: users, Docker, PostgreSQL, firewall, SSH and the open items.                                                                            |
-| [`docs/deployment.md`](docs/deployment.md)                           | How a merge into `main` gets to the server: release, containers, first setup, rollback. Planned (changes `261226-1418` to `261226-1423`).                      |
+| [`docs/deployment.md`](docs/deployment.md)                           | How a merge into `main` gets to the server: release, containers, first setup, rollback.                                                                        |
 | [`docs/domain-and-email-setup.md`](docs/domain-and-email-setup.md)   | How the domain `houndex.online` and its email work: DNS, incoming and outgoing email, site protection, secrets.                                                |
 | [`docs/mailer-architecture.md`](docs/mailer-architecture.md)         | How Houndex sends emails: the daily digest, errors and retries, unsubscribe, tables, tests, how to add another email. Built, not in production yet.            |
 | [`docs/houndex-bot.md`](docs/houndex-bot.md)                         | The page of the scraper bot for site owners: what it reads, how fast, and how to ask it to stop. Its `User-Agent` links to it.                                 |
@@ -137,7 +137,7 @@ CI (`.github/workflows/ci.yml`) runs the security check, the lint, the tests, th
 
 This repository is a template, so it has no branch rules. In a real app made from it, set the GitHub branch rules of `main` and `development`: a pull request and the passing CI jobs `checks`, `journey`, `docker` and `secrets` (SEC-06.9 in `docs/security.md`).
 
-Dependabot (`.github/dependabot.yml`) opens update pull requests to `development` each Monday: one group for the minor and patch versions of npm, one pull request for each major version, one group for the GitHub Actions and one group for the base images of the Dockerfiles. CI checks each pull request. Read the changelog of a major version and the lockfile diff before the merge (SEC-06.11).
+Dependabot (`.github/dependabot.yml`) opens update pull requests to `development` each Monday: one group for the minor and patch versions of npm, one pull request for each major version, one group for the GitHub Actions, one group for the base images of the Dockerfiles and one group for the images of `deploy/compose.yaml`. CI checks each pull request. Read the changelog of a major version and the lockfile diff before the merge (SEC-06.11).
 
 ---
 
@@ -391,7 +391,7 @@ docker run --rm -p 3001:3001 template-front
 
 ## 🌿 Git Branching Convention
 
-`development` is the work branch. `main` is the release branch. A pull request merges `development` into `main`.
+`development` is the work branch. `main` is the release branch. A pull request merges `development` into `main`. This merge is a release: CI tests the commit, and the server gets it with no work by hand ([`docs/deployment.md`](docs/deployment.md)).
 
 Other branches follow a structured naming convention. Format: `type/short-description`
 

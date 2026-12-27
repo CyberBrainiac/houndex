@@ -297,7 +297,7 @@ Do this pass at the end of step 2. Write the result in the `Validation` section 
 3. No two changes modify the same requirement in conflicting ways.
 4. Each decision of `design.md` §1 is in one or more requirements or tasks.
 5. A unit test can check each scenario, or the scenario has the `(journey)` mark.
-6. Each migration folder has `migration.sql` (up) of `prisma migrate dev` and `down.sql` (rollback) of `prisma migrate diff`. The last line of `down.sql` deletes the row of the migration from `_prisma_migrations`. The table `_prisma_migrations` makes sure that Prisma applies a migration one time only. A change with no database change has no migration (change `261217-1318`, DB8).
+6. Each migration folder has `migration.sql` (up) of `prisma migrate dev` and `down.sql` (rollback) of `prisma migrate diff`. The last line of `down.sql` deletes the row of the migration from `_prisma_migrations`. The table `_prisma_migrations` makes sure that Prisma applies a migration one time only. A change with no database change has no migration (change `261217-1318`, DB8). A migration also works with the code of the version before it, because a rollback does not undo it: delete or rename a column one release after the code stops using it (change `261226-1422`, RS4).
 7. The text follows the writing rules in section 6.
 8. The description follows the description rules in section 3: a feature explanation, a bug report, or both, with no history of the work.
 9. The change ID is unique in `changes/` and `changes/archive/` (section 2). Check it again after a merge of two branches.

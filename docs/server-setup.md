@@ -32,7 +32,7 @@ The repository is public. Do not write the server IP address, the SSH port or an
 
 The `docker` group gives root rights on the host. Treat the `deploy` key as a root key: keep it only in the GitHub Actions secrets and on the developer PC.
 
-GitHub Actions gets its own key pair. The server lets this key start only the release script, with no shell ([`deployment.md`](deployment.md) §5). Do not reuse the developer key.
+GitHub Actions gets its own key pair. `deploy/setup.sh` gives this key only the release script, with no shell (SEC-05.13, [`deployment.md`](deployment.md) §5). Do not reuse the developer key.
 
 ## 4. Docker
 
@@ -82,7 +82,7 @@ Other tools (psql, an IDE) can use a manual tunnel: `ssh -N -L 15432:127.0.0.1:5
 
 A container that connects to PostgreSQL needs `postgres.env` as its `env_file`, and `host.docker.internal:host-gateway` in `extra_hosts`. [`deploy/compose.yaml`](../deploy/compose.yaml) shows both. Its network has the fixed range `172.30.0.0/24`, which is inside the range that the firewall and `pg_hba.conf` allow.
 
-Backups are not set up yet.
+Each release saves a copy of the database in `/srv/houndex/backups/` and keeps the 5 newest ones ([`deployment.md`](deployment.md) §4). A copy in another place is still open (§7).
 
 ## 6. Firewall and SSH
 
@@ -102,6 +102,6 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 
 - SSH password login off (key login only), after the developer agrees.
 - The first release of the app, the tunnel of `houndex.online` and the GitHub deployment: [`deployment.md`](deployment.md) §6. After it, close ports 80 and 443 in `ufw`.
-- PostgreSQL backups in another place (for example a daily `pg_dump` to off-server storage). A release will make a copy on this server only.
+- PostgreSQL backups in another place (for example a daily `pg_dump` to off-server storage). A release makes a copy on this server only.
 - Monitoring of disk, memory and the containers.
-- journald retention for the worker log: `/etc/systemd/journald.conf.d/houndex.conf` (`docs/scraper-architecture.md` §5.5).
+- journald retention for the worker log (`docs/scraper-architecture.md` §5.5): `deploy/setup.sh` sets it in the first setup.

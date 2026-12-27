@@ -1,9 +1,9 @@
 # 261226-1422 — Release scripts of the server
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261226-1420 (`deploy/compose.yaml`), 261226-1421 (the published images)
-Decisions: RS1–RS10 (`design.md` §1)
+Decisions: RS1–RS11 (`design.md` §1)
 
 ## Description
 
@@ -24,7 +24,7 @@ Today a developer must do each step by hand.
 | Area      | Items                                                                                                                                                                      |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Endpoints | No change                                                                                                                                                                  |
-| Files     | NEW `deploy/gate.sh`, `deploy/release.sh`, `deploy/restore.sh`, `deploy/setup.sh`, `deploy/compose.sh`                                                                     |
+| Files     | NEW `deploy/gate.sh`, `deploy/release.sh`, `deploy/restore.sh`, `deploy/setup.sh`, `deploy/compose.sh`, `deploy/lib.sh`                                                    |
 | Tests     | NEW `scripts/release.test.mjs`, NEW `scripts/docker/restore.test.mjs`                                                                                                      |
 | Server    | NEW `/srv/houndex/repo`, `/srv/houndex/bin/gate.sh`, `/srv/houndex/backups/`, `/srv/houndex/release`, one line in `authorized_keys` of `deploy`, the journald drop-in file |
 | Docs      | `docs/deployment.md`, `docs/server-setup.md` §3 and §7, `docs/security.md` §5, `openspec/project.md` §3 and §6 (the rule of a migration), `openspec/README.md` §8 item 6   |
@@ -33,10 +33,10 @@ Today a developer must do each step by hand.
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — `release` (NEW): 6 ADDED requirements with 19 scenarios. Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — `release` (NEW): 6 ADDED requirements with 20 scenarios. Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `deploy/compose.yaml`, the image `migrate`, `GET /health` with `version`, the user `deploy` and `postgres.env` exist or come from a change in `Depends on`. The scripts and the tests are marked NEW.
 - [x] 3. No conflict — change `261226-1423` adds other requirements to `release` and comes after this change.
-- [x] 4. Decisions — RS1, RS2: "Accepted commits". RS3, RS4: "Return to the previous version". RS5, RS6: "Steps of a release". RS7: "Database copies". RS8: "Restore of a database copy". RS9: "Server setup". RS10: tasks.
+- [x] 4. Decisions — RS1, RS2: "Accepted commits". RS3, RS4: "Return to the previous version". RS5, RS6: "Steps of a release". RS7: "Database copies". RS8: "Restore of a database copy". RS9: "Server setup". RS10, RS11: tasks.
 - [x] 5. Tests — `node:test` checks all scenarios. The scenarios of the restore need Docker for a real PostgreSQL: `pnpm test:docker` runs them. The tests of the Bash scripts skip on Windows, and CI runs them.
 - [x] 6. Migration — none (no new table).
 - [x] 7. Writing rules — no banned word, active voice, present tense. The new terms "Release", "Gate script" and "Database copy" are in the glossary.
