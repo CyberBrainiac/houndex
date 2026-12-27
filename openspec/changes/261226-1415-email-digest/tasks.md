@@ -4,11 +4,11 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/email-digest.db-spec.ts` — "Vacancies of a digest", "One digest a day", "Errors of the digest", "Order of the customers". Use a fake `EMAIL_SENDER` and a fake `ALERT_PORT`.
-- [ ] NEW `apps/back/src/email-digest/digest-template.spec.ts` — "Content of the digest email".
-- [ ] NEW `apps/back/src/worker.module.spec.ts` — "Digest job of the worker".
-- [ ] `packages/shared/src/utils/string.spec.ts`, `date.spec.ts` — "Escaped HTML", "Day in Kyiv".
-- [ ] NEW `packages/shared/src/vacancy-text.spec.ts` — "Salary text" and "Name of a site" of `vacancy-pages`. They move from `apps/front/src/features/vacancies/vacancy.spec.ts`.
+- [x] NEW `apps/back/test/email-digest.db-spec.ts` — "Vacancies of a digest", "One digest a day", "Errors of the digest", "Order of the customers". Use a fake `EMAIL_SENDER` and a fake `ALERT_PORT`.
+- [x] NEW `apps/back/src/email-digest/digest-template.spec.ts` — "Content of the digest email".
+- [x] NEW `apps/back/src/worker.module.spec.ts` — "Digest job of the worker".
+- [x] `packages/shared/src/utils/string.spec.ts`, `date.spec.ts` — "Escaped HTML", "Day in Kyiv".
+- [x] NEW `packages/shared/src/vacancy-text.spec.ts` — "Salary text" and "Name of a site" of `vacancy-pages`. They move from `apps/front/src/features/vacancies/vacancy.spec.ts`.
 
 Run `pnpm --filter @repo/shared test`, `pnpm --filter back test digest worker.module` and `pnpm --filter back test:db email-digest`. Expected failure: the folder `email-digest/` and the shared functions do not exist.
 

@@ -1,6 +1,7 @@
 import {
   formatKyivDate,
   formatKyivDateTime,
+  kyivDay,
   parseKyivDateTime,
 } from './date.js';
 
@@ -59,5 +60,16 @@ describe('Kyiv date text', () => {
     expect(formatKyivDateTime('2026-07-01T21:30:00Z')).toBe(
       '2 Jul 2026, 00:30',
     );
+  });
+});
+
+// Unit test of change 261226-1415 (ED2). The names come from openspec/specs/shared-helpers/spec.md.
+describe('Day in Kyiv', () => {
+  it('Evening in UTC is the next day in Kyiv', () => {
+    expect(
+      ['2026-12-26T22:30:00Z', '2026-07-01T20:59:00Z'].map((time) =>
+        kyivDay(new Date(time)),
+      ),
+    ).toEqual(['2026-12-27', '2026-07-01']);
   });
 });
