@@ -356,7 +356,7 @@ The pages `/vacancies`, `/vacancies/[id]` and `/applications` SHALL read and cha
 
 ### Requirement: Name of a site
 
-`siteName(site)` SHALL give the name of the site. For a site with no name in the front app, it SHALL give the ID of the site.
+`siteName(site)` of `@repo/shared` SHALL give the name of the site. For a site with no name in its list, it SHALL give the ID of the site.
 
 #### Scenario: Known site and new site
 
