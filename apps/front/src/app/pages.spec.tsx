@@ -199,7 +199,7 @@ describe("Filters in the address", () => {
   });
 });
 
-// Unit tests of change 261223-1515. Names come from
+// Unit tests of the changes 261223-1515 and 261226-1414. Names come from
 // openspec/specs/front-demo-data/spec.md.
 describe("Notice of the demo data", () => {
   /** Renders the page inside the layout of the protected pages. */
@@ -216,12 +216,19 @@ describe("Notice of the demo data", () => {
   }
 
   it("Page with demo data shows the notice", async () => {
-    for (const route of ["/settings/notifications", "/settings/agent-access"]) {
+    for (const [route, text] of [
+      [
+        "/settings/notifications",
+        "Demo data: the Telegram bot does not work yet.",
+      ],
+      [
+        "/settings/agent-access",
+        "Demo data: Houndex does not save the changes on this page yet.",
+      ],
+    ]) {
       await open(route);
 
-      expect((await screen.findByRole("note")).textContent).toBe(
-        "Demo data: Houndex does not save the changes on this page yet.",
-      );
+      expect((await screen.findByRole("note")).textContent).toBe(text);
       cleanup();
     }
   });

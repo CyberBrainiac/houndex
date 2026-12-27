@@ -4,11 +4,11 @@
 
 Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] NEW `apps/back/test/notification-setting.db-spec.ts` — "Read the notification settings", "Change the notification settings". Use `createTestApp({ verifier })`.
-- [ ] NEW `apps/front/src/features/notifications/email-digest-form.spec.tsx` — "Email digest setting".
-- [ ] NEW `apps/front/src/features/notifications/telegram-frequency-form.spec.tsx` — "Telegram frequency". It replaces `notification-settings-form.spec.tsx`.
-- [ ] `apps/front/src/features/notifications/telegram-connection.spec.tsx` — the new field of the demo store. The scenarios stay the same.
-- [ ] `apps/front/src/app/pages.spec.tsx` — "Notice of the demo data".
+- [x] NEW `apps/back/test/notification-setting.db-spec.ts` — "Read the notification settings", "Change the notification settings". Use `createTestApp({ verifier })`.
+- [x] NEW `apps/front/src/features/notifications/email-digest-form.spec.tsx` — "Email digest setting".
+- [x] NEW `apps/front/src/features/notifications/telegram-frequency-form.spec.tsx` — "Telegram frequency". It replaces `notification-settings-form.spec.tsx`.
+- [x] `apps/front/src/features/notifications/telegram-connection.spec.tsx` — the new field of the demo store. The scenarios stay the same.
+- [x] `apps/front/src/app/pages.spec.tsx` — "Notice of the demo data".
 
 Run `pnpm --filter back test:db notification-setting` and `pnpm --filter front test notifications pages`. Expected failure: the endpoints return `404`, and the new components do not exist.
 
