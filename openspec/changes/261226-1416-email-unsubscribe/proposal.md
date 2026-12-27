@@ -1,6 +1,6 @@
 # 261226-1416 — Unsubscribe from the email digest
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261226-1415 (`email_digest`, the template)
 Decisions: UN1–UN6 (`design.md` §1)
