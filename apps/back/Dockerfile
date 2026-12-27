@@ -28,6 +28,8 @@ RUN pnpm turbo run build --filter=back
 # Applies the migrations before a deploy starts the back app and the worker (openspec change 261217-1318, DB11).
 # Build it with `--target migrate`. It needs DATABASE_URL.
 FROM build AS migrate
+# GitHub connects the package with the repository (openspec change 261226-1421, PI6).
+LABEL org.opencontainers.image.source=https://github.com/CyberBrainiac/houndex
 USER node
 CMD ["pnpm", "--filter", "back", "db:deploy"]
 
@@ -37,6 +39,8 @@ COPY --from=prune /app/out/json/ ./
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS run
+# GitHub connects the package with the repository (openspec change 261226-1421, PI6).
+LABEL org.opencontainers.image.source=https://github.com/CyberBrainiac/houndex
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/ ./

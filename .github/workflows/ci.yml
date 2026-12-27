@@ -1,4 +1,5 @@
-# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526; test database: 261217-1318).
+# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526; test database: 261217-1318;
+# job images: 261226-1421).
 # Each `uses:` is pinned to a commit SHA, with the version as a comment (SEC-06.8).
 name: CI
 
@@ -16,7 +17,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new merge must not stop the images or the release of the merge before it (openspec change 261226-1421, PI5).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -88,8 +90,11 @@ jobs:
       # The CSP check needs a real browser (SEC-05.8).
       - run: pnpm --filter front test:journey
 
-  # The two images build, start and stop cleanly (openspec change 261208-1526, DI12).
+  # The images build, start and stop cleanly, and the containers of the server work together
+  # (openspec changes 261208-1526, DI12, and 261226-1420, SC12).
   docker:
+    # On `main`, the job `images` does the same steps (openspec change 261226-1421, PI2).
+    if: github.event_name == 'pull_request'
     needs: checks
     runs-on: ubuntu-latest
     steps:
@@ -119,3 +124,33 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks git --redact --exit-code 1
+
+  # Builds the images of the commit, tests them and pushes them. The commit SHA is the only tag
+  # (openspec change 261226-1421, PI1-PI4).
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks, journey, secrets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # .dockerignore must keep this file out of the image (SEC-07.9).
+      - run: echo "SECRET_MARKER=1" > apps/back/.env
+      - run: pnpm docker:build
+      - run: pnpm test:docker
+      - name: Sign in to the GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Push the tested images
+        run: |
+          for app in back front migrate; do
+            docker tag "template-$app" "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
+            docker push "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
+          done

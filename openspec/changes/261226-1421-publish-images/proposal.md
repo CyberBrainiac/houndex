@@ -1,6 +1,6 @@
 # 261226-1421 — Published images of each commit of main
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261226-1418 (the audit passes), 261226-1420 (`pnpm docker:build`, `stack.test.mjs`)
 Decisions: PI1–PI6 (`design.md` §1)

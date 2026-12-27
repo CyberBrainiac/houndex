@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 
 // Smoke tests of the container images (openspec change 261208-1526, DI12). Names come from
 // openspec/changes/261208-1526-docker-images/specs/container-images/spec.md.
-// Build the images first (README "Docker"). The CI job `docker` runs `pnpm test:docker`.
+// Build the images first (`pnpm docker:build`). The CI job `docker` runs `pnpm test:docker`.
 
 const run = promisify(execFile);
 const docker = (...args) => run('docker', args, { timeout: 60_000 });
@@ -128,5 +128,30 @@ describe('Stop of a container', { skip }, () => {
     assert.ok(['0', '143'].includes(code), `the exit code is ${code}`);
     assert.match(log, /Back is stopping \(SIGTERM\)/);
     assert.match(log, /Back stopped/);
+  });
+});
+
+// Test of change 261226-1421. Names come from
+// openspec/changes/261226-1421-publish-images/specs/container-images/spec.md.
+describe('Source of an image', { skip }, () => {
+  it('Images have the source label', async () => {
+    for (const image of [
+      'template-back',
+      'template-front',
+      'template-migrate',
+    ]) {
+      const { stdout } = await docker(
+        'inspect',
+        '--format',
+        '{{index .Config.Labels "org.opencontainers.image.source"}}',
+        image,
+      );
+
+      assert.equal(
+        stdout.trim(),
+        'https://github.com/CyberBrainiac/houndex',
+        image,
+      );
+    }
   });
 });
