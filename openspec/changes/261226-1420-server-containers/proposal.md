@@ -1,6 +1,6 @@
 # 261226-1420 — Containers of the server
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261226-1419 (`API_INTERNAL_URL`)
 Decisions: SC1–SC12 (`design.md` §1)

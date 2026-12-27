@@ -100,8 +100,7 @@ jobs:
           node-version-file: .nvmrc
       # .dockerignore must keep this file out of the image (SEC-07.9).
       - run: echo "SECRET_MARKER=1" > apps/back/.env
-      - run: docker build -f apps/back/Dockerfile -t template-back .
-      - run: docker build -f apps/front/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:3000 -t template-front .
+      - run: pnpm docker:build
       - run: pnpm test:docker
 
   secrets:

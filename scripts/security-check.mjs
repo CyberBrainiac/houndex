@@ -363,6 +363,10 @@ async function checkConfig(root, files, out) {
   // The container image checks (openspec change 261208-1526, DI4, DI5, DI7).
   await checkImages(root, files, error);
 
+  // The compose file of the server (openspec change 261226-1420, SC1, SC2, SC5).
+  const compose = await readText(root, COMPOSE_FILE);
+  if (compose !== undefined) checkCompose(compose, error);
+
   // The CI config checks (openspec change 261207-1145, CI6). They run only when workflows exist.
   const workflows = files.filter((f) =>
     /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f),
@@ -397,7 +401,13 @@ async function checkConfig(root, files, out) {
     if (!secretScan)
       error('SEC-07.1', '.github/workflows', 1, 'no workflow runs gitleaks');
     // SEC-06.14: Dependabot proposes the updates (openspec change 261208-1524, DU7).
-    await checkDependabot(root, workspace, error, files.filter(isDockerfile));
+    await checkDependabot(
+      root,
+      workspace,
+      error,
+      files.filter(isDockerfile),
+      compose !== undefined,
+    );
     // SEC-06.4: an unreviewed install script stops pnpm install.
     if (!/^strictDepBuilds:\s*true\s*$/m.test(workspace ?? '')) {
       error(
@@ -442,6 +452,40 @@ export function dependabotEntries(text) {
 
 /** True for a Dockerfile of an app, for example `apps/back/Dockerfile`. */
 const isDockerfile = (file) => /^apps\/[^/]+\/Dockerfile$/.test(file);
+
+const COMPOSE_FILE = 'deploy/compose.yaml';
+
+/** SEC-05.12 and SEC-06.15 for the compose file of the server. */
+function checkCompose(text, error) {
+  // A comment is not a setting.
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/(^|\s)#.*$/, ''));
+  lines.forEach((line, i) => {
+    if (
+      /^\s*ports:|network_mode:\s*['"]?host|privileged:\s*true|docker\.sock/.test(
+        line,
+      )
+    ) {
+      error('SEC-05.12', COMPOSE_FILE, i + 1, line.trim());
+    }
+    const image = /^\s*image:\s*['"]?([^\s'"]+)/.exec(line)?.[1];
+    if (
+      image !== undefined &&
+      !image.startsWith('${HOUNDEX_IMAGES') &&
+      !image.includes('@sha256:')
+    ) {
+      error('SEC-06.15', COMPOSE_FILE, i + 1, line.trim());
+    }
+  });
+  const settings = lines.join('\n');
+  if (!/cap_drop:\s*\[\s*['"]?ALL['"]?\s*\]/.test(settings)) {
+    error('SEC-05.12', COMPOSE_FILE, 1, 'cap_drop: [ALL] is missing');
+  }
+  if (!settings.includes('no-new-privileges:true')) {
+    error('SEC-05.12', COMPOSE_FILE, 1, 'no-new-privileges:true is missing');
+  }
+}
 
 /** SEC-05.11, SEC-06.15 and SEC-07.9 for each Dockerfile of an app. */
 async function checkImages(root, files, error) {
@@ -495,9 +539,16 @@ async function checkImages(root, files, error) {
 
 /**
  * SEC-06.14: npm and github-actions updates, with a cooldown of minimumReleaseAge or more,
- * and a docker entry for the folder of each Dockerfile (openspec change 261208-1526, DI12).
+ * a docker entry for the folder of each Dockerfile (openspec change 261208-1526, DI12), and
+ * a docker-compose entry for the compose file (openspec change 261226-1420, SC5).
  */
-async function checkDependabot(root, workspace, error, dockerfiles = []) {
+async function checkDependabot(
+  root,
+  workspace,
+  error,
+  dockerfiles,
+  hasCompose,
+) {
   const file = '.github/dependabot.yml';
   const text = await readText(root, file);
   if (text === undefined) {
@@ -519,6 +570,15 @@ async function checkDependabot(root, workspace, error, dockerfiles = []) {
     if (!new RegExp(`['"]${folder}['"]`).test(docker)) {
       error('SEC-06.14', file, 1, `no "docker" entry for ${folder}`);
     }
+  }
+  if (
+    hasCompose &&
+    !entries.some(
+      (e) =>
+        e.ecosystem === 'docker-compose' && /['"]\/deploy['"]/.test(e.text),
+    )
+  ) {
+    error('SEC-06.14', file, 1, 'no "docker-compose" entry for /deploy');
   }
   const age = Number(
     /^minimumReleaseAge:\s*(\d+)/m.exec(workspace ?? '')?.[1] ?? 0,

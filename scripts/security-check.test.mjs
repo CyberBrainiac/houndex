@@ -693,3 +693,86 @@ describe('Ignored audit warnings', () => {
     );
   });
 });
+
+// Tests of change 261226-1420. Names come from
+// openspec/changes/261226-1420-server-containers/specs/security-checks/spec.md.
+
+const COMPOSE = 'deploy/compose.yaml';
+const GOOD_COMPOSE = [
+  'services:',
+  '  caddy:',
+  `    image: caddy:2.11.9-alpine@sha256:${'a'.repeat(64)}`,
+  '    cap_drop: [ALL]',
+  "    security_opt: ['no-new-privileges:true']",
+  '',
+].join('\n');
+
+/** The errors of the rule for a folder with this compose file and these other files. */
+async function composeErrors(rule, compose, files = {}) {
+  const root = await folderWith({ [COMPOSE]: compose, ...files });
+  return (await runChecks(root)).errors.filter((f) => f.rule === rule);
+}
+
+describe('Compose file checks', () => {
+  it('Published port is an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      `${GOOD_COMPOSE}    ports: ['80:80']\n`,
+    );
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, COMPOSE);
+    assert.equal(errors[0].line, 6);
+  });
+
+  it('Docker socket is an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      `${GOOD_COMPOSE}    volumes: ['/var/run/docker.sock:/var/run/docker.sock']\n`,
+    );
+
+    assert.equal(errors.length, 1);
+  });
+
+  it('Missing limits of the rights are an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      GOOD_COMPOSE.replace('    cap_drop: [ALL]\n', ''),
+    );
+
+    assert.equal(errors.length, 1);
+  });
+
+  it('Compose image without a digest is an error (SEC-06.15)', async () => {
+    const errors = await composeErrors(
+      'SEC-06.15',
+      GOOD_COMPOSE.replace(/@sha256:a+/, ''),
+    );
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, COMPOSE);
+  });
+
+  it('Compose file without update config is an error (SEC-06.14)', async () => {
+    const errors = await composeErrors('SEC-06.14', GOOD_COMPOSE, {
+      '.github/workflows/ci.yml': GOOD_CI,
+      'pnpm-workspace.yaml': GOOD_WORKSPACE,
+      '.github/dependabot.yml': `version: 2\nupdates:\n${NPM_ENTRY}\n${ACTIONS_ENTRY}\n`,
+    });
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, '.github/dependabot.yml');
+  });
+
+  it('Compose file of the repository passes (SEC-05.12)', async () => {
+    await readFile(join(REPO, COMPOSE), 'utf8');
+
+    const { errors } = await runChecks(REPO);
+
+    const rules = ['SEC-05.12', 'SEC-06.14', 'SEC-06.15'];
+    assert.deepEqual(
+      errors.filter((f) => rules.includes(f.rule)),
+      [],
+    );
+  });
+});

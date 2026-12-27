@@ -80,15 +80,7 @@ Other tools (psql, an IDE) can use a manual tunnel: `ssh -N -L 15432:127.0.0.1:5
 
 ### Access from a container
 
-A container that connects to PostgreSQL needs this in the compose file:
-
-```yaml
-services:
-  back:
-    env_file: /srv/houndex/secrets/postgres.env
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
-```
+A container that connects to PostgreSQL needs `postgres.env` as its `env_file`, and `host.docker.internal:host-gateway` in `extra_hosts`. [`deploy/compose.yaml`](../deploy/compose.yaml) shows both. Its network has the fixed range `172.30.0.0/24`, which is inside the range that the firewall and `pg_hba.conf` allow.
 
 Backups are not set up yet.
 

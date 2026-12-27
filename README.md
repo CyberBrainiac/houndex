@@ -345,7 +345,19 @@ A customer gets one digest a day at most. To send one more today, delete the row
 
 ## 🐳 Docker
 
-Each app has a Dockerfile (`apps/back/Dockerfile`, `apps/front/Dockerfile`). Build the images from the repository root. Next.js puts `NEXT_PUBLIC_API_URL` into the front code at build time, so it is a build argument, and each API URL needs its own front image.
+Build the three images of the server and test them. The test starts the containers of `deploy/compose.yaml` with an empty PostgreSQL:
+
+```bash
+pnpm docker:build
+```
+
+```bash
+pnpm test:docker
+```
+
+CI does the same for each pull request. After a merge into `main`, CI also pushes the images to `ghcr.io/cyberbrainiac`, with the commit SHA as the tag ([`docs/deployment.md`](docs/deployment.md)).
+
+To run one app alone, build its Dockerfile (`apps/back/Dockerfile`, `apps/front/Dockerfile`) from the repository root. Next.js puts `NEXT_PUBLIC_API_URL` into the front code at build time, so it is a build argument, and each API URL needs its own front image.
 
 ```bash
 docker build -f apps/back/Dockerfile -t template-back .
@@ -373,12 +385,6 @@ docker run --rm -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/hound
 
 ```bash
 docker run --rm -p 3001:3001 template-front
-```
-
-Check the built images (the CI job `docker` does the same):
-
-```bash
-pnpm test:docker
 ```
 
 ---

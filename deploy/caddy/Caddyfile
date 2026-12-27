@@ -1,0 +1,27 @@
+# The paths of the site (openspec change 261226-1420, SC9-SC11). Cloudflare gives the HTTPS.
+{
+	servers {
+		# `cloudflared` has a private address. Cloudflare writes the address of the visitor in
+		# CF-Connecting-IP. Without this line, a visitor could write another address in
+		# X-Forwarded-For and go around the rate limit (SEC-09.8).
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+:80 {
+	# The back app gets the path without /backend.
+	handle_path /backend/* {
+		reverse_proxy back:3000 {
+			header_up X-Forwarded-For {client_ip}
+			# Holds a request while the container starts again.
+			lb_try_duration 20s
+		}
+	}
+	handle {
+		reverse_proxy front:3001 {
+			header_up X-Forwarded-For {client_ip}
+			lb_try_duration 20s
+		}
+	}
+}

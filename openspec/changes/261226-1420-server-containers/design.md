@@ -31,11 +31,11 @@ flowchart LR
 
 ## 3. Settings
 
-| Service  | Settings                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| `back`   | `APP_VERSION=${HOUNDEX_COMMIT}`, `CORS_ORIGIN=https://houndex.online`, `TRUST_PROXY=1`, `LOG_FORMAT=json` |
-| `worker` | `APP_VERSION=${HOUNDEX_COMMIT}`, `LOG_FORMAT=json`                                                        |
-| `front`  | `API_INTERNAL_URL=http://back:3000`. The image sets `CSP_MODE=enforce`                                    |
+| Service  | Settings                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `back`   | `APP_VERSION=${HOUNDEX_COMMIT}`, `CORS_ORIGIN=https://houndex.online`, `TRUST_PROXY=1`, `LOG_FORMAT=json`                                   |
+| `worker` | `APP_VERSION=${HOUNDEX_COMMIT}`, `CORS_ORIGIN=https://houndex.online` for the links in the emails (change `261226-1415`), `LOG_FORMAT=json` |
+| `front`  | `API_INTERNAL_URL=http://back:3000`. The image sets `CSP_MODE=enforce`                                                                      |
 
 `SCRAPER_SITES` stays at its default for `back` and `worker`: all sites. The front container gets a health check with `GET /`, because the start page needs no session and no back app.
 

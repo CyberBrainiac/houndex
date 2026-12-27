@@ -13,6 +13,7 @@
     "security:check": "node scripts/security-check.mjs",
     "helpers:check": "node scripts/helpers-check.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "docker:build": "node scripts/docker/build.mjs",
     "test:docker": "node --test \"scripts/docker/*.test.mjs\""
   },
   "devDependencies": {
