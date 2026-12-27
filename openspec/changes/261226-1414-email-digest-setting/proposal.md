@@ -1,6 +1,6 @@
 # 261226-1414 — Setting of the email digest
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: none
 Decisions: NS1–NS7 (`design.md` §1)

@@ -53,7 +53,9 @@ export function AgentTokens() {
   });
   return (
     <>
-      <DemoNotice />
+      <DemoNotice>
+        Demo data: Houndex does not save the changes on this page yet.
+      </DemoNotice>
       <p>
         An AI agent uses a token to read your vacancies. It cannot change them.
         Give a token only to an agent that you trust.

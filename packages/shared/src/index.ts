@@ -23,6 +23,7 @@ export {
 } from './error-codes.js';
 export type { ErrorCode, ErrorDefinition } from './error-codes.js';
 export { HTTP_STATUS_MESSAGES } from './http-status-messages.js';
+export type { NotificationSettings } from './notification-settings.js';
 export type {
   ScrapeCycleState,
   ScrapeCycleStatus,

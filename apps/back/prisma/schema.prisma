@@ -286,8 +286,21 @@ model User {
   searchRequests SearchRequest[]
   // openspec change 261223-0916
   vacancies      UserVacancy[]
+  // openspec change 261226-1414
+  notifications  NotificationSetting?
 
   @@map("app_user")
+}
+
+// The notification settings of one customer (openspec change 261226-1414).
+model NotificationSetting {
+  userId           String    @id @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The time when the customer turned the digest on. Null: the digest is off (NS1).
+  emailDigestSince DateTime? @map("email_digest_since") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("notification_setting")
 }
 
 // The account of a customer at a sign-in provider (UA5). Each table with data of a customer

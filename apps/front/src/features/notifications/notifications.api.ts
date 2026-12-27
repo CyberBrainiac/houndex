@@ -1,42 +1,16 @@
-import { demoCall } from "@/lib/demo/demo-store";
+import type { NotificationSettings } from "@repo/shared";
+import { api } from "@/lib/api";
 
-// The data functions of the notifications (openspec change 261222-0657, SG3, SG4).
-
-export type DigestFrequency = "twice_a_day" | "once_a_day" | "every_two_days";
-
-export interface NotificationSettings {
-  telegramConnected: boolean;
-  emailDigest: boolean;
-  /** For Telegram and email. */
-  frequency: DigestFrequency;
-}
-
-export type DigestInput = Pick<
-  NotificationSettings,
-  "emailDigest" | "frequency"
->;
+// The calls to /notification-settings (openspec change 261226-1414, NS5).
 
 export function getNotificationSettings({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<NotificationSettings> {
-  return demoCall((store) => store.notificationSettings, signal);
+  return api.get("/notification-settings", { signal });
 }
 
 export function updateNotificationSettings(
-  input: DigestInput,
+  settings: NotificationSettings,
 ): Promise<NotificationSettings> {
-  return demoCall((store) => Object.assign(store.notificationSettings, input));
-}
-
-/** The change of the bot opens Telegram here, with a one-time code. */
-export function connectTelegram(): Promise<void> {
-  return demoCall((store) => {
-    store.notificationSettings.telegramConnected = true;
-  });
-}
-
-export function disconnectTelegram(): Promise<void> {
-  return demoCall((store) => {
-    store.notificationSettings.telegramConnected = false;
-  });
+  return api.put("/notification-settings", settings);
 }

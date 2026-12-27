@@ -3,6 +3,7 @@ import {
   type Account,
   type ChosenStatus,
   type ErrorCode,
+  type NotificationSettings,
   type ScrapeStatus,
   SEARCH_REQUEST_LIMITS,
   type SearchRequest,
@@ -36,6 +37,7 @@ export interface MockData {
   vacancies: VacancyDetails[];
   scrapeStatus: ScrapeStatus;
   searchProgress: SiteSearchProgress[];
+  notificationSettings: NotificationSettings;
 }
 
 export interface MockBackApp {
@@ -205,6 +207,7 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
     vacancies: [],
     scrapeStatus: { cycle: null, sites: [] },
     searchProgress: [],
+    notificationSettings: { emailDigest: false },
     ...first,
   });
   const requests: MockRequest[] = [];
@@ -229,6 +232,11 @@ export function createMockBackApp(first: Partial<MockData> = {}): MockBackApp {
       case "PUT /search-requests/:id":
       case "DELETE /search-requests/:id":
         return oneSearchRequest(data, id, request);
+      case "GET /notification-settings":
+        return success(data.notificationSettings);
+      case "PUT /notification-settings":
+        Object.assign(data.notificationSettings, body);
+        return success(data.notificationSettings);
       case "GET /search-progress":
         return success(data.searchProgress);
       case "GET /vacancies":

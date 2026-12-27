@@ -73,6 +73,19 @@ erDiagram
   }
 ```
 
+Notification settings:
+
+```mermaid
+erDiagram
+  app_user ||--o| notification_setting : "sets"
+
+  notification_setting {
+    uuid user_id PK, FK
+    timestamptz email_digest_since "null: the digest is off"
+    timestamptz updated_at
+  }
+```
+
 Vacancy and status:
 
 ```mermaid
@@ -248,6 +261,8 @@ All endpoints need a session. The `/admin` endpoints need the role `admin`. A mi
 | `GET /vacancies`                 | The feed. Filters: `status`, `minSalary`, `keyword`, `searchRequestId` | `261223-0917` |
 | `GET /vacancies/:id`             | All data of a vacancy and `foundBy`                                    | `261223-0917` |
 | `GET /applications`              | The vacancies with a status from `applied` to `rejected`               | `261223-0917` |
+| `GET /notification-settings`     | The choices of the customer for the digest                             | `261226-1414` |
+| `PUT /notification-settings`     | Turns the email digest on or off                                       | `261226-1414` |
 
 ## 6. Changes
 
@@ -273,11 +288,11 @@ flowchart LR
 
 ## 7. Not in these changes
 
-| Item                                                                                                                                                                                                                                                                                  | Where                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Sign-in, the session table and the auth library (SEC-04.1): draft in [`auth-architecture.md`](auth-architecture.md). Until then, all endpoints of section 5 answer `401`. In development, the session of the developer opens all endpoints (changes `261223-1259` and `261223-1514`). | The sign-in change                                                                           |
-| Notification settings (`notification_setting`) and the digests (`email_digest`)                                                                                                                                                                                                       | Changes `261226-1414` and `261226-1415` ([`mailer-architecture.md`](mailer-architecture.md)) |
-| Tokens of the AI agents (`agent_token`)                                                                                                                                                                                                                                               | MVP-14                                                                                       |
-| Count of the links to the original vacancy (`redirect_click`)                                                                                                                                                                                                                         | MVP-15                                                                                       |
-| Closing check of the vacancies with a status                                                                                                                                                                                                                                          | A later change ([`scraper-architecture.md`](scraper-architecture.md) §6.3)                   |
-| Check that a site key still works                                                                                                                                                                                                                                                     | A later change                                                                               |
+| Item                                                                                                                                                                                                                                                                                  | Where                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Sign-in, the session table and the auth library (SEC-04.1): draft in [`auth-architecture.md`](auth-architecture.md). Until then, all endpoints of section 5 answer `401`. In development, the session of the developer opens all endpoints (changes `261223-1259` and `261223-1514`). | The sign-in change                                                         |
+| The email digests (`email_digest`)                                                                                                                                                                                                                                                    | Change `261226-1415` ([`mailer-architecture.md`](mailer-architecture.md))  |
+| Tokens of the AI agents (`agent_token`)                                                                                                                                                                                                                                               | MVP-14                                                                     |
+| Count of the links to the original vacancy (`redirect_click`)                                                                                                                                                                                                                         | MVP-15                                                                     |
+| Closing check of the vacancies with a status                                                                                                                                                                                                                                          | A later change ([`scraper-architecture.md`](scraper-architecture.md) §6.3) |
+| Check that a site key still works                                                                                                                                                                                                                                                     | A later change                                                             |

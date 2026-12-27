@@ -25,6 +25,7 @@ import { PROCESS_NAME, ShutdownLog } from './common/lifecycle/shutdown-log.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { PrismaService } from './common/database/prisma.service.js';
 import { HealthModule } from './health/health.module.js';
+import { NotificationSettingModule } from './notification-setting/notification-setting.module.js';
 import { SiteFilterModule } from './site-filter/site-filter.module.js';
 import { SiteQueryModule } from './site-query/site-query.module.js';
 import { ManualCycleService } from './scrape/manual-cycle.service.js';
@@ -76,6 +77,8 @@ function createSessionVerifier(prisma: PrismaService): SessionVerifier {
     UserVacancyModule,
     // GET /vacancies, GET /vacancies/:id and GET /applications (openspec change 261223-0917).
     VacancyFeedModule,
+    // GET and PUT /notification-settings (openspec change 261226-1414).
+    NotificationSettingModule,
   ],
   // POST /admin/scrape-cycles (openspec change 261223-1300, MC1).
   controllers: [AppController, ScrapeCycleController],

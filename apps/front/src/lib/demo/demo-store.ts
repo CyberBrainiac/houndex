@@ -1,15 +1,15 @@
 import { wait } from "@repo/shared";
 import type { AgentToken } from "@/features/agent-access/agent-tokens.api";
-import type { NotificationSettings } from "@/features/notifications/notifications.api";
+import type { TelegramSettings } from "@/features/notifications/telegram.api";
 import { createDemoData } from "./demo-data";
 
-// The demo data of the browser: only the notifications and the agent tokens, which have no endpoint yet
-// (openspec changes 261222-0653, SP1, SP2; 261223-1515, RA8).
+// The demo data of the browser: only Telegram and the agent tokens, which have no endpoint yet
+// (openspec changes 261222-0653, SP1, SP2; 261223-1515, RA8; 261226-1414, NS6).
 // It stays in the memory of the page: a reload makes a new store.
 // Only the data functions of src/features/ use it. A back change replaces their bodies.
 
 export interface DemoStore {
-  notificationSettings: NotificationSettings;
+  telegram: TelegramSettings;
   agentTokens: AgentToken[];
 }
 

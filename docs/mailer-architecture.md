@@ -193,7 +193,7 @@ These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server
 | Change        | Result                                                                        | Built |
 | ------------- | ----------------------------------------------------------------------------- | ----- |
 | `261226-1413` | `EmailSender`, the Resend class, the log class, the error kinds               | yes   |
-| `261226-1414` | The setting of the digest: table, endpoints, a real form on the settings page | no    |
+| `261226-1414` | The setting of the digest: table, endpoints, a real form on the settings page | yes   |
 | `261226-1415` | The digest job, the template, the table `email_digest`                        | no    |
 | `261226-1416` | Unsubscribe: the endpoint, the page and the one-click route                   | no    |
 | `261226-1417` | The webhook for returned emails and complaints                                | no    |
