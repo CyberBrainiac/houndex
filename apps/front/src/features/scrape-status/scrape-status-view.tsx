@@ -5,11 +5,11 @@ import {
   type ScrapeCycleState,
   type ScrapeSiteState,
   type ScrapeSiteStatus,
+  siteName,
 } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorBlock } from "@/components/error-block";
 import { MUTED, TEXT_LINK } from "@/components/styles";
-import { siteName } from "@/features/vacancies/vacancy";
 import { getScrapeStatus } from "./scrape-status.api";
 
 const CYCLE_STATES: Record<ScrapeCycleState, string> = {

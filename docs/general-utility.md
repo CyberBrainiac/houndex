@@ -52,6 +52,7 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 | Function               | File                                               | What it does                                                                                                                                                               |
 | ---------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `collapseSpaces(text)` | `packages/shared/src/utils/string.ts`              | Replaces each run of white space with one space. It does not trim (whitespace, normalize).                                                                                 |
+| `escapeHtml(text)`     | `packages/shared/src/utils/string.ts`              | Replaces `&`, `<`, `>`, `"` and `'` with character references. The result is safe as the text of an HTML element and as the value of an attribute in quotes (escape, XSS). |
 | `htmlToText(html)`     | `apps/back/src/common/html.ts`                     | The text of the HTML: a line break after each block element, `- ` before each list item, decoded entities, no `script` or `style` (strip tags, plain text). Back app only. |
 | `sanitizeHtml(html)`   | `apps/front/src/lib/safe-content/sanitize-html.ts` | Keeps only text structure and web links of outside HTML (XSS, DOMPurify). Render the result only with `SafeHtml`.                                                          |
 
@@ -68,6 +69,7 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 | ------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `formatKyivDate(iso)`     | `packages/shared/src/utils/date.ts` | The day of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026` (format date).                                          |
 | `formatKyivDateTime(iso)` | `packages/shared/src/utils/date.ts` | The day and the time of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026, 10:05` (format date, clock).               |
+| `kyivDay(date)`           | `packages/shared/src/utils/date.ts` | The date of a time in `Europe/Kyiv` as `YYYY-MM-DD` (calendar day, date only).                                             |
 | `parseKyivDateTime(text)` | `packages/shared/src/utils/date.ts` | Reads a date and time with no offset as the local time of `Europe/Kyiv`, or returns `null` (time zone, local time to UTC). |
 
 ### 4.4 Arrays and objects

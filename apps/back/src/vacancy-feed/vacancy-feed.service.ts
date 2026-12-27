@@ -8,7 +8,13 @@ import {
   foundByJoinSql,
   vacancyNotFound,
 } from '../user-vacancy/vacancy-access.js';
-import { applicationsSql, feedSql, pageSql, totalSql } from './feed-sql.js';
+import {
+  applicationsSql,
+  feedSql,
+  foundBetweenSql,
+  pageSql,
+  totalSql,
+} from './feed-sql.js';
 import type { FeedFilters } from './feed-sql.js';
 import {
   DETAILS_COLUMNS,
@@ -39,6 +45,20 @@ export class VacancyFeedService {
   /** The vacancies with a status of an application. */
   applications(userId: string, page: PageQueryDto): Promise<VacancyPage> {
     return this.readPage(userId, applicationsSql(userId), page);
+  }
+
+  /**
+   * The new vacancies with their first find after `after` and not after `until`, for the digest
+   * (openspec change 261226-1415, ED4).
+   */
+  listFoundBetween(
+    userId: string,
+    after: Date,
+    until: Date,
+    take: number,
+  ): Promise<VacancyPage> {
+    const list = foundBetweenSql(userId, after, until, new Date());
+    return this.readPage(userId, list, { take, skip: 0 });
   }
 
   /** All data of one vacancy. It does not change the status (SEC-01.10). */

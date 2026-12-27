@@ -288,6 +288,8 @@ model User {
   vacancies      UserVacancy[]
   // openspec change 261226-1414
   notifications  NotificationSetting?
+  // openspec change 261226-1415
+  digests        EmailDigest[]
 
   @@map("app_user")
 }
@@ -301,6 +303,37 @@ model NotificationSetting {
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("notification_setting")
+}
+
+// openspec change 261226-1415
+enum EmailDigestStatus {
+  pending
+  sent
+  failed
+}
+
+// The email digest of one customer for one day (openspec change 261226-1415, design.md §2).
+model EmailDigest {
+  // Random (version 4): version 7 has the time in it, and the unsubscribe link uses the ID.
+  id         String            @id @default(uuid(4)) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The date in Kyiv.
+  day        DateTime          @db.Date
+  status     EmailDigestStatus @default(pending)
+  // The end of the digest period (ED3).
+  foundUntil DateTime          @map("found_until") @db.Timestamptz
+  // The EmailMessage, only for `pending`. `json` keeps the order of the keys: a retry must send
+  // the same bytes (ED5).
+  message    Json?             @db.Json
+  // The kind of the EmailError of a `failed` digest.
+  errorKind  String?           @map("error_kind") @db.VarChar(20)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  sentAt     DateTime?         @map("sent_at") @db.Timestamptz
+
+  // One digest a day, also when two jobs run (ED2).
+  @@unique([userId, day])
+  @@map("email_digest")
 }
 
 // The account of a customer at a sign-in provider (UA5). Each table with data of a customer

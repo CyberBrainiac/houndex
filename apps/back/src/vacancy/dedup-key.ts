@@ -1,4 +1,4 @@
-import { collapseSpaces } from '@repo/shared';
+import { collapseSpaces, kyivDay } from '@repo/shared';
 import type { PostingDraft } from '../scrape/engine/posting-draft.js';
 
 // The dedup key of a new posting: the same key on two sites is the same vacancy
@@ -13,14 +13,6 @@ const QUOTES = /[«»"'’‘“”„ʼ`]/g;
 const LEGAL_FORMS =
   /(?<![\p{L}\p{N}])(?:тов|тзов|фоп|пп|прат|пат|llc|inc|ltd|gmbh|corp|llp)(?![\p{L}\p{N}])/gu;
 
-/** The date in Kyiv time as `YYYY-MM-DD`. */
-const kyivDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Kyiv',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 function normalizeCompany(company: string): string {
   const text = company
     .toLowerCase()
@@ -32,14 +24,6 @@ function normalizeCompany(company: string): string {
 
 function normalizeTitle(title: string): string {
   return collapseSpaces(title.toLowerCase().replace(/[–—]/g, '-')).trim();
-}
-
-/** The date of the publication in Kyiv time, from the parts: the format of a locale can change. */
-function kyivDay(date: Date): string {
-  const parts = Object.fromEntries(
-    kyivDate.formatToParts(date).map((part) => [part.type, part.value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 /**

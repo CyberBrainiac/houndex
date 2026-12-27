@@ -73,16 +73,28 @@ erDiagram
   }
 ```
 
-Notification settings:
+Notification settings and email digests:
 
 ```mermaid
 erDiagram
   app_user ||--o| notification_setting : "sets"
+  app_user ||--o{ email_digest : "gets"
 
   notification_setting {
     uuid user_id PK, FK
     timestamptz email_digest_since "null: the digest is off"
     timestamptz updated_at
+  }
+  email_digest {
+    uuid id PK
+    uuid user_id FK "unique with day"
+    date day
+    enum status "pending, sent, failed"
+    timestamptz found_until
+    json message "only for pending"
+    varchar error_kind
+    timestamptz created_at
+    timestamptz sent_at
   }
 ```
 
@@ -291,7 +303,6 @@ flowchart LR
 | Item                                                                                                                                                                                                                                                                                  | Where                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Sign-in, the session table and the auth library (SEC-04.1): draft in [`auth-architecture.md`](auth-architecture.md). Until then, all endpoints of section 5 answer `401`. In development, the session of the developer opens all endpoints (changes `261223-1259` and `261223-1514`). | The sign-in change                                                         |
-| The email digests (`email_digest`)                                                                                                                                                                                                                                                    | Change `261226-1415` ([`mailer-architecture.md`](mailer-architecture.md))  |
 | Tokens of the AI agents (`agent_token`)                                                                                                                                                                                                                                               | MVP-14                                                                     |
 | Count of the links to the original vacancy (`redirect_click`)                                                                                                                                                                                                                         | MVP-15                                                                     |
 | Closing check of the vacancies with a status                                                                                                                                                                                                                                          | A later change ([`scraper-architecture.md`](scraper-architecture.md) §6.3) |

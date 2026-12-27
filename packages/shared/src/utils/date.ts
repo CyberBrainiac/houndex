@@ -64,6 +64,23 @@ export function parseKyivDateTime(text: string): Date | null {
   return new Date(asUtc - kyivOffsetMs(guess));
 }
 
+let dayFormat: Intl.DateTimeFormat | undefined;
+
+/** The date of a time in `Europe/Kyiv` as `YYYY-MM-DD` (calendar day, date only). */
+export function kyivDay(date: Date): string {
+  dayFormat ??= new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Kyiv',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  // From the parts: the format of a locale can change.
+  const parts = Object.fromEntries(
+    dayFormat.formatToParts(date).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 let dateText: Intl.DateTimeFormat | undefined;
 let timeText: Intl.DateTimeFormat | undefined;
 

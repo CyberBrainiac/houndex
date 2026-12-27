@@ -43,6 +43,7 @@ export { wait } from './utils/async.js';
 export {
   formatKyivDate,
   formatKyivDateTime,
+  kyivDay,
   parseKyivDateTime,
 } from './utils/date.js';
 export { errorType } from './utils/error.js';
@@ -51,10 +52,11 @@ export { parseId } from './utils/number.js';
 export { findPrototypeKey } from './utils/object.js';
 export { parseSalaryText } from './utils/salary.js';
 export type { SalaryCurrency, SalaryText } from './utils/salary.js';
-export { collapseSpaces } from './utils/string.js';
+export { collapseSpaces, escapeHtml } from './utils/string.js';
 export { safeHttpUrl, safeRedirectPath } from './utils/url.js';
 export { APPLICATION_STATUSES, VACANCY_STATUSES } from './vacancy-status.js';
 export type { ChosenStatus, VacancyStatus } from './vacancy-status.js';
+export { placeText, salaryText, siteName } from './vacancy-text.js';
 export type {
   Vacancy,
   VacancyDetails,

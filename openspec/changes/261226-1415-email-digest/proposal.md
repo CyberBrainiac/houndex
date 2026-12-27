@@ -1,6 +1,6 @@
 # 261226-1415 — Daily email digest
 
-Status: Tested
+Status: Implemented
 Type: Feature
 Depends on: 261226-1413 (`EmailSender`), 261226-1414 (`notification_setting`)
 Decisions: ED1–ED11 (`design.md` §1)

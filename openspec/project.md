@@ -48,6 +48,7 @@ The back app has the vacancy scrapers of 3 sites ([`../docs/scraper-architecture
 | `apps/back/src/common/database/`                | `DatabaseModule` (global) and `PrismaService`: the database client (change `261217-1318`)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `apps/back/src/common/queue/`                   | The job queue: `JobHandler`, `QueueService` (pg-boss in the schema `pgboss`), `QueueModule.forWorker()` of the worker and `QueueModule.forApi()` of the API (no connection until the first send), `QueueSender` to send a job (changes `261217-1319`, `261217-1325`)                                                                                                                                                                                                                                 |
 | `apps/back/src/common/email/`                   | `EmailModule` and `EMAIL_SENDER`: sends one finished email with Resend, or writes a log line with no API key. A failed send is an `EmailError` with a kind (change `261226-1413`)                                                                                                                                                                                                                                                                                                                    |
+| `apps/back/src/email-digest/`                   | `EmailDigestJob`: each day at 19:00, the worker sends the new vacancies to each customer with the digest on. `digest-template.ts` makes the email. `run-digest.ts` and `preview-digest.ts` are the scripts `email:digest` and `email:preview` (change `261226-1415`)                                                                                                                                                                                                                                 |
 | `apps/back/src/site-query/`                     | `SiteQueryModule`, `SiteQueryService`: the shared site queries, their normalization, hash and active list, `seedSiteQueries()` (change `261217-1324`) and `isFreshSiteQuery()` (change `261223-1516`)                                                                                                                                                                                                                                                                                                |
 | `apps/back/src/site-filter/`                    | `SiteFilterModule`: the site filter catalog, one row for each version. `GET /site-filters` for the form, `/admin/site-filters/:site` for the admin, `SiteFilterService.active()`, `paramsOf()` with the site keys for the scraper (change `261223-0913`), and `seedSiteFilterCatalogs()` with the first versions (change `261223-0912`)                                                                                                                                                              |
 | `apps/back/src/search-request/`                 | `SearchRequestModule`: the search requests of a customer, their division into site queries and the links with the history. `GET`, `POST /search-requests`, `GET`, `PUT`, `DELETE /search-requests/:id` (change `261223-0914`)                                                                                                                                                                                                                                                                        |
@@ -268,6 +269,14 @@ pnpm --filter back db:seed
 ```
 
 ```bash
+pnpm --filter back email:preview
+```
+
+```bash
+pnpm --filter back email:digest
+```
+
+```bash
 pnpm --filter front test
 ```
 
@@ -301,6 +310,8 @@ CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the l
 
 `test:db` runs the database tests against `DATABASE_URL` (the test database `houndex_test`) and stops when the variable is missing. `db:migrate` makes and applies a migration on the development database, `db:deploy` applies the migrations, `db:generate` makes the Prisma client again. `db:seed` builds the back app, pins the test site queries and writes the first version of the site filter catalogs; a second run changes nothing. The Prisma CLI reads `apps/back/.env` (README "Database").
 
+`email:preview` writes the digest email with example data to `apps/back/email-preview/digest.html` and sends nothing. `email:digest` runs the digest job one time now, with `apps/back/.env`: it sends real emails when `RESEND_API_KEY` has a value (README "Check the email digest").
+
 `helpers:check` compares `docs/general-utility.md` with the code. `security:check` runs the static and config checks of `docs/security.md` §11. `pnpm install` takes only package versions that are one day old or more (`minimumReleaseAge`, SEC-06.3).
 
 `test:journey` starts the mock back app, builds and starts the front app with `CSP_MODE=enforce`, and runs the journey tests in Chromium. Run `pnpm --filter front exec playwright install chromium` one time first. `PW_CHROMIUM_PATH` can point to an installed Chromium.
@@ -314,7 +325,7 @@ CI: `.github/workflows/ci.yml` runs the security check, the helpers check, the l
 | `PORT`                  | back  | `3000`                   | The port of the back app.                                                                                                                                                                                                                                    |
 | `DATABASE_URL`          | back  | no default               | The PostgreSQL URL (`postgresql://` or `postgres://`). The back app does not start with no value.                                                                                                                                                            |
 | `DATABASE_POOL_MAX`     | back  | `5`                      | The most connections of the Prisma pool of one process, 1–20.                                                                                                                                                                                                |
-| `CORS_ORIGIN`           | back  | `http://localhost:3001`  | The origin that CORS allows.                                                                                                                                                                                                                                 |
+| `CORS_ORIGIN`           | back  | `http://localhost:3001`  | The origin of the front app: the origin that CORS allows, and the start of the links in the emails. The API and the worker need it.                                                                                                                          |
 | `APP_VERSION`           | back  | `unknown`                | The version of the deploy in `GET /health`, for example the git commit.                                                                                                                                                                                      |
 | `LOG_FORMAT`            | back  | `text`                   | `json` writes each log entry as one JSON line for a log service.                                                                                                                                                                                             |
 | `TRUST_PROXY`           | back  | `0`                      | The number of proxies in front of the back app. The rate limit then counts the client IP address.                                                                                                                                                            |

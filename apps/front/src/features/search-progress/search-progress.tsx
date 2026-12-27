@@ -1,6 +1,5 @@
-import type { SiteSearchProgress } from "@repo/shared";
+import { type SiteSearchProgress, siteName } from "@repo/shared";
 import { CARD } from "@/components/styles";
-import { siteName } from "@/features/vacancies/vacancy";
 import { isSearching } from "./use-search-progress";
 
 /** The running search and the sites with a failed search (openspec change 261223-1516, PG6, PG8). */

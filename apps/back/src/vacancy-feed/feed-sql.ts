@@ -2,6 +2,7 @@ import { APPLICATION_STATUSES } from '@repo/shared';
 import type { VacancyStatus } from '@repo/shared';
 import type { PageQueryDto } from '../common/dto/page-query.dto.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { foundByJoinSql } from '../user-vacancy/vacancy-access.js';
 import { freshPostingSql } from '../vacancy/freshness.js';
 import { monthlySalaryUsdSql } from '../vacancy/salary-usd.js';
 
@@ -81,6 +82,29 @@ export function feedSql(
     LEFT JOIN currency_rate c ON c.currency = p.salary_currency
     LEFT JOIN user_vacancy uv ON uv.vacancy_id = p.vacancy_id AND uv.user_id = r.user_id
     WHERE ${Prisma.join(conditions, ' AND ')}`;
+}
+
+/**
+ * The IDs of the new vacancies of the feed with their first find in the period
+ * (openspec change 261226-1415, ED4). `after` is not in the period, and `until` is. The first find
+ * counts all links of the customer, so the same vacancy on a second site is not new again. An
+ * older match counts from the time of the link.
+ */
+export function foundBetweenSql(
+  userId: string,
+  after: Date,
+  until: Date,
+  now: Date,
+): Prisma.Sql {
+  return Prisma.sql`
+    SELECT hits.vacancy_id
+    FROM (${feedSql(userId, { status: 'new' }, now)}) AS hits
+    JOIN (
+      SELECT p.vacancy_id, min(greatest(m.created_at, l.created_at)) AS found_at
+      FROM vacancy_posting p ${foundByJoinSql(userId)}
+      GROUP BY p.vacancy_id
+    ) AS found USING (vacancy_id)
+    WHERE found.found_at > ${after} AND found.found_at <= ${until}`;
 }
 
 /** The IDs of the vacancies with a status of an application, also closed and old ones (VA8). */

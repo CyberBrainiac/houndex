@@ -309,6 +309,38 @@ These steps check the way from a new search request to the vacancies of the feed
 | The search is done, and the feed is empty.      | The pages in `apps/back/scraped-pages/`. A vacancy older than 14 days does not show, and `vacancy_posting` has it. The excluded words and the minimum salary also hide vacancies. |
 | A vacancy has wrong data.                       | The saved page of its site, and the adapter in `apps/back/src/scrape/sites/<site>/`.                                                                                              |
 
+### Check the email digest
+
+The worker sends the digest each day at 19:00 Kyiv time. These steps show it at once.
+
+**How it looks**, with example data and no database:
+
+```bash
+pnpm --filter back email:preview
+```
+
+Then open `apps/back/email-preview/digest.html` in a browser.
+
+**The whole way with a real email:**
+
+1. Do the steps of "Check the search flow", so that the feed has vacancies that you did not open.
+2. Open <http://localhost:3001/settings/notifications>, check `Send the digest to my email` and click `Save`.
+3. Run this SQL on the development database, with your address. The developer account has an example address, and a digest has only the vacancies found after you turned it on:
+
+   ```sql
+   UPDATE app_user SET email = '<your address>' WHERE email = 'developer@houndex.example';
+   UPDATE notification_setting SET email_digest_since = now() - interval '7 days';
+   ```
+
+4. Add your key to `apps/back/.env`: `RESEND_API_KEY=<key>`. With no key, the next step writes only a log line and sends nothing.
+5. Send the digest:
+
+   ```bash
+   pnpm --filter back email:digest
+   ```
+
+A customer gets one digest a day at most. To send one more today, delete the rows first: `DELETE FROM email_digest;`. When the log says `0 sent`, there is no new vacancy: the last 5 minutes before the run do not count.
+
 ---
 
 ## 🐳 Docker

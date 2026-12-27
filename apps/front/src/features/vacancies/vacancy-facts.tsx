@@ -1,7 +1,12 @@
-import { formatKyivDate, formatKyivDateTime, type Vacancy } from "@repo/shared";
+import {
+  formatKyivDate,
+  formatKyivDateTime,
+  placeText,
+  salaryText,
+  type Vacancy,
+} from "@repo/shared";
 import { MUTED } from "@/components/styles";
 import { SourceLinks } from "./source-links";
-import { placeText, salaryText } from "./vacancy";
 
 /** The parts that a card and the page of a vacancy both show (openspec change 261222-0654, design.md §3). */
 export function VacancyFacts({ vacancy }: { vacancy: Vacancy }) {

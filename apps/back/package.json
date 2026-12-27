@@ -23,6 +23,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "email:digest": "turbo run build --filter=back && NODE_ENV=development node --disable-proto=delete dist/email-digest/run-digest.js",
+    "email:preview": "turbo run build --filter=back && node --disable-proto=delete dist/email-digest/preview-digest.js",
     "db:seed": "turbo run build --filter=back && prisma db seed",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",

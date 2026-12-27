@@ -1,6 +1,5 @@
-import { safeHttpUrl, type VacancySource } from "@repo/shared";
+import { safeHttpUrl, siteName, type VacancySource } from "@repo/shared";
 import { TEXT_LINK } from "@/components/styles";
-import { siteName } from "./vacancy";
 
 /** The URL is outside data: a URL that is not safe shows only the name (SEC-03.6) (openspec change 261222-0654, VF7). */
 function SourceLink({

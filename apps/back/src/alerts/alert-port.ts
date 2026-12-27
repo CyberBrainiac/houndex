@@ -1,6 +1,6 @@
 import type { SiteId } from '../site-query/site-query.types.js';
 
-// The port of the scraper alerts (openspec change 261217-1355, AL1, AL3). The scraper knows
+// The port of the alerts of the worker (openspec change 261217-1355, AL1, AL3). A job knows
 // only the port; the admin alert channel of a later change reads the outbox.
 
 /** The events of design.md §3. A later change adds its event here. */
@@ -11,7 +11,9 @@ export type AlertType =
   | 'cycle.degraded'
   | 'job.dead'
   // The stale check (openspec change 261217-1357, ST7).
-  | 'job.stale';
+  | 'job.stale'
+  // The email digest (openspec change 261226-1415, ED6).
+  | 'email.stopped';
 
 export type AlertLevel = 'critical' | 'warning';
 
