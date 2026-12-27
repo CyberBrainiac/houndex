@@ -1,6 +1,6 @@
 # 261226-1423 — Release from GitHub
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261226-1421 (the published images), 261226-1422 (`gate.sh`)
 Decisions: DW1–DW7 (`design.md` §1)

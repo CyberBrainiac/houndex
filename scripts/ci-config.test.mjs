@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 
-// Tests of the GitHub workflows (openspec change 261226-1421). Names come from
-// openspec/changes/261226-1421-publish-images/specs/container-images/spec.md.
+// Tests of the GitHub workflows (openspec changes 261226-1421 and 261226-1423). Names come from
+// openspec/changes/261226-1421-publish-images/specs/container-images/spec.md and
+// openspec/changes/261226-1423-deploy-workflow/specs/release/spec.md.
 
 /** The text of a workflow with no comment lines. */
 async function workflow(name) {
@@ -88,5 +90,90 @@ describe('CI runs of main', () => {
       block(ci, 'concurrency'),
       /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
     );
+  });
+});
+
+const deploy = await workflow('deploy.yml');
+/** The text of each step of `deploy.yml`. */
+const steps = (block(deploy, 'steps') ?? '').split(/^ {6}- /m).slice(1);
+
+describe('Release after a merge', () => {
+  it('Release needs the images', () => {
+    assert.match(job('deploy'), /^ {4}needs: images$/m);
+    assert.match(
+      job('deploy'),
+      /gh workflow run deploy\.yml .*--ref main .*commit=\$GITHUB_SHA/,
+    );
+  });
+
+  it('Variable turns the release off', () => {
+    assert.match(job('deploy'), /^ {4}if: vars\.DEPLOY_ENABLED == 'true'$/m);
+  });
+
+  it('Release job has one permission (SEC-06.8)', () => {
+    assert.equal(block(job('deploy'), 'permissions')?.trim(), 'actions: write');
+  });
+});
+
+describe('Release by hand', () => {
+  it(
+    'Wrong commit stops before the connection',
+    { skip: process.platform === 'win32' ? 'the step needs Bash' : false },
+    async () => {
+      const script = steps[0].slice(
+        steps[0].indexOf('run: |') + 'run: |'.length,
+      );
+      /** The exit code of the first step with this commit. */
+      const codeFor = (commit) =>
+        new Promise((resolve) =>
+          execFile(
+            'bash',
+            ['-e', '-c', script],
+            { env: { PATH: process.env.PATH, COMMIT: commit } },
+            (error) => resolve(error ? error.code : 0),
+          ),
+        );
+
+      for (const commit of ['', 'main', 'a'.repeat(39)]) {
+        assert.equal(await codeFor(commit), 1, commit);
+      }
+      assert.equal(await codeFor('a'.repeat(40)), 0);
+      assert.ok(!steps[0].includes('ssh'));
+    },
+  );
+
+  it('Running release is not cancelled', () => {
+    const concurrency = block(deploy, 'concurrency') ?? '';
+
+    assert.match(concurrency, /group: deploy-production$/m);
+    assert.match(concurrency, /cancel-in-progress: false$/m);
+  });
+
+  it('Public address is checked last', () => {
+    const last = steps.at(-1) ?? '';
+
+    assert.match(last, /https:\/\/houndex\.online\/backend\/health/);
+    assert.match(last, /"\$version" == "\$COMMIT"/);
+  });
+});
+
+describe('Safe connection to the server', () => {
+  it('Secrets come from the environment (SEC-07.1)', () => {
+    assert.match(deploy, /^ {4}environment: production$/m);
+    for (const name of ['HOST', 'PORT', 'SSH_KEY', 'KNOWN_HOSTS']) {
+      assert.ok(deploy.includes(`secrets.DEPLOY_${name}`), name);
+    }
+    assert.doesNotMatch(deploy, /\d+\.\d+\.\d+\.\d+/);
+  });
+
+  it('Other host key is refused', () => {
+    assert.match(deploy, /StrictHostKeyChecking=yes/);
+    assert.match(deploy, /HostKeyAlias=houndex/);
+  });
+
+  it('Workflow uses no action (SEC-06.8)', () => {
+    assert.match(deploy, /^permissions: \{\}$/m);
+    assert.doesNotMatch(deploy, /uses:/);
+    assert.doesNotMatch(deploy, /: write/);
   });
 });

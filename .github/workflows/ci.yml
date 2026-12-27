@@ -1,5 +1,5 @@
 # CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526; test database: 261217-1318;
-# job images: 261226-1421).
+# job images: 261226-1421; job deploy: 261226-1423).
 # Each `uses:` is pinned to a commit SHA, with the version as a comment (SEC-06.8).
 name: CI
 
@@ -154,3 +154,17 @@ jobs:
             docker tag "template-$app" "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
             docker push "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
           done
+
+  # Starts deploy.yml with the new commit. The variable DEPLOY_ENABLED of the repository turns the automatic
+  # release on and off (openspec change 261226-1423, DW6, DW7).
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main --field "commit=$GITHUB_SHA"
