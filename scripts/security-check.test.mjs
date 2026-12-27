@@ -649,3 +649,47 @@ describe('Container image checks', () => {
     );
   });
 });
+
+// Tests of change 261226-1418. Names come from
+// openspec/specs/security-checks/spec.md, requirement "Ignored audit warnings".
+
+/** The errors of SEC-06.6 for a workspace file with these `audit.ignore` lines. */
+async function ignoreErrors(...lines) {
+  const root = await folderWith({
+    'pnpm-workspace.yaml': [
+      `${GOOD_WORKSPACE}audit:`,
+      '  ignore:',
+      ...lines.map((line) => `    ${line}`),
+      '',
+    ].join('\n'),
+  });
+  return (await runChecks(root)).errors.filter((f) => f.rule === 'SEC-06.6');
+}
+
+describe('Ignored audit warnings', () => {
+  it('Ignored warning with no reason is an error (SEC-06.6)', async () => {
+    const errors = await ignoreErrors('- GHSA-aaaa-bbbb-cccc');
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, 'pnpm-workspace.yaml');
+    assert.equal(errors[0].line, 5);
+  });
+
+  it('Ignored warning with a reason passes (SEC-06.6)', async () => {
+    const errors = await ignoreErrors(
+      '# No code calls the function with the hole.',
+      '- GHSA-aaaa-bbbb-cccc',
+    );
+
+    assert.deepEqual(errors, []);
+  });
+
+  it('Ignored warnings of the repository have a reason (SEC-06.6)', async () => {
+    const { errors } = await runChecks(REPO);
+
+    assert.deepEqual(
+      errors.filter((f) => f.rule === 'SEC-06.6'),
+      [],
+    );
+  });
+});

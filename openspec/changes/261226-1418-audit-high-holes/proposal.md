@@ -1,6 +1,6 @@
 # 261226-1418 — High security holes in three packages
 
-Status: Draft
+Status: Implemented
 Type: Bug fix
 Depends on: none
 Decisions: AH1–AH4 (`design.md` §1)

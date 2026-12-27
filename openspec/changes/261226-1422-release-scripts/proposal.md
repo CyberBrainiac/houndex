@@ -1,6 +1,6 @@
 # 261226-1422 — Release scripts of the server
 
-Status: Draft
+Status: Reviewed
 Type: Feature
 Depends on: 261226-1420 (`deploy/compose.yaml`), 261226-1421 (the published images)
 Decisions: RS1–RS10 (`design.md` §1)

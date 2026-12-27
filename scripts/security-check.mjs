@@ -186,6 +186,23 @@ function checkCode(file, text, out) {
   }
 }
 
+/**
+ * The ignored audit warnings (`- GHSA-...`) of pnpm-workspace.yaml with no comment of 10 or
+ * more characters in the line before (openspec change 261226-1418, AH4).
+ */
+function ignoredWarningsWithoutReason(workspace) {
+  const lines = workspace.split(/\r?\n/);
+  const found = [];
+  lines.forEach((line, i) => {
+    if (!/^\s*-\s*['"]?GHSA-/.test(line)) return;
+    const reason = /^\s*#\s*(.*)$/.exec(lines[i - 1] ?? '')?.[1] ?? '';
+    if (reason.trim().length < 10) {
+      found.push({ line: i + 1, text: `${line.trim()} has no reason` });
+    }
+  });
+  return found;
+}
+
 /** The config checks of design.md §2.2 (SS3). A missing file gives no finding. */
 async function checkConfig(root, files, out) {
   const error = (rule, file, line, text) =>
@@ -240,6 +257,11 @@ async function checkConfig(root, files, out) {
         'minimumReleaseAge is missing or below 1440',
       );
     }
+  }
+
+  // SEC-06.6: each ignored audit warning has a reason (openspec change 261226-1418, AH4).
+  for (const { line, text } of ignoredWarningsWithoutReason(workspace ?? '')) {
+    error('SEC-06.6', 'pnpm-workspace.yaml', line, text);
   }
 
   // SEC-06.5: no open dependency version.
