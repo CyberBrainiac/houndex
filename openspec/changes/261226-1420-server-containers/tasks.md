@@ -46,4 +46,4 @@ pnpm test:docker
 
 Before the code, 5 of the 6 scenarios of `security-checks` and all scenarios of `server-containers` failed for the expected reason. The scenario of the repository cannot fail before the check exists. After the code, on 2026-12-27: script tests 60 passed, Docker tests 15 passed, `pnpm security:check` 0 errors.
 
-Open: the memory of the containers on the real server, after the first release.
+On the real server, on 2026-12-28, a few minutes after the first release: worker 104 of 512 MiB, front 71 of 384, back 68 of 384, Caddy 53 of 128, `cloudflared` 37 of 128. The server had 1186 of 1966 MB available and used no swap. The scraper had no run yet.

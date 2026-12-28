@@ -88,7 +88,7 @@ Each release saves a copy of the database in `/srv/houndex/backups/` and keeps t
 
 | Item         | State                                                                                                                                                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, 80/tcp, 443/tcp, and 5432/tcp from `172.16.0.0/12` (Docker).                                                                                          |
+| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, and 5432/tcp from `172.16.0.0/12` (Docker). The site needs no open port, because it uses the tunnel.                                                  |
 | `fail2ban`   | Jail `sshd` on the SSH port: 5 failed logins in 10 minutes give a ban of 1 hour (action `ufw`). `/etc/fail2ban/jail.local` sets `journalmatch` to `ssh.service`, because Ubuntu 24.04 names the unit `ssh`, not `sshd`. |
 | SSH password | Password login is still on. Key login works for `root` and `deploy`.                                                                                                                                                    |
 
@@ -101,7 +101,6 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 ## 7. Open items
 
 - SSH password login off (key login only), after the developer agrees.
-- Close ports 80 and 443 in `ufw`: the site uses the tunnel ([`deployment.md`](deployment.md) §6, step 10).
 - PostgreSQL backups in another place (for example a daily `pg_dump` to off-server storage). A release makes a copy on this server only.
 - Monitoring of disk, memory and the containers.
 - journald retention for the worker log (`docs/scraper-architecture.md` §5.5): `deploy/setup.sh` sets it in the first setup.
