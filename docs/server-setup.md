@@ -2,7 +2,7 @@
 
 This page tells how the production server is set up: the packages, the users, Docker, PostgreSQL, the firewall and SSH. Read it before you write the deployment (Dockerfiles, compose file, CI/CD) or change the server.
 
-Status: initial setup done on 2026-12-14. The app is not deployed. The domain `houndex.online` exists since 2026-12-25. Its DNS is at Cloudflare, and it does not point to the server yet. How the app gets to this server is in [`deployment.md`](deployment.md).
+Status: initial setup done on 2026-12-14. The app runs on it since 2026-12-28, behind the Cloudflare Tunnel of `houndex.online`. How the app gets to this server is in [`deployment.md`](deployment.md).
 
 The repository is public. Do not write the server IP address, the SSH port or any password in this page or in other files of the repository.
 
@@ -101,7 +101,7 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 ## 7. Open items
 
 - SSH password login off (key login only), after the developer agrees.
-- The first release of the app, the tunnel of `houndex.online` and the GitHub deployment: [`deployment.md`](deployment.md) §6. After it, close ports 80 and 443 in `ufw`.
+- Close ports 80 and 443 in `ufw`: the site uses the tunnel ([`deployment.md`](deployment.md) §6, step 10).
 - PostgreSQL backups in another place (for example a daily `pg_dump` to off-server storage). A release makes a copy on this server only.
 - Monitoring of disk, memory and the containers.
 - journald retention for the worker log (`docs/scraper-architecture.md` §5.5): `deploy/setup.sh` sets it in the first setup.

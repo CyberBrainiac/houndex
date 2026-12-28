@@ -2,7 +2,7 @@
 
 This page describes how the domain `houndex.online` and its email are set up: who gives the DNS, how an email comes in, how an email goes out and how Cloudflare protects the site.
 
-Status (2026-12-26): the DNS and the email work. The site is not on the domain yet.
+Status (2026-12-28): the DNS, the email and the site on the domain work.
 
 This page is public. It has no server address, no key, no token and no personal email address. Keep it so.
 

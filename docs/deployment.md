@@ -2,7 +2,7 @@
 
 This page describes how Houndex gets from the branch `main` to the server and how to run it there: the release, the containers, the first setup, the rollback and the usual problems.
 
-Status (2026-12-28): **built, the images are in the registry, waits for the first setup of the server** (§6, from step 3). The OpenSpec changes `261226-1418` to `261226-1423` have the details. On a test computer, the release through SSH, a broken release and the restore of a database copy work. CI on `main` works. The real server, the tunnel and the workflow `deploy.yml` had no run yet.
+Status (2026-12-28): **live**. The first release reached the server on 2026-12-28, and `https://houndex.online` works through the tunnel. The OpenSpec changes `261226-1418` to `261226-1423` have the details. A broken release and the restore of a database copy were tried only on a test computer, not on the server.
 
 This page is public. It has no server address, no SSH port, no key, no token and no password. Keep it so.
 
