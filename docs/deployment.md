@@ -2,7 +2,7 @@
 
 This page describes how Houndex gets from the branch `main` to the server and how to run it there: the release, the containers, the first setup, the rollback and the usual problems.
 
-Status (2026-12-27): **built, waits for the first setup** (§6). The OpenSpec changes `261226-1418` to `261226-1423` have the details. On a test computer, the release through SSH, a broken release and the restore of a database copy work. The real server, the tunnel and GitHub Actions had no run yet.
+Status (2026-12-28): **built, the images are in the registry, waits for the first setup of the server** (§6, from step 3). The OpenSpec changes `261226-1418` to `261226-1423` have the details. On a test computer, the release through SSH, a broken release and the restore of a database copy work. CI on `main` works. The real server, the tunnel and the workflow `deploy.yml` had no run yet.
 
 This page is public. It has no server address, no SSH port, no key, no token and no password. Keep it so.
 
@@ -155,7 +155,7 @@ Do this one time, after the changes are done. Each command is one line for Power
 
 **Step 1. Protect `main`.** In GitHub, open **Settings → Rules → Rulesets → New branch ruleset**. Choose the target `main`. Turn on **Require a pull request before merging** and **Require status checks to pass**. Add the checks `checks`, `journey`, `docker` and `secrets`. For a project of one person, set the number of approvals to 0.
 
-**Step 2. Merge `development` into `main`.** The images go to the registry. The release does not start yet, because `DEPLOY_ENABLED` is not set. Then open **your GitHub profile → Packages**, and for `houndex-back`, `houndex-front` and `houndex-migrate` choose **Package settings → Change visibility → Public**.
+**Step 2. Merge `development` into `main`.** The images go to the registry. The release does not start yet, because `DEPLOY_ENABLED` is not set. GitHub refuses the first upload of each new package with `denied`. Open the CI run and choose **Re-run failed jobs** until the job `images` passes (3 times for the 3 packages). Then open **your GitHub profile → Packages** and check that `houndex-back`, `houndex-front` and `houndex-migrate` are public. If one is private, choose **Package settings → Change visibility → Public**.
 
 **Step 3. Save the tunnel token on the server.** After you start the command, paste the token and press Enter. The screen shows nothing.
 
@@ -208,6 +208,7 @@ ssh houndex 'ufw delete allow 80/tcp; ufw delete allow 443/tcp; ufw status'
 | The run stops at `pnpm audit`                   | A package has a new security hole. Update it in `development`                                                                                                     |
 | `Refused: the commit is not on main`            | The SHA is from another branch, or `main` was changed by force                                                                                                    |
 | `denied` or `unauthorized` when the images come | The packages are still private (§6, step 2)                                                                                                                       |
+| `denied` in the CI job `images`                 | The package is new: GitHub refuses its first upload. Choose **Re-run failed jobs** (§6, step 2)                                                                   |
 | `Host key verification failed`                  | `DEPLOY_KNOWN_HOSTS` does not start with the word `houndex`, or the server was installed again                                                                    |
 | `has no TUNNEL_TOKEN` in step 5 of §6           | The token is not on the server yet: do step 3 of §6                                                                                                               |
 | Error `1033` of Cloudflare on the site          | `cloudflared` does not run: look at its log. A wrong token gives `Provided Tunnel token is not valid`                                                             |
