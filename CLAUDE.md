@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Job Search Automation Tool keeps people informed about the latest vacancies on job aggregator platforms, saves company information and HR contacts, and helps to find people on LinkedIn. It is a pnpm + Turborepo monorepo with two apps: `apps/back` (NestJS 12, port 3000) and `apps/front` (Next.js 16 App Router + Tailwind CSS 4, port 3001). Types and error codes used by both apps live in `packages/shared` (`@repo/shared`). The back app uses PostgreSQL 18 through Prisma 7 (`PrismaService`, README "Database").
+Houndex collects the vacancies of job aggregator platforms into one feed and tracks the applications of a person. It is a pnpm + Turborepo monorepo with two apps: `apps/back` (NestJS 12, port 3000) and `apps/front` (Next.js 16 App Router + Tailwind CSS 4, port 3001). Types and error codes used by both apps live in `packages/shared` (`@repo/shared`). The back app uses PostgreSQL 18 through Prisma 7 (`PrismaService`, `docs/development.md` "Database").
 
 ## Read these first
 
@@ -13,6 +13,7 @@ Job Search Automation Tool keeps people informed about the latest vacancies on j
 | `openspec/project.md`             | Before any code work or any spec work. It holds the product, the stack, the repository map, the module anatomy and registration steps, the conventions, the commands and the known issues.                                                                                                |
 | `openspec/README.md`              | Before you read, write or implement a change. It holds the workflow, file formats, writing rules, validation checklist and glossary.                                                                                                                                                      |
 | `openspec/diagrams.md`            | Before you draw a diagram (Mermaid) in a spec, a design or a doc.                                                                                                                                                                                                                         |
+| `docs/development.md`             | Before you set up the project or the database on a PC, write a migration, sign in in development, start the scraper or the digest by hand, or name a branch or a commit. `README.md` only introduces the project: put developer steps here, not there.                                    |
 | `docs/claude-code-tools-setup.md` | For the Claude tools of this repository (TypeScript LSP, ast-grep, jq).                                                                                                                                                                                                                   |
 | `docs/security.md`                | Before you write or review code that touches input, auth, database access, outbound requests, dependencies, config or logs. It holds the security rules (`SEC-xx.y`), the reason and the check of each rule, and the review checklist.                                                    |
 | `docs/backend-error-handling.md`  | Before you work on errors or responses in the back app. It explains the implemented error handling (changes `261124-0853`, `261126-1154` to `261126-1156`).                                                                                                                               |
@@ -62,7 +63,7 @@ pnpm --filter back test               # Vitest unit tests (*.spec.ts)
 pnpm --filter back test app.controller    # one spec file (Vitest name filter)
 pnpm --filter back test:e2e           # Vitest + supertest (test/*.e2e-spec.ts)
 pnpm --filter back test:db            # database tests (test/*.db-spec.ts), need DATABASE_URL of houndex_test
-pnpm --filter back db:migrate --name <slug>   # new Prisma migration on the development database (+ down.sql, README "Database")
+pnpm --filter back db:migrate --name <slug>   # new Prisma migration on the development database (+ down.sql, docs/development.md "Migrations")
 pnpm --filter back db:deploy          # apply the migrations
 pnpm --filter front test              # Vitest unit tests of the front app (*.spec.ts)
 pnpm --filter front test:journey      # Playwright journey tests (journey/*.journey.ts)
@@ -81,6 +82,6 @@ pnpm --filter @repo/shared test       # Vitest unit tests of the shared helpers 
 
 ## Conventions
 
-- Commits: Conventional Commits `type(scope): description` (`README.md` "Commit Standards"). Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`. Scopes: `front`, `back`, `openspec`, `root`. End the subject with `(openspec <id>)` when the commit belongs to a change, for example `feat(back): add the vacancy search endpoint (openspec 261120-1432)`.
-- Branches: work branch is `development`; `main` is the release branch. Merge `development` into `main` with a pull request. Other branches are `type/short-description` with `feature/`, `bugfix/`, `hotfix/`, `refactor/`, `docs/` (`README.md` "Git Branching Convention").
+- Commits: Conventional Commits `type(scope): description` (`docs/development.md` "Commits"). Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`. Scopes: `front`, `back`, `openspec`, `root`. End the subject with `(openspec <id>)` when the commit belongs to a change, for example `feat(back): add the vacancy search endpoint (openspec 261120-1432)`.
+- Branches: work branch is `development`; `main` is the release branch. Merge `development` into `main` with a pull request. Other branches are `type/short-description` with `feature/`, `bugfix/`, `hotfix/`, `refactor/`, `docs/` (`docs/development.md` "Branches").
 - Formatting: back uses Prettier with single quotes and trailing commas. Markdown uses the root `.prettierrc` (`proseWrap: preserve`, code blocks are not changed); run `pnpm format:md`. Line endings are LF (`.gitattributes`).

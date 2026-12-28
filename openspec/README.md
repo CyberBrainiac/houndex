@@ -1,6 +1,6 @@
-# OpenSpec in Job Search Automation Tool
+# OpenSpec in Houndex
 
-This folder holds the specifications of Job Search Automation Tool: the back app and the front app. It uses a simplified OpenSpec process for one developer.
+This folder holds the specifications of Houndex: the back app and the front app. It uses a simplified OpenSpec process for one developer.
 
 - `specs/` holds the current requirements of each capability. The archive (section 9) adds the requirements of each finished change.
 - `changes/` holds the open changes. The `Description` section of each `proposal.md` tells what the change gives.

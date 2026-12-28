@@ -176,7 +176,7 @@ Both are secrets ([`domain-and-email-setup.md`](domain-and-email-setup.md) §6).
 | Real sending              | `email:digest` with an API key and your own address in the local account                                                                                                                                     | Yes            |
 | Returned email, complaint | The test addresses `bounced@resend.dev`, `complained@resend.dev`, `delivered@resend.dev` and `suppressed@resend.dev`. They do not hurt the reputation of the domain, but each one counts for the daily limit | To Resend only |
 
-README "Check the email digest" has the steps for a real email on your PC.
+[`development.md`](development.md#check-the-email-digest) has the steps for a real email on your PC.
 
 These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server that answers as the documentation of Resend tells. No request went to the real Resend:
 
