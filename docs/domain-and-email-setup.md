@@ -67,7 +67,7 @@ To add an address, make a new rule in Cloudflare: **Compute â†’ Email Service â†
 
 Resend sends the emails of the app from the subdomain `digest.houndex.online`.
 
-**Why a subdomain.** Mail services give each sending domain a reputation. If people mark digests as spam, only the subdomain suffers. Other types of email, for example a password restore, get their own subdomain later.
+**Why a subdomain.** Mail services give each sending domain a reputation. If people mark digests as spam, only the subdomain suffers. Other types of email, for example the codes of the sign-in, get their own subdomain later.
 
 **How a mail service knows that an email is real.** Three DNS records work together:
 

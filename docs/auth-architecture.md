@@ -1,24 +1,28 @@
 # Authentication and authorization
 
-This page is the research for the sign-in of Houndex. It shows how a person signs in, how the apps check each request, how a person restores or changes a password, and how each common attack is stopped. It covers MVP-06 of the business requirements document "Houndex MVP" (Google Drive).
+This page is the plan for the sign-in of Houndex. It shows how a person signs in, how the apps check each request, how a person restores or changes a password, and how each common attack is stopped. It covers MVP-06 of the business requirements document "Houndex MVP" (Google Drive).
 
-Status: **draft for review** (2026-12-24). Nothing of the sign-in is built. The facts about the code were checked on `development` at commit `98c60b4`. After the approval, OpenSpec changes hold the requirements (section 11).
+Status: **plan for review** (2026-12-28). The developer decided the two sign-in methods of the MVP (section 1). The other choices are recommendations, and section 12 lists the open ones. Nothing of the sign-in is built. The facts about the code were checked on `development` at commit `8b7bae1`. After the approval, OpenSpec changes hold the requirements (section 11.6).
 
 The security rules (`SEC-xx.y`) are in [`security.md`](security.md). This page does not repeat them. It shows how to apply them.
 
 ## 1. Summary
 
-| Question                              | Recommendation                                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| How does a person sign in?            | **Step 1 (MVP): only Google.** MVP-06 says this already. Step 2, later: email and password.                                                            |
-| How do the apps remember the person?  | A random token in the cookie `__Host-session`. PostgreSQL holds only the SHA-256 hash of the token. No JWT.                                            |
-| Who checks the rights?                | Only the back app, for each request: first the session, then the role, then the owner in the database query.                                           |
-| How does a person restore a password? | A link by email. It works one time and for 30 minutes. The new password ends all sessions.                                                             |
-| Which library?                        | `openid-client` for Google and `crypto.argon2` of Node.js for passwords. The session code is ours and small. Better Auth is the second choice (§11.3). |
+**Decided:** the MVP has two sign-in methods, and they come before the Telegram part.
 
-Why Google first: with no password in our database, nobody can steal, guess or restore one here. Step 1 also needs no email service. Sections 6 to 8 are ready for the day when passwords come.
+1. **Email and password.** A code by email proves that the mailbox belongs to the person.
+2. **Google.** No code, because Google already confirmed the email.
 
-**Your decisions are in section 12.**
+| Question                              | Answer                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| When does a person need the code?     | For a new account and for a forgotten password. **Not** at each sign-in: there the email and the password are enough.                                         |
+| How does the code work?               | 8 digits, 15 minutes, 5 tries, one use. It works only in the browser that asked for it.                                                                       |
+| How do the apps remember the person?  | A random token in the cookie `__Host-session`. PostgreSQL holds only the SHA-256 hash of the token. No JWT.                                                   |
+| Who checks the rights?                | Only the back app, for each request: first the session, then the role, then the owner in the database query.                                                  |
+| How does a person restore a password? | With the same code and the same page as for a new account. The new password ends all sessions.                                                                |
+| What if both methods have one email?  | One account, but only when Google is the owner of the mailbox (§4.2).                                                                                         |
+| What sends the emails?                | The mailer of the digest (`EmailSender`), from a new subdomain (§6.5).                                                                                        |
+| Which library?                        | `openid-client` for Google, `crypto.argon2` of Node.js for passwords, our own small code for the sessions and the email codes. Better Auth is second (§11.4). |
 
 ## 2. Terms
 
@@ -26,11 +30,13 @@ Why Google first: with no password in our database, nobody can steal, guess or r
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Authentication**   | The check of who the person is. The result is a session.                                                             |
 | **Authorization**    | The check of what this person can do. It runs for each request.                                                      |
-| **Password restore** | The person **forgot** the password and has no session. The proof is the access to the mailbox (§7).                  |
+| **Password restore** | The person **forgot** the password and has no session. The proof is the code from the mailbox (§7).                  |
 | **Password reset**   | The person **knows** the password, has a session and sets a new one in the settings (§8).                            |
 | **Token**            | A random text of 32 bytes from `crypto.randomBytes()`. Who has the token has the right, so it is as secret as a key. |
+| **HMAC**             | A hash with a secret key. Nobody can calculate it without the key, so it can also protect a short code.              |
 | **Hash**             | A one-way result of a function. The database holds the hash, so a stolen database gives no working token.            |
-| **Email link**       | A link in an email with a token. It works one time.                                                                  |
+| **Email code**       | 8 random digits in an email (also called OTP, one-time password). It proves that the person can read this mailbox.   |
+| **Flow token**       | A token in the cookie `__Host-email-code`. It ties an email code to the browser that asked for it.                   |
 
 Many sites call both password flows "reset". This page keeps two names, because the proof is different.
 
@@ -51,10 +57,12 @@ flowchart LR
   F -- "GET /me<br/>with the cookie" --> A
   A -- "session, roles, data" --> D
   A -- "code for a profile" --> G
+  D -- "email jobs" --> W["Worker"]
+  W -- "email code" --> R["Resend"]
 ```
 
 - **The back app decides.** The front app only hides pages and buttons. An attacker can call the API with no front app.
-- **One host.** The browser sends a `__Host-` cookie only to the exact host that set it. So both apps need one host in production, `houndex.online` and a path for the API. The front app has the route `/api/csp-report`, so the path of the API cannot be `/api` with no exception for this route.
+- **One host.** The browser sends a `__Host-` cookie only to the exact host that set it. So both apps have one host in production: the pages are at `https://houndex.online`, the API is at `https://houndex.online/backend` ([deployment](deployment.md)).
 - In development, `localhost:3000` and `localhost:3001` share the cookie, because a cookie does not depend on the port.
 
 What exists and what is new:
@@ -66,10 +74,14 @@ What exists and what is new:
 | `app_user`, `user_identity`, `UserAccountService.signIn(profile)`                               | Exists. Nothing calls `signIn()` yet.  |
 | `getSession()`, `requireSession()`, `requireAdmin()`, `signInTarget()` in the front app         | Exists                                 |
 | `SESSION_VERIFIER`: today `DevAdminVerifier` or `NoSessionVerifier`                             | **Replace** with a check in PostgreSQL |
-| The table `user_session`, the Google sign-in, the sign-out on the server                        | **New** (step 1)                       |
-| The passwords, the email links, the email service                                               | **New** (step 2)                       |
+| `EmailSender`, the queue and the worker ([mailer](mailer-architecture.md))                      | Exists. Only the digest uses them.     |
+| The table `user_session`, the sign-out on the server                                            | **New**                                |
+| The Google sign-in                                                                              | **New**                                |
+| The email codes, the passwords, their pages and emails                                          | **New**                                |
 
-## 4. Sign-in with Google (step 1)
+## 4. Sign-in with Google
+
+### 4.1 Flow
 
 The flow is the OpenID Connect authorization code flow with PKCE (SEC-04.14). The browser never gets a token of Google.
 
@@ -93,7 +105,7 @@ sequenceDiagram
   A->>G: code + code_verifier + client secret
   G-->>A: ID token
   A->>A: check signature, iss, aud, exp, nonce, email_verified
-  A->>D: signIn(profile): find or create the customer by sub
+  A->>D: signIn(profile): find the customer by sub (§4.2)
   A->>D: save the hash of a new session token
   A-->>B: cookie __Host-session, redirect to next
 ```
@@ -118,6 +130,40 @@ Rules for the code:
 5. The callback is a `GET` that writes data. This is an exception from SEC-01.10: the protocol needs it, and `state` protects it. `CrossSiteGuard` lets it through, because it is a `GET` navigation.
 6. Call `enableNonRepudiationChecks()` of `openid-client`. Without it, the library does not check the signature of the ID token, because the token comes directly from Google over HTTPS. The standard allows this, but the check costs almost nothing.
 7. The cookies need `SameSite=Lax`. With `Strict`, the browser does not send `__Host-oauth` when Google redirects back.
+8. The redirect URI comes from the config, because the back app does not know its public path `/backend`: `https://houndex.online/backend/auth/google/callback` in production, `http://localhost:3000/auth/google/callback` in development.
+9. The requests to Google go through `safeFetch()` (`customFetch` of `openid-client`), and the hosts of Google go into `ALLOWED_HOSTS`.
+
+### 4.2 The same email in both methods
+
+A person can make an account with a password today and click "Continue with Google" next month. They expect one account. But joining two accounts by the email is also a known way to steal an account. So the app joins them only when Google really owns the mailbox.
+
+```mermaid
+flowchart TD
+  S(["profile from Google"]) --> A{"email_verified<br/>is true?"}
+  A -- "yes" --> B{"sub is in<br/>user_identity?"}
+  A -- "no" --> X1(["error page"])
+  B -- "yes" --> R1(["sign in"])
+  B -- "no" --> C{"an account with a password<br/>has this email?"}
+  C -- "yes" --> D{"Google owns<br/>the mailbox?"}
+  C -- "no" --> N["make a new<br/>customer"]
+  N --> R3(["sign in"])
+  D -- "yes" --> J["add the identity<br/>to this customer"]
+  D -- "no" --> X2(["sign in with<br/>the password"])
+  J --> E["add the job of<br/>a notice email"]
+  E --> R2(["sign in"])
+```
+
+**Google owns the mailbox** in two cases: the address ends with `@gmail.com`, or the ID token has `email_verified: true` and the claim `hd` (a company mailbox in Google Workspace). For every other address, Google checked the email one time in the past, and the mailbox can have a new owner today. Google itself advises to ask for a password in this case.
+
+Why the join is safe: a password account exists only after a code from the same mailbox (§6.1). An attacker cannot prepare one for the email of a victim.
+
+More rules:
+
+- An account with the role `admin` never joins by itself.
+- The other direction does not join: a person with only a Google sign-in who asks for a code gets the email "You sign in with Google", with no code.
+- A Google sign-in updates `app_user.email` today. For an account with a password it must not, else the two emails become different.
+- The steps "find" and "make" run in one transaction with a lock on the email. Two first sign-ins at the same time then make one customer.
+- This changes the spec `user-account`: today the same email of another identity always makes another customer.
 
 ## 5. Session
 
@@ -175,53 +221,145 @@ stateDiagram-v2
 | Idle time     | 7 days   | 1 hour   | A person who looks for a job opens the app each few days. An admin session is worth more, so it follows AAL2. |
 
 - Cookie: `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain`, `Max-Age` of the absolute time.
-- Each sign-in makes a new token and deletes the old session of this browser (SEC-04.9). So an attacker cannot give a victim a known token (session fixation).
+- Each sign-in, also the first one after an email code, makes a new token and deletes the old session of this browser (SEC-04.9). So an attacker cannot give a victim a known token (session fixation).
 - **Sign-out has a gap today.** `endSession()` deletes only the cookie. The sign-in change must also call `POST /auth/sign-out`, which deletes the row (SEC-04.7). A stolen copy of the cookie then stops too.
 - The settings get a button `Sign out on all devices`.
 
-## 6. Password sign-in (step 2)
+## 6. Email and password
 
 ### 6.1 New account
 
-The sign-up form asks **only for the email**. The person sets the password after the click on the link.
+The first page asks **only for the email**. The second page asks for the code and the password together.
 
 ```mermaid
 sequenceDiagram
   actor U as Person
-  participant F as Front app
+  participant B as Browser
   participant A as Back app
+  participant D as PostgreSQL
   participant W as Worker
   participant M as Mailbox
 
-  U->>F: type the email
-  F->>A: POST /auth/email-link (email)
-  A->>W: job with the email
-  A-->>F: 202, always the same answer
-  F-->>U: "If the address is correct, you get an email"
-  W->>W: look for the account, make a token, save its hash
-  W->>M: link to set a password
-  U->>M: open the link
-  M->>F: open /set-password with the token
-  U->>F: type a new password
-  F->>A: POST /auth/set-password (token, password)
-  A->>A: check the token, create the customer
-  A-->>F: 204
-  F-->>U: page "Sign in"
+  U->>B: type the email
+  B->>A: POST /auth/email-code (email)
+  A->>D: save a row and a job, no look at the accounts
+  A-->>B: 202 + cookie __Host-email-code (15 minutes)
+  B-->>U: "If the address is correct, you get an email"
+  W->>D: look for the account, make a code, save its HMAC
+  W->>M: email with the code 1234 5678
+  U->>M: read the code
+  U->>B: type the code and a new password
+  B->>A: POST /auth/set-password (code, password) + cookie
+  A->>D: check the code (§6.2), create the customer
+  A-->>B: cookie __Host-session
+  B-->>U: signed in
 ```
 
-Why the password comes last: with a password in the first form, an attacker signs up with the email of a victim and with their own password. The victim gets the email, clicks "confirm", and the attacker has a password for the account of the victim. This attack has the name "account pre-hijacking". A study of 75 popular sites in 2022 found at least 35 with a hole of this type.
+**Why the password comes with the code, not before it.** With a password in the first form, an attacker signs up with the email of a victim and their own password. The victim gets the email and confirms it, and the attacker has a password for the account of the victim. This attack has the name "account pre-hijacking". A study of 75 popular sites in 2022 found at least 35 with a hole of this type. In this flow, no account and no password exist before the code is correct.
 
-The same endpoint and the same page also do the password restore (§7). One flow is easier to test than two.
+The form can also ask for the email and the password on the first page. Then the browser keeps the password in memory and sends it only with the code. The API stays the same.
 
 The worker chooses the email:
 
-| The address has            | Email                                                           |
-| -------------------------- | --------------------------------------------------------------- |
-| No account                 | Link to set a password (new account).                           |
-| An account with a password | Link to set a new password (restore).                           |
-| Only a Google sign-in      | "You sign in with Google", with a link to `/sign-in`. No token. |
+| The address has            | Email                                                          |
+| -------------------------- | -------------------------------------------------------------- |
+| No account                 | Code for a new account.                                        |
+| An account with a password | Code for a new password (restore, §7).                         |
+| Only a Google sign-in      | "You sign in with Google", with a link to `/sign-in`. No code. |
 
-### 6.2 Sign-in
+### 6.2 Check of the code
+
+```mermaid
+flowchart TD
+  S(["POST /auth/set-password"]) --> A{"password passes<br/>the rules of §6.4?"}
+  A -- "yes" --> B[("count one try on<br/>the row of the cookie")]
+  A -- "no" --> X1(["400, no try used"])
+  B --> C{"row is open and has<br/>tries left?"}
+  C -- "yes" --> D{"HMAC of the code<br/>is equal?"}
+  C -- "no" --> X2(["400, ask for<br/>a new code"])
+  D -- "yes" --> E["Argon2id of the<br/>new password"]
+  D -- "no" --> X3(["400, ask for<br/>a new code"])
+  E --> F["transaction: mark the code as used,<br/>save the password"]
+  F --> G{"new account?"}
+  G -- "yes" --> R1(["200 + session"])
+  G -- "no" --> R2(["200, no session,<br/>§7"])
+```
+
+The try is counted **before** the comparison, in **one** SQL statement. So 100 parallel requests cannot get more than 5 tries:
+
+```sql
+UPDATE email_code
+SET tries = tries + 1
+WHERE flow_hash = $1 AND used_at IS NULL AND expires_at > now() AND tries < 5
+RETURNING id, email, user_id, code_hash;
+```
+
+The transaction marks the row with `used_at IS NULL` in the `WHERE`, so two correct requests at the same time cannot both win. The text for a wrong, an old and a used code is the same: `The code is wrong or too old. Check it or ask for a new code.`
+
+### 6.3 Why each step
+
+| Step                                                                       | Problem that it solves                                                                                                                                                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The API only saves a row. The worker looks for the account.                | The answer and its time are the same for each email. Nobody can learn who has an account.                                                                                                     |
+| The code works only with the cookie of the browser.                        | An attacker cannot try codes for the flow of another person, and cannot use up the 5 tries of that person.                                                                                    |
+| 8 digits, not 6.                                                           | An attacker can start a flow of their own for the email of a victim and guess. With the limits below, one year of guessing opens an account with a chance of 0.02%. With 6 digits it is 1.8%. |
+| 5 tries for each code, 3 codes an hour and 10 a day for each address.      | These limits make the number above: 50 tries a day at most.                                                                                                                                   |
+| The database holds an HMAC with the secret `AUTH_CODE_SECRET`.             | 8 digits have only 100 million values. A plain hash of them is broken in seconds. Without the secret, a stolen backup gives no code.                                                          |
+| The worker makes the code, and the job has only the ID of the row.         | The code is in no queue table and in no log.                                                                                                                                                  |
+| The email goes to the address **from the database**, if an account exists. | The typed address can look the same and be another one, for example with an accent. In 2026, Better Auth had this hole (CVE-2026-150674).                                                     |
+| The email says: "Never tell this code to anybody."                         | A code can be asked for by phone or by a fake page. No site can fully stop this. A link has less of this risk (below).                                                                        |
+| Over the limit, the answer is the same and no email goes out.              | Nobody can fill the mailbox of another person, and the answer tells nothing.                                                                                                                  |
+
+The cost of the limit: a person who attacks an address for a whole day also stops the code emails to it for this day. The sign-in with the password still works.
+
+**Code or link?** Both are safe when they are built well.
+
+|                                   | Code (chosen)                | Link                                 |
+| --------------------------------- | ---------------------------- | ------------------------------------ |
+| Email on the phone, app on the PC | Works: type 8 digits         | Opens on the phone                   |
+| A mail service opens each link    | No problem                   | The page must not use up the token   |
+| Guessing                          | Possible, so it needs limits | Impossible (32 random bytes)         |
+| Fake page asks for it             | A person can type it there   | Harder: the link opens only our site |
+
+The rules allow a code: OWASP asks for 6 to 12 digits, NIST for 6 or more and at most 24 hours by email. SEC-04.12 asks for a random token of 32 bytes, so its text needs a small change: "or a code of 8 digits with 5 tries, tied to a flow token of 32 bytes".
+
+### 6.4 How to store a password
+
+| Rule                | Value                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Function            | Argon2id: 19 MiB of memory, 2 passes, 1 lane (OWASP minimum). Salt of 16 random bytes for each password.                                                      |
+| Code                | `crypto.argon2()` of Node.js (since 24.7, the project uses 26). No new package.                                                                               |
+| Cost                | 23 ms for one hash in a cloud container with Node 26.14. Measure it again on the server. Four hashes at the same time use about 76 MiB of its 2 GB of memory. |
+| Stored text         | The parameters, the salt and the hash. After a change of the parameters, the next sign-in writes a new hash.                                                  |
+| Length              | 15 to 128 characters. No rules such as "one digit". No change by date. Paste works.                                                                           |
+| Known bad passwords | Ask the free Pwned Passwords API with the first 5 characters of the SHA-1 hash. The password does not leave the back app.                                     |
+
+**15 characters, not 8.** SEC-04.8 has 8 as the minimum. The final NIST SP 800-63B-4 asks for 15 when the password is the only proof, and OWASP says the same. Passwords are now in the MVP, so I recommend to change the rule with the password change (section 12).
+
+If the Pwned Passwords API does not answer, the app accepts the password and logs a warning. This check is a help, and its failure must not stop a password restore.
+
+### 6.5 Emails of the sign-in
+
+The mailer of the digest has all the main parts. "Reuse" means no change.
+
+| Part                                             | State                                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EmailSender`, `EmailError`, `ResendEmailSender` | Reuse                                                                                                                                                                              |
+| Queue, worker, alert `email.stopped`             | Reuse, with a new queue `auth-email`                                                                                                                                               |
+| `escapeHtml()`, the look of the digest template  | Reuse, with new short templates                                                                                                                                                    |
+| Webhook for returned emails                      | Reuse. It turns off the digest of the address.                                                                                                                                     |
+| Sender                                           | **New:** `Houndex <sign-in@account.houndex.online>`. A spam complaint about a digest then does not hurt the codes. You add the domain in Resend and its DNS records in Cloudflare. |
+| Resend API key                                   | **Change:** the key of today can send only from `digest.houndex.online`. Make one "sending only" key for all domains.                                                              |
+| Unsubscribe headers                              | Not here. The person asked for this email.                                                                                                                                         |
+
+- **Emails:** code for a new account, code for a new password, "You sign in with Google", "Your password was changed", "Google was added to your account".
+- **Repeat after an error:** each try makes a new code and uses a new idempotency key (`email-code/<row ID>/<try>`). Two repeats at most, and none after the 15 minutes.
+- **Wrong addresses:** before the send, the worker checks that the domain can get emails (MX record). Resend can stop an account when more than 4% of the emails come back.
+- **Development:** with no `RESEND_API_KEY`, `LogEmailSender` logs only the subject. The code must not be in the log, so in development the worker writes the email to a file in a folder that Git ignores. In production, a missing key is an error in the log and an alert, never a file.
+
+**The daily limit is the main risk.** The free plan gives 100 emails a day for all types together. The digest runs at 19:00 in Kyiv and can use all that is left. After it, no code goes out until 02:00 (03:00 in summer), when the limit starts again. So the digest gets its own limit of 60 emails a day, and 40 stay for the sign-in. When this is not enough, the paid plan costs $20 a month for 50,000 emails (checked on 2026-12-28). The Google sign-in needs no email and always works.
+
+### 6.6 Sign-in with the password
 
 ```mermaid
 flowchart TD
@@ -242,93 +380,29 @@ flowchart TD
 - The text is always `Wrong email or password. After many wrong tries, wait 15 minutes or restore the password.` (SEC-04.3).
 - The limits count the email in the request, also when it has no account. So `429` tells nothing about the account.
 - The longer wait after 10 wrong tries (section 10, problem 2) is in the row of the account. During this wait, the answer is the same `401` after the same work, also for the correct password. Else the wait tells that the account exists.
-
-### 6.3 How to store a password
-
-| Rule                | Value                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Function            | Argon2id: 19 MiB of memory, 2 passes, 1 lane (OWASP minimum). Salt of 16 random bytes for each password.                                                      |
-| Code                | `crypto.argon2()` of Node.js (since 24.7, the project uses 26). No new package.                                                                               |
-| Cost                | 23 ms for one hash in a cloud container with Node 26.14. Measure it again on the server. Four hashes at the same time use about 76 MiB of its 2 GB of memory. |
-| Stored text         | The parameters, the salt and the hash. After a change of the parameters, the next sign-in writes a new hash.                                                  |
-| Length              | 15 to 128 characters. No rules such as "one digit". No change by date. Paste works.                                                                           |
-| Known bad passwords | Ask the free Pwned Passwords API with the first 5 characters of the SHA-1 hash. The password does not leave the back app.                                     |
-
-**15 characters, not 8.** SEC-04.8 has 8 as the minimum. The final NIST SP 800-63B-4 asks for 15 when the password is the only proof, and OWASP says the same. I recommend that step 2 changes the rule.
-
-If the Pwned Passwords API does not answer, the app accepts the password and logs a warning. This check is a help, and its failure must not stop a password restore.
+- No code by email here. A code at each sign-in uses up the limit of the emails, and NIST does not accept email as a second factor.
 
 ## 7. Password restore (the person forgot it)
 
-### 7.1 Flow
-
-```mermaid
-sequenceDiagram
-  actor U as Person
-  participant F as Front app
-  participant A as Back app
-  participant W as Worker
-  participant D as PostgreSQL
-  participant M as Mailbox
-
-  U->>F: "Forgot password", type the email
-  F->>A: POST /auth/email-link (email)
-  A->>D: add a job, no look at the accounts
-  A-->>F: 202, same answer for each email
-  W->>D: find the account by the email
-  W->>D: end the old links, save the hash of a new token
-  W->>M: email to the address from the database
-  U->>M: open the link
-  M->>F: open /set-password with the token
-  F->>F: read the token, remove it from the address bar
-  U->>F: type a new password
-  F->>A: POST /auth/set-password (token, password)
-  A->>D: one transaction (§7.2)
-  A-->>F: 204, no session
-  W->>M: "Your password was changed"
-  F-->>U: page "Sign in"
-```
-
-### 7.2 Check of the link
+The person clicks "Forgot password" and types the email. From here, it is the flow of §6.1: the same endpoints, the same page, the same check of the code. One flow is easier to test than two. The end is different:
 
 ```mermaid
 flowchart TD
-  S(["POST /auth/set-password"]) --> A{"password is long enough<br/>and not a known bad one?"}
-  A -- "yes" --> H["Argon2id of the<br/>new password"]
-  A -- "no" --> X1(["400, the link<br/>still works"])
-  H --> T["start a transaction"]
-  T --> C[("mark the token as used,<br/>only if it is new and in time")]
-  C --> D{"1 row changed?"}
-  D -- "yes" --> E["save the new hash"]
-  D -- "no" --> X2(["400, link is<br/>not valid"])
-  E --> G["delete all sessions and<br/>other links of the person"]
-  G --> K["commit, add the job<br/>of the notice email"]
-  K --> R(["204, no session"])
+  S(["code is correct,<br/>the account exists"]) --> T["start a transaction"]
+  T --> A["mark the code as used"]
+  A --> B["save the hash of<br/>the new password"]
+  B --> C["delete all sessions, end<br/>the other codes"]
+  C --> D["add the job of<br/>the notice email"]
+  D --> E["commit"]
+  E --> R(["200, no session,<br/>page Sign in"])
 ```
 
-The mark and the check are **one** SQL statement. Two requests with the same token at the same time cannot both win:
-
-```sql
-UPDATE email_link
-SET used_at = now()
-WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
-RETURNING user_id, email;
-```
-
-### 7.3 Why each step
-
-| Step                                                              | Problem that it solves                                                                                                                    |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| The API only adds a job. The worker looks for the account.        | The answer and its time are the same for each email. Nobody can learn who has an account.                                                 |
-| The email goes to the address **from the database**.              | The typed address can look the same and be another one, for example with an accent. In 2026, Better Auth had this hole (CVE-2026-150674). |
-| The link starts with an address from the config.                  | An attacker can change the `Host` header of the request. A link made from it sends the token to the site of the attacker.                 |
-| The token is after `#`.                                           | The browser does not send this part to a server. So the token is not in the log of the proxy and not in `Referer`.                        |
-| Opening the page does not use the token. Only the `POST` uses it. | Mail services open links to check them. Such a check must not use up the link.                                                            |
-| The database holds only the hash.                                 | A stolen backup gives no working links.                                                                                                   |
-| All sessions end.                                                 | If a thief had a session, it stops now (SEC-04.10).                                                                                       |
-| No automatic sign-in after it.                                    | OWASP asks for it. The person proves that they know the new password.                                                                     |
-| The notice email.                                                 | The owner sees a change that they did not make.                                                                                           |
-| The account is never locked by a request.                         | Else anybody can lock out another person.                                                                                                 |
+| Step                                                 | Problem that it solves                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| All sessions end.                                    | If a thief had a session, it stops now (SEC-04.10).                                    |
+| No automatic sign-in after it.                       | OWASP asks for it. The person proves that they know the new password.                  |
+| The notice email goes to the owner.                  | The owner sees a change that they did not make. NIST asks for it.                      |
+| A request for a code changes nothing in the account. | The old password works until the new one is saved. Nobody can lock out another person. |
 
 **The person lost the mailbox too.** No restore exists. The support does not change an email or a password by hand: this is the easiest way to steal an account with a good story. For a Google sign-in, Google restores the access.
 
@@ -341,20 +415,19 @@ flowchart TD
   S(["PUT /me/password"]) --> A{"has a session?"}
   A -- "yes" --> B{"current password<br/>is correct?"}
   A -- "no" --> X1(["401"])
-  B -- "yes" --> C{"new password passes<br/>the rules of §6.3?"}
+  B -- "yes" --> C{"new password passes<br/>the rules of §6.4?"}
   B -- "no" --> X2(["400, counts as<br/>a wrong try"])
   C -- "yes" --> D["save the new hash"]
   C -- "no" --> X3(["400"])
-  D --> E["delete all sessions and<br/>links of the person"]
+  D --> E["delete all sessions, end<br/>the open codes"]
   E --> F["make a new session<br/>for this browser"]
   F --> G["add the job of<br/>the notice email"]
   G --> R(["204 + new cookie"])
 ```
 
-- The hash, the sessions and the links change in one transaction (SEC-10.4).
+- The hash, the sessions and the codes change in one transaction (SEC-10.4).
 - The person stays signed in here, with a new token. All other devices are signed out.
-- **Password for a Google account:** the settings start a new Google sign-in first. If it was in the last 5 minutes, the person can set a password.
-- **Change of the email** of a password account needs the current password, a link to the new address and a notice to the old address. A password restore ends an open change. It is not a part of step 2, unless you want it.
+- **Not in the MVP:** a password for an account that has only Google, and a change of the email. Both need more flows. For the email change: the current password, a code to the new address and a notice to the old one.
 
 ## 9. Authorization
 
@@ -411,7 +484,7 @@ The answer is `404` and not `403`, because `403` tells that the object exists (S
 ### 9.4 Admin
 
 - Only SQL on the server gives the role `admin`. No endpoint does it, and it stays so.
-- The admin Google account must have the 2-step verification of Google.
+- The admin signs in only with Google, and this Google account has the 2-step verification. A password must not open an admin account.
 - The admin session is short (§5.3).
 - The sign-in change deletes `DevAdminVerifier`, `DEV_ADMIN_TOKEN` and the button of the developer.
 
@@ -423,38 +496,41 @@ It follows the same rules: 32 random bytes, only the hash in the database, shown
 
 "Exists" means that the code is on `development` now. "New" means that the sign-in changes must add it.
 
-| #   | Problem                                                                                                                                                                    | Solution                                                                                                                                                                          | State               | Rule                |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- |
-| 1   | **Stolen password list of another site** (credential stuffing)                                                                                                             | Step 1 has no passwords. Step 2: limits, Pwned Passwords check, 15 characters.                                                                                                    | New                 | SEC-04.4, SEC-04.8  |
-| 2   | **Guessing** of a password                                                                                                                                                 | 5 tries a minute for each IP address and each email. After 10 wrong tries in a row, the wait grows from 1 to 15 minutes. After 100, only a restore opens the password again.      | New                 | SEC-04.4            |
-| 3   | **Learning who has an account** (enumeration)                                                                                                                              | Same text, same status and same time in sign-in, sign-up and restore (§6.2, §7.3).                                                                                                | New                 | SEC-04.3, SEC-04.12 |
-| 4   | **XSS steals the session**                                                                                                                                                 | `HttpOnly` cookie, React text, `SafeHtml`, strict CSP. **Set `CSP_MODE=enforce` before the launch:** the default `report-only` only reports.                                      | Exists, one setting | SEC-04.6, SEC-05.8  |
-| 5   | **CSRF:** another site sends a request with the cookie                                                                                                                     | `SameSite=Lax`, JSON body only, `Sec-Fetch-Site` check, no `GET` that changes data.                                                                                               | Exists              | SEC-01.10 to 01.12  |
-| 6   | **Session fixation**                                                                                                                                                       | New token at each sign-in, `__Host-` cookie.                                                                                                                                      | New                 | SEC-04.9, SEC-04.11 |
-| 7   | **Stolen cookie works for months**                                                                                                                                         | Idle and absolute time on the server, sign-out deletes the row, sign-out on all devices.                                                                                          | New                 | SEC-04.7, SEC-04.13 |
-| 8   | **Stolen database**                                                                                                                                                        | Hashes of the tokens, Argon2id for the passwords, no Google tokens.                                                                                                               | New                 | SEC-04.2, SEC-04.12 |
-| 9   | **Account pre-hijacking**                                                                                                                                                  | Password only after the click on the link (§6.1). Google and password accounts never join by the email. A signed-in person connects them in the settings.                         | Part exists (`sub`) | SEC-04.14           |
-| 10  | **Reading data of another person** by a changed ID                                                                                                                         | Owner in the query, `404`.                                                                                                                                                        | Exists              | SEC-01.1, SEC-01.2  |
-| 11  | **Open redirect:** `?next=https://evil.example`                                                                                                                            | `safeRedirectPath()` and `signInTarget()`.                                                                                                                                        | Exists              | SEC-03.7            |
-| 12  | **Front-only check:** a header or a direct call goes around the page guard                                                                                                 | The back app checks each request. Pages call `requireSession()`, not the proxy.                                                                                                   | Exists              | SEC-01.3, SEC-01.6  |
-| 13  | **All customers share one rate limit.** The front server calls `GET /me` for each page, so the back app sees one IP address. 100 page views a minute then block everybody. | The front server calls the back app at its internal address and passes on `X-Forwarded-For` of the proxy. `TRUST_PROXY=1`. The port of the back app stays closed to the internet. | New                 | SEC-09.1, SEC-09.8  |
-| 14  | **Limit goes around with IPv6**                                                                                                                                            | `@nestjs/throttler` 6.8 counts a `/64` network as one address.                                                                                                                    | Exists              | SEC-09.1            |
-| 15  | **Private answer in a cache**                                                                                                                                              | `Cache-Control: no-store` on each answer of `/auth/*`, `/me` and the data of a customer. The back app does not set it today.                                                      | New                 | –                   |
-| 16  | **Secrets in the log**                                                                                                                                                     | Log the event, the user ID and the ID of the session row. Never the token, the cookie, the password or the email link.                                                            | New events          | SEC-10.5, SEC-10.6  |
-| 17  | **Many emails to a victim** (email bombing)                                                                                                                                | 3 links an hour for each address. Over the limit, the answer is the same and no email goes out.                                                                                   | New                 | SEC-04.4            |
+| #   | Problem                                                                                                                           | Solution                                                                                                                                                                      | State      | Rule                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------- |
+| 1   | **Stolen password list of another site** (credential stuffing)                                                                    | Limits, Pwned Passwords check, 15 characters (§6.4).                                                                                                                          | New        | SEC-04.4, SEC-04.8  |
+| 2   | **Guessing** of a password                                                                                                        | 5 tries a minute for each IP address and each email. After 10 wrong tries in a row, the wait grows from 1 to 15 minutes. After 100, only a restore opens the password again.  | New        | SEC-04.4            |
+| 3   | **Learning who has an account** (enumeration)                                                                                     | Same text, same status and same time in the sign-in, the sign-up and the restore (§6.3, §6.6).                                                                                | New        | SEC-04.3, SEC-04.12 |
+| 4   | **XSS steals the session**                                                                                                        | `HttpOnly` cookie, React text, `SafeHtml`, strict CSP. The front image sets `CSP_MODE=enforce`.                                                                               | Exists     | SEC-04.6, SEC-05.8  |
+| 5   | **CSRF:** another site sends a request with the cookie                                                                            | `SameSite=Lax`, JSON body only, `Sec-Fetch-Site` check, no `GET` that changes data.                                                                                           | Exists     | SEC-01.10 to 01.12  |
+| 6   | **Session fixation**                                                                                                              | New token at each sign-in, `__Host-` cookie.                                                                                                                                  | New        | SEC-04.9, SEC-04.11 |
+| 7   | **Stolen cookie works for months**                                                                                                | Idle and absolute time on the server, sign-out deletes the row, sign-out on all devices.                                                                                      | New        | SEC-04.7, SEC-04.13 |
+| 8   | **Stolen database**                                                                                                               | Hashes of the tokens, HMAC of the codes, Argon2id for the passwords, no Google tokens.                                                                                        | New        | SEC-04.2, SEC-04.12 |
+| 9   | **Account pre-hijacking**                                                                                                         | No account before the code is correct (§6.1). A Google sign-in joins a password account only when Google owns the mailbox (§4.2).                                             | New        | SEC-04.14           |
+| 10  | **Reading data of another person** by a changed ID                                                                                | Owner in the query, `404`.                                                                                                                                                    | Exists     | SEC-01.1, SEC-01.2  |
+| 11  | **Open redirect:** `?next=https://evil.example`                                                                                   | `safeRedirectPath()` and `signInTarget()`.                                                                                                                                    | Exists     | SEC-03.7            |
+| 12  | **Front-only check:** a header or a direct call goes around the page guard                                                        | The back app checks each request. Pages call `requireSession()`, not the proxy.                                                                                               | Exists     | SEC-01.3, SEC-01.6  |
+| 13  | **All customers share one rate limit.** The front server calls `GET /me` for each page, so the back app could see one IP address. | The front server passes on the address of the visitor in `X-Forwarded-For` (change `261226-1419`). Caddy takes this address only from Cloudflare.                             | Exists     | SEC-09.1, SEC-09.8  |
+| 14  | **Limit goes around with IPv6**                                                                                                   | `@nestjs/throttler` 6.8 counts a `/64` network as one address.                                                                                                                | Exists     | SEC-09.1            |
+| 15  | **Private answer in a cache**                                                                                                     | `Cache-Control: no-store` on each answer of `/auth/*`, `/me` and the data of a customer. The back app does not set it today.                                                  | New        | –                   |
+| 16  | **Secrets in the log**                                                                                                            | Log the event, the user ID and the ID of the row. Never the token, the cookie, the password or the code.                                                                      | New events | SEC-10.5, SEC-10.6  |
+| 17  | **Many emails to a victim** (email bombing)                                                                                       | 3 codes an hour and 10 a day for each address. Over the limit, the answer is the same and no email goes out.                                                                  | New        | SEC-04.4            |
+| 18  | **Guessing of an email code**                                                                                                     | 8 digits, 5 tries, the cookie of the browser, the limits of §6.3.                                                                                                             | New        | SEC-04.4, SEC-04.12 |
+| 19  | **Somebody uses up the daily limit of the emails**, so nobody gets a code                                                         | Limit for each IP address, a separate limit for the digest, an alert. If it happens: Cloudflare Turnstile (a check against bots) on the form. The Google sign-in still works. | New        | SEC-09.1            |
+| 20  | **A person gives the code to a fake page or a caller**                                                                            | The text in the email, the notice email after a change. Only passkeys stop it fully (section 12).                                                                             | New        | –                   |
 
 ## 11. Data, endpoints and changes
 
 ### 11.1 Tables
 
-`app_user` and `user_identity` exist. Step 1 adds `user_session`. Step 2 adds `password_credential` and `email_link`.
+`app_user` and `user_identity` exist. The other three are new.
 
 ```mermaid
 erDiagram
   app_user ||--o{ user_identity : "signs in with"
   app_user ||--o{ user_session : "has"
   app_user ||--o| password_credential : "can have"
-  app_user |o--o{ email_link : "gets"
+  app_user |o--o{ email_code : "gets"
 
   user_session {
     uuid id PK
@@ -472,107 +548,136 @@ erDiagram
     timestamptz next_try_at
     timestamptz updated_at
   }
-  email_link {
-    int id PK
-    char token_hash UK "SHA-256"
-    uuid user_id FK "null: new account"
+  email_code {
+    uuid id PK
+    char flow_hash UK "SHA-256 of the cookie"
     varchar email
+    uuid user_id FK "null: new account"
+    char code_hash "HMAC, null: not sent"
+    int tries
+    timestamptz sent_at
     timestamptz expires_at
     timestamptz used_at
   }
 ```
 
-- Each `user_id` has `ON DELETE CASCADE`, so `DELETE /me` also deletes the sessions and the password.
+- Each `user_id` has `ON DELETE CASCADE`, so `DELETE /me` also deletes the sessions, the password and the codes.
 - `app_user.email` stays not unique (change `261223-0911`, UA3). The unique email of the password sign-in is in `password_credential`.
-- The daily maintenance job of the worker deletes the expired rows.
-- The job of an email holds the address and never the token. The queue deletes it after the run.
+- The daily maintenance job of the worker deletes the expired rows. It keeps the codes for one day, because the limits count them.
 
 ### 11.2 Endpoints
 
-| Step | Endpoint                    | Session | Limit                                            |
-| ---- | --------------------------- | ------- | ------------------------------------------------ |
-| 1    | `GET /auth/google`          | no      | 20 a minute for each IP address                  |
-| 1    | `GET /auth/google/callback` | no      | 20 a minute for each IP address                  |
-| 1    | `POST /auth/sign-out`       | yes     | default                                          |
-| 1    | `POST /auth/sign-out-all`   | yes     | default                                          |
-| 2    | `POST /auth/email-link`     | no      | 5 a minute for each IP, 3 an hour for each email |
-| 2    | `POST /auth/set-password`   | no      | 5 a minute for each IP address                   |
-| 2    | `POST /auth/sign-in`        | no      | 5 a minute for each IP address and each email    |
-| 2    | `PUT /me/password`          | yes     | 5 a minute for each customer                     |
+| Endpoint                    | Session                         | Limit                                                                          |
+| --------------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /auth/google`          | no                              | 20 a minute for each IP address                                                |
+| `GET /auth/google/callback` | no                              | 20 a minute for each IP address                                                |
+| `POST /auth/email-code`     | no                              | 5 a minute for each IP address; 3 emails an hour and 10 a day for each address |
+| `POST /auth/set-password`   | no, only the cookie of the code | 5 a minute for each IP address, 5 tries for each code                          |
+| `POST /auth/sign-in`        | no                              | 5 a minute for each IP address and each email                                  |
+| `POST /auth/sign-out`       | yes                             | default                                                                        |
+| `POST /auth/sign-out-all`   | yes                             | default                                                                        |
+| `PUT /me/password`          | yes                             | 5 a minute for each customer                                                   |
 
 The Google routes have a higher limit than SEC-04.4: nobody can guess a password there, and many phones share one IP address.
 
-### 11.3 Library
+### 11.3 Pages and config
 
-Checked on 2026-12-24 in the npm registry, the advisories and the source code of the packages.
+| Page                           | Content                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `/sign-in`                     | `Continue with Google`, email and password, links to the two pages below                             |
+| `/sign-up`, `/forgot-password` | One field: the email. Both call `POST /auth/email-code`                                              |
+| `/set-password`                | The code (`autocomplete="one-time-code"`, shown as `1234 5678`), the new password, `Send a new code` |
 
-| Option                                                   | For                                                                                                                                          | Against                                                                                                                                                                                                                   |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`openid-client` 6.9 + our session code** (recommended) | Certified for OpenID Connect. Fits `SESSION_VERIFIER` and `signIn(profile)`. All routes go through our guards, limits, log and error format. | We own the session code and, in step 2, the password flows. They need the tests of section 11.4.                                                                                                                          |
-| **Better Auth 1.7** (second choice)                      | Ready flows for passwords, restore, 2-step sign-in and passkeys. Supports Prisma 7, and NestJS 12 through a community package.               | 18 advisories in 2026 on the GitLab list, 2 of them critical. Many are in plugins that we do not need. Its routes do not go through the Nest guards. It needs its own tables. Its defaults do not meet our rules (below). |
-| Clerk, Auth0 and other services                          | The least code.                                                                                                                              | The data of the customers goes to another company. The app depends on its price and its work.                                                                                                                             |
-| Passport 0.7                                             | Well known in NestJS.                                                                                                                        | The last release is from November 2023. It gives no sessions table and no restore flow.                                                                                                                                   |
-| Lucia 3                                                  | –                                                                                                                                            | Deprecated.                                                                                                                                                                                                               |
+New env variables of the back app: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URL`, and `AUTH_CODE_SECRET` (32 random bytes, also in the worker). On the server they go into `/srv/houndex/secrets/app.env`.
 
-SEC-04.1 says: no own auth or crypto. With the first option, the protocol and the crypto come from `openid-client` and Node.js. Our code only saves, finds and deletes rows. This is a decision for you, not a fact, because the rule can also be read more strictly.
+### 11.4 Library
+
+Compared again on 2026-12-28, because passwords are now in the MVP. Checked in the npm registry, the advisories and the source code of the packages.
+
+| Option                                               | For                                                                                                                                                                  | Against                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`openid-client` 6.9 + our own code** (recommended) | Certified for OpenID Connect. Fits `SESSION_VERIFIER`, `signIn(profile)` and our mailer. All routes go through our guards, limits, log and error format.             | We own the code of the sessions, the email codes and the passwords. It needs the tests of section 11.5 and a security review before the launch.                                                                                                                                                                                                |
+| **Better Auth 1.7** (second choice)                  | Ready flows for passwords, email codes and restore. Many people read its code. It saves the most code. Supports Prisma 7, and NestJS 12 through a community package. | 18 advisories in 2026 on the GitLab list, 2 of them critical. Some are in the parts that we need: password restore with an email code (CVE-2026-150674) and joining of accounts (CVE-2026-53516). Both are fixed in 1.7.32. Its routes do not go through the Nest guards. It needs its own tables. Its defaults do not meet our rules (below). |
+| Clerk, Auth0 and other services                      | The least code.                                                                                                                                                      | The data of the customers goes to another company. The app depends on its price and its work.                                                                                                                                                                                                                                                  |
+| Passport 0.7                                         | Well known in NestJS.                                                                                                                                                | The last release is from November 2023. It gives no sessions table and no restore flow.                                                                                                                                                                                                                                                        |
+| Lucia 3                                              | –                                                                                                                                                                    | Deprecated.                                                                                                                                                                                                                                                                                                                                    |
+
+SEC-04.1 says: no own auth or crypto. With the first option, the protocol and the crypto come from `openid-client` and Node.js. But the flows of the codes and the passwords are ours, so the rule can be read against it. This is a decision for you.
+
+Why I still recommend it: most of the work here is not in the flows, but in our own rules (same answer for each email, limits, the mailer, the join of §4.2). Better Auth needs them too, as settings and hooks around its code. If you want to own less security code, choose Better Auth: then each new advisory needs a fast update.
 
 If you choose Better Auth, change these defaults:
 
-| Default of Better Auth 1.7.32                                   | Change                                                           | Reason         |
-| --------------------------------------------------------------- | ---------------------------------------------------------------- | -------------- |
-| A password restore does not end the sessions                    | `revokeSessionsOnPasswordReset: true`                            | SEC-04.10      |
-| The tokens of the email links are stored as plain text          | `verification.storeIdentifier: 'hashed'`                         | SEC-04.12      |
-| Sign-in works before the email is confirmed                     | `requireEmailVerification: true`                                 | Problem 9      |
-| A Google account joins an account with the same confirmed email | `accountLinking.disableImplicitLinking: true`                    | Problem 9      |
-| Password of 8 characters, scrypt                                | `minPasswordLength: 15`, own `hash` and `verify` with Argon2id   | SEC-04.2, §6.3 |
-| Cookie with the prefix `__Secure-` and a signature              | Own cookie name, and a change of `COOKIE_VALUE` in the front app | SEC-04.11      |
+| Default of Better Auth 1.7.32                                   | Change                                                               | Reason         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- | -------------- |
+| A password restore does not end the sessions                    | `revokeSessionsOnPasswordReset: true`                                | SEC-04.10      |
+| An email code has 6 digits and is stored as plain text          | `otpLength: 8`, and `storeOTP` with an own HMAC function             | §6.3           |
+| Sign-in works before the email is confirmed                     | `requireEmailVerification: true`                                     | Problem 9      |
+| A Google account joins an account with the same confirmed email | `accountLinking.disableImplicitLinking: true`, and own code for §4.2 | Problem 9      |
+| Password of 8 characters, scrypt                                | `minPasswordLength: 15`, own `hash` and `verify` with Argon2id       | SEC-04.2, §6.4 |
+| Cookie with the prefix `__Secure-` and a signature              | Own cookie name, and a change of `COOKIE_VALUE` in the front app     | SEC-04.11      |
 
 The session token itself stays as plain text in its database. The cookie also has a signature, so a stolen database alone gives no session. A stolen database together with the secret does.
 
-### 11.4 Tests that must fail first
+### 11.5 Tests that must fail first
 
 Each change has the scenarios of SEC-00.1. These are the ones that people forget:
 
 1. A copy of the cookie gives `401` after the sign-out, the restore and the reset.
-2. Two parallel `POST /auth/set-password` with one token: one gives `204`, one gives `400`.
-3. A callback with another `state`, or with no cookie, makes no session.
-4. An ID token with a wrong `aud`, a wrong `nonce` or `email_verified: false` makes no session.
-5. `POST /auth/email-link` gives the same body and status for a known and an unknown email, and does not read `password_credential`.
-6. A Google sign-in with the email of a password account does not open this account.
-7. A changed `Host` header does not change the link in the email.
-8. No log line has the token, the cookie or the password.
+2. Two parallel `POST /auth/set-password` with one correct code: one wins, one gives `400`.
+3. With the rate limit off, 20 parallel wrong codes use 5 tries, and then the correct code gives `400`.
+4. A correct code with the cookie of another browser gives `400`.
+5. A callback with another `state`, or with no cookie, makes no session.
+6. An ID token with a wrong `aud`, a wrong `nonce` or `email_verified: false` makes no session.
+7. `POST /auth/email-code` gives the same body and status for a known and an unknown email, and does not read `password_credential`.
+8. A Google sign-in joins a password account with a `@gmail.com` address, and does not open one with another address and no `hd`.
+9. No account and no password exist after `POST /auth/email-code` alone.
+10. The digest stops at its own daily limit, and a code still goes out.
+11. No log line and no job has the token, the cookie, the password or the code.
 
-### 11.5 Plan
+### 11.6 Plan
 
-| Order | Change                                                                                                                                       | Needs                                                                                            |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                                                                            | –                                                                                                |
-| 2     | Google sign-in in the back app                                                                                                               | A Google OAuth client (you make it)                                                              |
-| 3     | Front app: button, error text, sign-out on all devices, delete the developer session                                                         | 1, 2                                                                                             |
-| 4     | Production: one host, `TRUST_PROXY=1`, internal address of the back app (done: `API_INTERNAL_URL`, change `261226-1419`), `CSP_MODE=enforce` | The deployment on `houndex.online` ([deployment](deployment.md); change `261226-1420`)           |
-| 5     | Step 2: email service, email links, password sign-in, restore, reset                                                                         | SPF, DKIM and DMARC of the domain ([domain and email](domain-and-email-setup.md)); your decision |
+The Telegram part comes after these changes.
 
-For step 2, the free plan of an email service is enough at the start: Resend gives 100 emails a day (checked on 2026-12-25), Brevo 300 (an overview of September 2026). The plan is Resend, also for the email digest (MVP-11). [`mailer-architecture.md`](mailer-architecture.md) §11 tells how to add an email.
+| Order | Change                                                                                                         | Needs                                  |
+| ----- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                                              | –                                      |
+| 2     | Google sign-in in the back app                                                                                 | 1, a Google OAuth client (you make it) |
+| 3     | Emails of the sign-in: templates, queue, file in development, limit of the digest                              | –                                      |
+| 4     | Email codes, new account, password sign-in, restore, reset in the back app. New text of SEC-04.8 and SEC-04.12 | 1, 3                                   |
+| 5     | Join of the Google and password accounts (§4.2)                                                                | 2, 4                                   |
+| 6     | Front app: the pages of §11.3, sign-out, password in the settings. Delete the developer session                | 2, 4                                   |
+
+**What you prepare before the launch:**
+
+1. In the Google Cloud Console: an OAuth client with the two redirect addresses of §4.1, the scopes `openid email profile`, the link to the privacy page, and the status "In production".
+2. In Resend and Cloudflare: the domain `account.houndex.online`, its DNS records and the new API key (§6.5).
+3. In the privacy policy: Google, Resend and the emails of the sign-in.
 
 ## 12. Decisions for you
 
-| #   | Question                                 | Recommendation                                                                                                                           |
-| --- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Which sign-in methods are in the MVP?    | Only Google. Passwords come after the launch.                                                                                            |
-| 2   | Which library (SEC-04.1)?                | `openid-client` and our own session code. If passwords must be in the MVP, compare again with Better Auth: it saves the most code there. |
-| 3   | How long does a session live?            | Customer 30 days, 7 days idle. Admin 24 hours, 1 hour idle.                                                                              |
-| 4   | Change SEC-04.8 from 8 to 15 characters? | Yes, with step 2.                                                                                                                        |
+Decided on 2026-12-28: the two sign-in methods, the code only for the email and password method, and the sign-in before the Telegram part.
 
-**Better solution for later:** passkeys. The person signs in with a fingerprint or a PIN. There is no password to steal, and a fake site cannot use the passkey. `security.md` has them out of scope now. They are a better second method than a password, if step 2 is not urgent.
+| #   | Question                                          | Recommendation                                                                               |
+| --- | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | Which library (SEC-04.1)?                         | `openid-client` and our own code (§11.4). Better Auth if you want to own less security code. |
+| 2   | One account for both methods with the same email? | Yes, only when Google owns the mailbox (§4.2).                                               |
+| 3   | Restore with a code or with a link?               | With the same code as the new account: one flow, one page (§6.3).                            |
+| 4   | 8 or 6 digits?                                    | 8. The chance to guess is 100 times smaller.                                                 |
+| 5   | Change SEC-04.8 from 8 to 15 characters?          | Yes. NIST and OWASP ask for 15 when the password is the only proof.                          |
+| 6   | How long does a session live?                     | Customer 30 days, 7 days idle. Admin 24 hours, 1 hour idle.                                  |
+| 7   | How do we share the 100 emails a day?             | 60 for the digest, 40 for the sign-in. The paid plan when it is not enough.                  |
+
+**Better solution for later:** passkeys. The person signs in with a fingerprint or a PIN. There is no password and no code to steal, and a fake site cannot use the passkey. `security.md` has them out of scope now.
 
 ## 13. Sources
 
 - OWASP cheat sheets: [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [Credential Stuffing Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)
-- NIST SP 800-63B-4: [passwords and limits](https://pages.nist.gov/800-63-4/sp800-63b/authenticators), [session times](https://pages.nist.gov/800-63-4/sp800-63b/aal)
-- OAuth and Google: [RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700), [claims of the Google ID token](https://developers.google.com/identity/openid-connect/reference), [`openid-client`](https://github.com/panva/openid-client)
+- NIST SP 800-63B-4: [passwords and limits](https://pages.nist.gov/800-63-4/sp800-63b/authenticators), [session times](https://pages.nist.gov/800-63-4/sp800-63b/aal), [recovery codes by email](https://pages.nist.gov/800-63-4/sp800-63b/events)
+- OAuth and Google: [RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700), [claims of the Google ID token](https://developers.google.com/identity/openid-connect/reference), [when Google owns the mailbox](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [status of the OAuth app](https://support.google.com/cloud/answer/15549945), [`openid-client`](https://github.com/panva/openid-client)
 - Account pre-hijacking: [study (USENIX Security 2022)](https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan), [Microsoft overview](https://www.microsoft.com/en-us/msrc/blog/2022/05/pre-hijacking-attacks)
 - Next.js: [authentication guide](https://nextjs.org/docs/app/guides/authentication)
 - Node.js: [`crypto.argon2()`](https://nodejs.org/download/release/v26.14.0/docs/api/crypto.html#cryptoargon2algorithm-parameters-callback)
 - [Pwned Passwords API](https://haveibeenpwned.com/API/v3)
-- Better Auth: [security](https://better-auth.com/docs/reference/security), [email and password](https://better-auth.com/docs/authentication/email-password), [advisories](https://advisories.gitlab.com/pkg/npm/better-auth/), [CVE-2026-150674](https://mallory.ai/stories/01a26b37-347f-7dae-8194-a7346052f109)
-- [Free plans of email services](https://freetier.co/articles/free-email-sending-tiers-2026)
+- Better Auth: [security](https://better-auth.com/docs/reference/security), [email and password](https://better-auth.com/docs/authentication/email-password), [email codes](https://better-auth.com/docs/plugins/email-otp), [advisories](https://advisories.gitlab.com/pkg/npm/better-auth/), [CVE-2026-150674](https://mallory.ai/stories/01a26b37-347f-7dae-8194-a7346052f109)
+- Resend: [prices and limits](https://resend.com/pricing)

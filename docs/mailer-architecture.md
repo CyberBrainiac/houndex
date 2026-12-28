@@ -208,10 +208,10 @@ Before the first real digest in production:
 
 ## 11. How to add another email
 
-For example, the email with the link for a password restore ([`auth-architecture.md`](auth-architecture.md) §7).
+For example, the email with the code for a new password ([`auth-architecture.md`](auth-architecture.md) §6.5).
 
 1. Write a template that gives the subject, the HTML and the text.
-2. Add a job to the worker that calls `EmailSender` with an idempotency key of its own, for example `password-restore/<ID>`.
+2. Add a job to the worker that calls `EmailSender` with an idempotency key of its own, for example `email-code/<ID>/<try>`.
 3. Use another subdomain as the sender, for example `account.houndex.online`. A spam complaint about a digest then does not hurt the emails that a person waits for.
 4. Do not add the unsubscribe headers. A person needs this email and asked for it.
 5. Count the emails: all types share the daily limit of the plan. When digests use up the limit, a password email does not go out. Move to a paid plan before this happens.
