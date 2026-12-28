@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { onResponseSent } from './helpers/on-response-sent.js';
 import { ProbeController } from './helpers/probe.controller.js';
 import { createTestApp } from './helpers/test-app.js';
 
@@ -49,19 +50,19 @@ describe('Pool closes at the stop', () => {
     await closing.listen(0, '127.0.0.1');
     const server = closing.getHttpServer() as unknown as Server;
     const { port } = server.address() as AddressInfo;
-    let respondedAt = 0;
+    let sentAt = 0;
+    onResponseSent(closing, () => {
+      sentAt = Date.now();
+    });
     const response = fetch(`http://127.0.0.1:${port}/probe/slow`).then(
-      (res) => {
-        respondedAt = Date.now();
-        return res.status;
-      },
+      (res) => res.status,
     );
 
     await wait(50);
     await closing.close();
 
     expect(await response).toBe(200);
-    expect(disconnectedAt).toBeGreaterThan(0);
-    expect(disconnectedAt).toBeGreaterThanOrEqual(respondedAt);
+    expect(sentAt).toBeGreaterThan(0);
+    expect(disconnectedAt).toBeGreaterThanOrEqual(sentAt);
   });
 });

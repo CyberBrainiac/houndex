@@ -86,4 +86,4 @@ The back app SHALL call `onApplicationShutdown()` of each provider after the res
 - **GIVEN** the app has a test provider with a spy as `onApplicationShutdown()`
 - **AND** the client sent `GET /probe/slow`
 - **WHEN** the test calls `app.close()` 50 ms after the request
-- **THEN** the spy is called after the client gets the response
+- **THEN** the spy is called after the app sent the response

@@ -79,7 +79,7 @@ The back app SHALL start when the database does not answer. `PrismaService` SHAL
 - **GIVEN** the app has a spy on `$disconnect` of `PrismaService`
 - **AND** the client sent `GET /probe/slow`
 - **WHEN** the test calls `app.close()` 50 ms after the request
-- **THEN** the spy is called after the client gets the response
+- **THEN** the spy is called after the app sent the response
 
 ### Requirement: Database locale
 
