@@ -1,4 +1,5 @@
-# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526).
+# CI of the repository (openspec change 261207-1145, CI1–CI5; job docker: 261208-1526; test database: 261217-1318;
+# job images: 261226-1421; job deploy: 261226-1423).
 # Each `uses:` is pinned to a commit SHA, with the version as a comment (SEC-06.8).
 name: CI
 
@@ -16,14 +17,35 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new merge must not stop the images or the release of the merge before it (openspec change 261226-1421, PI5).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # The test database of `test:db`: PostgreSQL 18 with the built-in locale C.UTF-8,
+    # as on the developer PC and the server (openspec change 261217-1318, DB10).
+    services:
+      postgres:
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_USER: houndex
+          # No password: only the job reaches the service.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: houndex_test
+          POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U houndex -d houndex_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     # `next build` needs the API URL (openspec change 261208-1523, FE5).
     env:
       NEXT_PUBLIC_API_URL: http://localhost:3000
+      # The CI service database, with no password (openspec change 261217-1318, DB10).
+      DATABASE_URL: postgresql://houndex@localhost:5432/houndex_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -41,6 +63,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter back test
       - run: pnpm --filter back test:e2e
+      # The migrations, then the tests with a real PostgreSQL (openspec change 261217-1318, DB9).
+      - run: pnpm --filter back db:deploy
+      - run: pnpm --filter back test:db
       - run: pnpm --filter front test
       - run: pnpm build
       # A high or critical hole in a package stops the merge (SEC-06.6).
@@ -65,8 +90,11 @@ jobs:
       # The CSP check needs a real browser (SEC-05.8).
       - run: pnpm --filter front test:journey
 
-  # The two images build, start and stop cleanly (openspec change 261208-1526, DI12).
+  # The images build, start and stop cleanly, and the containers of the server work together
+  # (openspec changes 261208-1526, DI12, and 261226-1420, SC12).
   docker:
+    # On `main`, the job `images` does the same steps (openspec change 261226-1421, PI2).
+    if: github.event_name == 'pull_request'
     needs: checks
     runs-on: ubuntu-latest
     steps:
@@ -77,8 +105,7 @@ jobs:
           node-version-file: .nvmrc
       # .dockerignore must keep this file out of the image (SEC-07.9).
       - run: echo "SECRET_MARKER=1" > apps/back/.env
-      - run: docker build -f apps/back/Dockerfile -t template-back .
-      - run: docker build -f apps/front/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:3000 -t template-front .
+      - run: pnpm docker:build
       - run: pnpm test:docker
 
   secrets:
@@ -97,3 +124,47 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks git --redact --exit-code 1
+
+  # Builds the images of the commit, tests them and pushes them. The commit SHA is the only tag
+  # (openspec change 261226-1421, PI1-PI4).
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks, journey, secrets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # .dockerignore must keep this file out of the image (SEC-07.9).
+      - run: echo "SECRET_MARKER=1" > apps/back/.env
+      - run: pnpm docker:build
+      - run: pnpm test:docker
+      - name: Sign in to the GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Push the tested images
+        run: |
+          for app in back front migrate; do
+            docker tag "template-$app" "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
+            docker push "ghcr.io/cyberbrainiac/houndex-$app:$GITHUB_SHA"
+          done
+
+  # Starts deploy.yml with the new commit. The variable DEPLOY_ENABLED of the repository turns the automatic
+  # release on and off (openspec change 261226-1423, DW6, DW7).
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main --field "commit=$GITHUB_SHA"

@@ -1,7 +1,7 @@
 {
   "name": "spec-driven-project-template",
   "private": true,
-  "packageManager": "pnpm@10.28.0",
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "engines": {
     "node": ">=26 <27"
   },
@@ -13,10 +13,11 @@
     "security:check": "node scripts/security-check.mjs",
     "helpers:check": "node scripts/helpers-check.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "docker:build": "node scripts/docker/build.mjs",
     "test:docker": "node --test \"scripts/docker/*.test.mjs\""
   },
   "devDependencies": {
-    "prettier": "^3.10.1",
-    "turbo": "^2.11.13"
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17"
   }
 }

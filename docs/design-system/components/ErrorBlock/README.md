@@ -1,0 +1,27 @@
+# ErrorBlock
+
+Shows the message of an error, and an optional "Try again" button, in place of data that did not load.
+
+## When to use
+
+- One part of the page cannot load its data: a vacancy list, a company card. Put the block where the data would be.
+- Not for a problem of a form field (inline message), a state of the whole app (ConnectionBanner) or a page that cannot render (ErrorScreen).
+
+## What you supply
+
+- `error: unknown`: the caught value, usually the `error` of a React Query query. The text comes from `getErrorMessage(error)` ([`frontend-error-handling.md`](../../../frontend-error-handling.md) §5.2).
+- `onRetry?: () => void`: shows "Try again", usually `refetch`. Leave it out when a retry cannot help (`404`).
+- A container: the block takes its full width.
+
+## Anatomy
+
+- `role="alert"`. A column, content aligned to the start, gap `space-3`, padding `space-6`, 1px `border`, `radius-card`.
+- Message: `body` in `foreground`.
+- Button: the compact CtaButton with `paw-bean` and `press` ("Try again").
+
+## Do and don't
+
+- Do let the catch point write the log. The block writes no log entry.
+- Don't show the error code, the stack or the message of a bug.
+
+The code is in `apps/front/src/components/error-block.tsx`.

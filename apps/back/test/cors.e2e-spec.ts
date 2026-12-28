@@ -5,7 +5,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/configure-app.js';
 
-// E2E test of change 261201-1412. Names come from
+// E2E test of the changes 261201-1412 and 261223-1514. Names come from
 // openspec/specs/cors/spec.md.
 
 describe('Requests from the front app', () => {
@@ -44,6 +44,7 @@ describe('Requests from the front app', () => {
       'http://localhost:3001',
     );
     expect(result.headers['access-control-allow-methods']).toContain('POST');
+    expect(result.headers['access-control-allow-credentials']).toBe('true');
   });
 
   it('Request from the front app', async () => {
@@ -58,6 +59,7 @@ describe('Requests from the front app', () => {
       'http://localhost:3001',
     );
     expect(result.headers['access-control-expose-headers']).toBe('Retry-After');
+    expect(result.headers['access-control-allow-credentials']).toBe('true');
   });
 
   it('Request from another origin', async () => {

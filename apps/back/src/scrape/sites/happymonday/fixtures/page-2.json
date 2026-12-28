@@ -1,0 +1,82 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 2149046,
+      "title": "Data Analysis Team Lead",
+      "url": "https://happymonday.ua/jobs/2149046",
+      "description": "<p>Lead a team of analysts.</p>",
+      "status": "active",
+      "post_status": "publish",
+      "is_anonymous": false,
+      "company": {
+        "id": 9004,
+        "name": "Umbrella"
+      },
+      "job_type": ["full-time"],
+      "job_format": ["remote"],
+      "job_level": ["senior"],
+      "english_level": ["upper"],
+      "cities": [
+        {
+          "id": 220,
+          "name": "Bucharest",
+          "slug": "bucharest"
+        }
+      ],
+      "categories": [
+        {
+          "id": 3,
+          "name": "IT-розробка",
+          "slug": "it"
+        },
+        {
+          "id": 432,
+          "name": "Інші / IT / Продукт",
+          "slug": "other-engineers"
+        }
+      ],
+      "published_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-12T10:00:00+00:00",
+      "expires_at": "2027-01-08T00:00:00+00:00"
+    },
+    {
+      "id": 2163416,
+      "title": "Middle Test Engineer",
+      "url": "https://happymonday.ua/jobs/2163416",
+      "description": "<p>Manual tests of a web app.</p>",
+      "status": "active",
+      "post_status": "publish",
+      "is_anonymous": false,
+      "company": {
+        "id": 9005,
+        "name": "Hooli"
+      },
+      "job_type": ["full-time"],
+      "job_format": ["remote"],
+      "job_level": ["middle"],
+      "english_level": ["upper"],
+      "cities": [],
+      "categories": [
+        {
+          "id": 3,
+          "name": "IT-розробка",
+          "slug": "it"
+        },
+        {
+          "id": 425,
+          "name": "QA Manual",
+          "slug": "qa"
+        }
+      ],
+      "published_at": "2026-12-11T07:30:00+00:00",
+      "updated_at": "2026-12-11T07:30:00+00:00",
+      "expires_at": "2027-01-11T00:00:00+00:00"
+    }
+  ],
+  "meta": {
+    "page": 2,
+    "per_page": 100,
+    "total": 103
+  }
+}

@@ -15,6 +15,7 @@ Shared data of the examples:
 
 The back app SHALL allow cross-origin requests from the origin in `CORS_ORIGIN`. When `CORS_ORIGIN` is not set, the allowed origin SHALL be `http://localhost:3001`. The back app SHALL NOT send `Access-Control-Allow-Origin` to another origin.
 The back app SHALL expose the header `Retry-After` to the browser (`Access-Control-Expose-Headers`).
+The back app SHALL allow the browser to send the session cookie (`Access-Control-Allow-Credentials: true`).
 
 #### Scenario: Preflight from the front app
 
@@ -22,6 +23,7 @@ The back app SHALL expose the header `Retry-After` to the browser (`Access-Contr
 - **THEN** the back app returns `204`
 - **AND** the header `Access-Control-Allow-Origin` is `http://localhost:3001`
 - **AND** the header `Access-Control-Allow-Methods` has `POST`
+- **AND** the header `Access-Control-Allow-Credentials` is `true`
 
 #### Scenario: Request from the front app
 
@@ -29,6 +31,7 @@ The back app SHALL expose the header `Retry-After` to the browser (`Access-Contr
 - **THEN** the back app returns `200`
 - **AND** the header `Access-Control-Allow-Origin` is `http://localhost:3001`
 - **AND** the header `Access-Control-Expose-Headers` is `Retry-After`
+- **AND** the header `Access-Control-Allow-Credentials` is `true`
 
 #### Scenario: Request from another origin
 

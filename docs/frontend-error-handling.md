@@ -227,35 +227,36 @@ flowchart TD
 
 ### 5.3 Screens and texts
 
-| Situation                                               | The customer sees                                                                                                 | Change        |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------- |
-| A page throws during render                             | Error screen: "Something went wrong.", "Try again", "Go to the home page". "Error ID: …" for a Next server error. | `261203-1042` |
-| The root layout throws                                  | The same screen, on a page with its own `<html>` and `<body>` (`global-error.tsx`)                                | `261203-1042` |
-| The page does not exist, or the code calls `notFound()` | "This page does not exist." and "Go to the home page"                                                             | `261203-1042` |
-| An area cannot load its data                            | Error block: the text of §5.2 and "Try again"                                                                     | `261203-1043` |
-| No internet                                             | Banner: "You are offline. Some data can be old."                                                                  | `261203-1044` |
-| The back app does not answer                            | Banner: "Cannot reach the server. Try again later." It goes away at the next response.                            | `261203-1044` |
+| Situation                                               | The customer sees                                                                                                                                                       | Change        |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| A page throws during render                             | Error screen: "Something went wrong.", "Try again", "Go to the home page". "Error ID: …" for a Next server error.                                                       | `261203-1042` |
+| The root layout throws                                  | The same screen, on a page with its own `<html>` and `<body>` (`global-error.tsx`)                                                                                      | `261203-1042` |
+| An error or a `notFound()` of a protected page          | The same screens with no header. The folder `(app)/(protected)/` has no `error.tsx` and no `not-found.tsx`, so the files of `src/app/` catch the error above its layout | `261223-1352` |
+| The page does not exist, or the code calls `notFound()` | "This page does not exist." and "Go to the home page"                                                                                                                   | `261203-1042` |
+| An area cannot load its data                            | Error block: the text of §5.2 and "Try again"                                                                                                                           | `261203-1043` |
+| No internet                                             | Banner: "You are offline. Some data can be old."                                                                                                                        | `261203-1044` |
+| The back app does not answer                            | Banner: "Cannot reach the server. Try again later." It goes away at the next response.                                                                                  | `261203-1044` |
 
 How the front app knows that the back app does not answer: a call ends with `NETWORK_ERROR` (after its retries) while the browser is online. A timeout does not show the banner, because a slow server still answers. The Next.js hook `useOffline()` is not used: it sees only the requests to the Next server, not the calls to the back app.
 
 ### 5.4 Each error type
 
-| Error                                                                          | Catch point (§3.1)   | The customer sees                                                                    |
-| ------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------ |
-| Business error: `RESOURCE_NOT_FOUND`, `RESOURCE_ALREADY_EXISTS`, `BAD_REQUEST` | 1, then feature code | The message of the back app in an error block or next to the action                  |
-| `VALIDATION_FAILED`                                                            | 1, then feature code | The message next to the form. Later: under each field (§7)                           |
-| `UNAUTHORIZED`, `FORBIDDEN`                                                    | 1                    | Later, with sign-in (§7)                                                             |
-| `TOO_MANY_REQUESTS`, a server error (5xx)                                      | 1, after the retries | The text of §5.2 and "Try again"                                                     |
-| Network error                                                                  | 1                    | The banner, and the error block of the area                                          |
-| Timeout                                                                        | 1                    | "The request took too long. Try again later."                                        |
-| Cancel                                                                         | –                    | Nothing                                                                              |
-| A bug during render                                                            | 4 or 5               | The error screen                                                                     |
-| A bug in a `queryFn` or a `mutationFn`                                         | 2                    | The error block with the generic text                                                |
-| A throw in an event handler or a timer, a promise with no `catch`              | 6                    | Nothing. When the action failed, the handler catches the error and shows it (row 3). |
-| A Server Component error                                                       | Next.js, then 4      | The error screen with "Error ID"                                                     |
-| `notFound()`                                                                   | `not-found.tsx`      | The "does not exist" screen. No entry.                                               |
-| Hydration mismatch                                                             | React logs it        | Nothing: React renders the part again in the browser                                 |
-| Noise (§4.3)                                                                   | –                    | Nothing                                                                              |
+| Error                                                                                                | Catch point (§3.1)   | The customer sees                                                                    |
+| ---------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| Business error: `RESOURCE_NOT_FOUND`, `RESOURCE_ALREADY_EXISTS`, `SCRAPE_IN_PROGRESS`, `BAD_REQUEST` | 1, then feature code | The message of the back app in an error block or next to the action                  |
+| `VALIDATION_FAILED`                                                                                  | 1, then feature code | The message next to the form. Later: under each field (§7)                           |
+| `UNAUTHORIZED`, `FORBIDDEN`                                                                          | 1                    | Later, with sign-in (§7)                                                             |
+| `TOO_MANY_REQUESTS`, a server error (5xx)                                                            | 1, after the retries | The text of §5.2 and "Try again"                                                     |
+| Network error                                                                                        | 1                    | The banner, and the error block of the area                                          |
+| Timeout                                                                                              | 1                    | "The request took too long. Try again later."                                        |
+| Cancel                                                                                               | –                    | Nothing                                                                              |
+| A bug during render                                                                                  | 4 or 5               | The error screen                                                                     |
+| A bug in a `queryFn` or a `mutationFn`                                                               | 2                    | The error block with the generic text                                                |
+| A throw in an event handler or a timer, a promise with no `catch`                                    | 6                    | Nothing. When the action failed, the handler catches the error and shows it (row 3). |
+| A Server Component error                                                                             | Next.js, then 4      | The error screen with "Error ID"                                                     |
+| `notFound()`                                                                                         | `not-found.tsx`      | The "does not exist" screen. No entry.                                               |
+| Hydration mismatch                                                                                   | React logs it        | Nothing: React renders the part again in the browser                                 |
+| Noise (§4.3)                                                                                         | –                    | Nothing                                                                              |
 
 ## 6. Rules for feature code
 

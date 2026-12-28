@@ -11,9 +11,13 @@ import { z } from "zod";
 export type FrontEnv = Readonly<{
   /** Missing only at `next start`: the value is in the code of the build. */
   NEXT_PUBLIC_API_URL?: string;
+  /** The address of the back app for the front server only (openspec change 261226-1419, IA1). */
+  API_INTERNAL_URL?: string;
   CSP_MODE: "enforce" | "report-only";
   /** `true` in the Docker build: Next.js makes the standalone output (openspec change 261208-1526, DI10). */
   NEXT_STANDALONE?: "true";
+  /** The token of the back app in development, for the sign-in page (openspec change 261223-1514, DS7). */
+  DEV_ADMIN_TOKEN?: string;
 }>;
 
 /** A wrong env variable. The message names the variable, never its value (SEC-07.3). */
@@ -54,6 +58,7 @@ function schemaOf(phase: string) {
         : phase === PHASE_DEVELOPMENT_SERVER
           ? apiUrl.default("http://localhost:3000")
           : apiUrl.optional(),
+    API_INTERNAL_URL: apiUrl.optional(),
     CSP_MODE: z
       .enum(["enforce", "report-only"], {
         error: "must be enforce or report-only",
@@ -61,6 +66,12 @@ function schemaOf(phase: string) {
       .default("report-only"),
     NEXT_STANDALONE: z
       .literal("true", { error: "must be true or not set" })
+      .optional(),
+    DEV_ADMIN_TOKEN: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{32,128}$/, {
+        error: "must have 32 to 128 characters of A-Z a-z 0-9 _ -",
+      })
       .optional(),
   });
 }

@@ -66,7 +66,7 @@ flowchart TD
   H --> B
 ```
 
-- The URL is `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`), then the path, then the query. The query skips `undefined` and `null`. An array gives repeated keys: `tag=react&tag=node`.
+- The URL is the base URL, then the path, then the query. The base URL is `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`). On the server of the front app, `API_INTERNAL_URL` replaces it when it is set: in the containers of the server, the front app calls the back app directly and not through Cloudflare. The query skips `undefined` and `null`. An array gives repeated keys: `tag=react&tag=node`.
 - Each request has `Accept: application/json`. A request with a body also has `Content-Type: application/json`.
 - Each attempt has a time limit of 30 seconds (option `timeoutMs`).
 - A cancel during a wait also rejects with `AbortError` and no log. The retry rules are in §5.
@@ -265,14 +265,14 @@ A `POST` that is safe to repeat turns the retry on: `api.post('/vacancies/search
 
 ## 9. Not built yet
 
-| Item                     | Rule                                                                                            | Built by                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------- |
-| File upload and download | `FormData` body and `Blob` result, with the same errors and the same log.                       | The first feature that needs it   |
-| Sign-in token            | A header or a hook list in `request()`. `queryClient.clear()` on log out.                       | The sign-in change                |
-| Saved cache              | Only queries with `meta: { persist: true }`, a version key, clear on log out and `401`.         | A change after the sign-in change |
-| Server prefetch          | `prefetchQuery()` and `HydrationBoundary`.                                                      | The first page that needs it      |
-| Toasts                   | `MutationCache({ onError })` shows a toast for a failed save (`frontend-error-handling.md` §7). | The toast change                  |
-| Feature files            | `src/lib/api/<feature>.ts` with typed functions and a `queryKeys` object.                       | The first feature change          |
+| Item                     | Rule                                                                                                                                                        | Built by                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| File upload and download | `FormData` body and `Blob` result, with the same errors and the same log.                                                                                   | The first feature that needs it   |
+| Real sign-in             | The session cookie goes with each call: `credentials: "include"` (change `261223-1514`). The sign-in change adds the way to the sign-in page after a `401`. | The sign-in change                |
+| Saved cache              | Only queries with `meta: { persist: true }`, a version key, clear on log out and `401`.                                                                     | A change after the sign-in change |
+| Server prefetch          | `prefetchQuery()` and `HydrationBoundary`.                                                                                                                  | The first page that needs it      |
+| Toasts                   | `MutationCache({ onError })` shows a toast for a failed save (`frontend-error-handling.md` §7).                                                             | The toast change                  |
+| Feature files            | `src/lib/api/<feature>.ts` with typed functions and a `queryKeys` object.                                                                                   | The first feature change          |
 
 ## 10. Specs
 

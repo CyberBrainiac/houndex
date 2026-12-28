@@ -3,12 +3,20 @@ node_modules/
 
 # Build output
 .next/
+# The generated Prisma client: `prisma generate` makes it at each install (openspec change 261217-1318, DB3).
+apps/back/src/generated/
 next-env.d.ts
 dist/
 *.tsbuildinfo
 
 # Turborepo cache
 .turbo/
+
+# The saved pages of the scraper: they can have HR contacts (openspec change 261223-1517).
+apps/back/scraped-pages/
+
+# The digest email with example data (openspec change 261226-1415).
+apps/back/email-preview/
 
 # Env files
 .env

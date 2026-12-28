@@ -1,0 +1,26 @@
+# Changes deploy/compose.yaml for the test scripts/docker/stack.test.mjs only (openspec change 261226-1420, SC12).
+services:
+  # The server has PostgreSQL outside the containers.
+  db:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    environment:
+      POSTGRES_USER: houndex
+      # No password: only the network of the test reaches the container.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: houndex
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8
+    healthcheck:
+      # With -h: the temporary server of the first start listens only on the socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'houndex', '-d', 'houndex']
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  # The test is in the place of `cloudflared`.
+  caddy:
+    ports: ['127.0.0.1::80']
+
+  # A computer with no systemd has no journald.
+  worker:
+    logging:
+      driver: json-file

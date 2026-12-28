@@ -49,17 +49,28 @@ Keep the rows of a topic in alphabetical order. Add a topic only when no topic f
 
 ### 4.1 Strings
 
-| Function             | File                                               | What it does                                                                                                      |
-| -------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `sanitizeHtml(html)` | `apps/front/src/lib/safe-content/sanitize-html.ts` | Keeps only text structure and web links of outside HTML (XSS, DOMPurify). Render the result only with `SafeHtml`. |
+| Function               | File                                               | What it does                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapseSpaces(text)` | `packages/shared/src/utils/string.ts`              | Replaces each run of white space with one space. It does not trim (whitespace, normalize).                                                                                 |
+| `escapeHtml(text)`     | `packages/shared/src/utils/string.ts`              | Replaces `&`, `<`, `>`, `"` and `'` with character references. The result is safe as the text of an HTML element and as the value of an attribute in quotes (escape, XSS). |
+| `htmlToText(html)`     | `apps/back/src/common/html.ts`                     | The text of the HTML: a line break after each block element, `- ` before each list item, decoded entities, no `script` or `style` (strip tags, plain text). Back app only. |
+| `sanitizeHtml(html)`   | `apps/front/src/lib/safe-content/sanitize-html.ts` | Keeps only text structure and web links of outside HTML (XSS, DOMPurify). Render the result only with `SafeHtml`.                                                          |
 
 ### 4.2 Numbers
 
-None yet.
+| Function                | File                                  | What it does                                                                                                                      |
+| ----------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `parseId(text)`         | `packages/shared/src/utils/number.ts` | Reads a database ID from 1 to 2147483647 from a text of digits, or returns `null` (route parameter, parse int).                   |
+| `parseSalaryText(text)` | `packages/shared/src/utils/salary.ts` | Reads a monthly salary from a text such as `$3000–4500`, `від $1200` or `25 000 грн`, or returns `null` (salary range, currency). |
 
 ### 4.3 Dates and time
 
-None yet.
+| Function                  | File                                | What it does                                                                                                               |
+| ------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `formatKyivDate(iso)`     | `packages/shared/src/utils/date.ts` | The day of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026` (format date).                                          |
+| `formatKyivDateTime(iso)` | `packages/shared/src/utils/date.ts` | The day and the time of an ISO time in `Europe/Kyiv`, for example `22 Dec 2026, 10:05` (format date, clock).               |
+| `kyivDay(date)`           | `packages/shared/src/utils/date.ts` | The date of a time in `Europe/Kyiv` as `YYYY-MM-DD` (calendar day, date only).                                             |
+| `parseKyivDateTime(text)` | `packages/shared/src/utils/date.ts` | Reads a date and time with no offset as the local time of `Europe/Kyiv`, or returns `null` (time zone, local time to UTC). |
 
 ### 4.4 Arrays and objects
 
@@ -99,3 +110,9 @@ None yet.
 | ----------------- | ------------------------------------- | -------------------------------------------------------- |
 | `isDevelopment()` | `apps/back/src/common/environment.ts` | True when the back app runs with `NODE_ENV=development`. |
 | `isJsonLog()`     | `apps/back/src/common/environment.ts` | True when `LOG_FORMAT` is `json`.                        |
+
+### 4.10 Outbound requests
+
+| Function              | File                                               | What it does                                                                   |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `isAllowedHost(host)` | `apps/back/src/common/outbound/is-allowed-host.ts` | True when `ALLOWED_HOSTS` has the host with the same limits (allowlist check). |

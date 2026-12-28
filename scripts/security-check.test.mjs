@@ -649,3 +649,130 @@ describe('Container image checks', () => {
     );
   });
 });
+
+// Tests of change 261226-1418. Names come from
+// openspec/specs/security-checks/spec.md, requirement "Ignored audit warnings".
+
+/** The errors of SEC-06.6 for a workspace file with these `audit.ignore` lines. */
+async function ignoreErrors(...lines) {
+  const root = await folderWith({
+    'pnpm-workspace.yaml': [
+      `${GOOD_WORKSPACE}audit:`,
+      '  ignore:',
+      ...lines.map((line) => `    ${line}`),
+      '',
+    ].join('\n'),
+  });
+  return (await runChecks(root)).errors.filter((f) => f.rule === 'SEC-06.6');
+}
+
+describe('Ignored audit warnings', () => {
+  it('Ignored warning with no reason is an error (SEC-06.6)', async () => {
+    const errors = await ignoreErrors('- GHSA-aaaa-bbbb-cccc');
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, 'pnpm-workspace.yaml');
+    assert.equal(errors[0].line, 5);
+  });
+
+  it('Ignored warning with a reason passes (SEC-06.6)', async () => {
+    const errors = await ignoreErrors(
+      '# No code calls the function with the hole.',
+      '- GHSA-aaaa-bbbb-cccc',
+    );
+
+    assert.deepEqual(errors, []);
+  });
+
+  it('Ignored warnings of the repository have a reason (SEC-06.6)', async () => {
+    const { errors } = await runChecks(REPO);
+
+    assert.deepEqual(
+      errors.filter((f) => f.rule === 'SEC-06.6'),
+      [],
+    );
+  });
+});
+
+// Tests of change 261226-1420. Names come from
+// openspec/changes/261226-1420-server-containers/specs/security-checks/spec.md.
+
+const COMPOSE = 'deploy/compose.yaml';
+const GOOD_COMPOSE = [
+  'services:',
+  '  caddy:',
+  `    image: caddy:2.11.9-alpine@sha256:${'a'.repeat(64)}`,
+  '    cap_drop: [ALL]',
+  "    security_opt: ['no-new-privileges:true']",
+  '',
+].join('\n');
+
+/** The errors of the rule for a folder with this compose file and these other files. */
+async function composeErrors(rule, compose, files = {}) {
+  const root = await folderWith({ [COMPOSE]: compose, ...files });
+  return (await runChecks(root)).errors.filter((f) => f.rule === rule);
+}
+
+describe('Compose file checks', () => {
+  it('Published port is an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      `${GOOD_COMPOSE}    ports: ['80:80']\n`,
+    );
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, COMPOSE);
+    assert.equal(errors[0].line, 6);
+  });
+
+  it('Docker socket is an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      `${GOOD_COMPOSE}    volumes: ['/var/run/docker.sock:/var/run/docker.sock']\n`,
+    );
+
+    assert.equal(errors.length, 1);
+  });
+
+  it('Missing limits of the rights are an error (SEC-05.12)', async () => {
+    const errors = await composeErrors(
+      'SEC-05.12',
+      GOOD_COMPOSE.replace('    cap_drop: [ALL]\n', ''),
+    );
+
+    assert.equal(errors.length, 1);
+  });
+
+  it('Compose image without a digest is an error (SEC-06.15)', async () => {
+    const errors = await composeErrors(
+      'SEC-06.15',
+      GOOD_COMPOSE.replace(/@sha256:a+/, ''),
+    );
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, COMPOSE);
+  });
+
+  it('Compose file without update config is an error (SEC-06.14)', async () => {
+    const errors = await composeErrors('SEC-06.14', GOOD_COMPOSE, {
+      '.github/workflows/ci.yml': GOOD_CI,
+      'pnpm-workspace.yaml': GOOD_WORKSPACE,
+      '.github/dependabot.yml': `version: 2\nupdates:\n${NPM_ENTRY}\n${ACTIONS_ENTRY}\n`,
+    });
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].file, '.github/dependabot.yml');
+  });
+
+  it('Compose file of the repository passes (SEC-05.12)', async () => {
+    await readFile(join(REPO, COMPOSE), 'utf8');
+
+    const { errors } = await runChecks(REPO);
+
+    const rules = ['SEC-05.12', 'SEC-06.14', 'SEC-06.15'];
+    assert.deepEqual(
+      errors.filter((f) => rules.includes(f.rule)),
+      [],
+    );
+  });
+});

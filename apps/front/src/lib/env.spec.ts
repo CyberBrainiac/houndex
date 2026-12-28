@@ -119,3 +119,53 @@ describe("Standalone output switch", () => {
     expect((error as Error).message).toContain("NEXT_STANDALONE");
   });
 });
+
+// Unit tests of change 261223-1514. Names come from
+// openspec/specs/front-config/spec.md.
+describe("Development token of the front app", () => {
+  it("Development token passes", () => {
+    const token = "a".repeat(43);
+
+    expect(parseFrontEnv({ DEV_ADMIN_TOKEN: token }, dev)).toMatchObject({
+      DEV_ADMIN_TOKEN: token,
+    });
+  });
+
+  it("Missing development token has no value", () => {
+    expect(parseFrontEnv({}, dev)).not.toHaveProperty("DEV_ADMIN_TOKEN");
+  });
+
+  it("Short development token stops (SEC-07.3)", () => {
+    const error = thrown(() =>
+      parseFrontEnv({ DEV_ADMIN_TOKEN: "short-token" }, dev),
+    );
+
+    expect(error).toBeInstanceOf(FrontEnvError);
+    expect((error as Error).message).toContain("DEV_ADMIN_TOKEN");
+    expect((error as Error).message).not.toContain("short-token");
+  });
+});
+
+// Unit tests of change 261226-1419. Names come from
+// openspec/specs/front-config/spec.md.
+describe("Internal API address variable", () => {
+  it("Internal address passes", () => {
+    expect(
+      parseFrontEnv({ API_INTERNAL_URL: "http://back:3000" }, start),
+    ).toMatchObject({ API_INTERNAL_URL: "http://back:3000" });
+  });
+
+  it("Missing internal address passes", () => {
+    expect(parseFrontEnv({}, start)).not.toHaveProperty("API_INTERNAL_URL");
+  });
+
+  it("Wrong internal address stops (SEC-07.3)", () => {
+    const error = thrown(() =>
+      parseFrontEnv({ API_INTERNAL_URL: "back:3000/" }, start),
+    );
+
+    expect(error).toBeInstanceOf(FrontEnvError);
+    expect((error as Error).message).toContain("API_INTERNAL_URL");
+    expect((error as Error).message).not.toContain("back:3000/");
+  });
+});

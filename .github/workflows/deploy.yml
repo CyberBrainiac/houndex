@@ -1,0 +1,74 @@
+# Releases one commit of `main` to the server (openspec change 261226-1423). Overview: docs/deployment.md.
+# ci.yml starts it after a merge. A rollback is a run by hand with an older commit.
+name: Deploy
+run-name: Deploy ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full SHA of a commit on main
+        required: true
+        type: string
+
+# The job needs no right in the repository (SEC-06.8).
+permissions: {}
+
+# One release at a time. A new one waits for the running one (DW4).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # The secrets of the server. Only a run on `main` can read them (DW2).
+    environment: production
+    timeout-minutes: 15
+    env:
+      # The scripts read the input only as a variable: text of the input cannot run as a command (DW1).
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Check the commit SHA
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The input commit is not a full commit SHA (40 characters 0-9 a-f)'
+            exit 1
+          fi
+
+      # The server starts only gate.sh for this key, and gate.sh reads the commit (SEC-05.13).
+      # The alias keeps the address of the server out of DEPLOY_KNOWN_HOSTS (DW3).
+      - name: Release on the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$RUNNER_TEMP/deploy_key"' EXIT
+          ssh -i "$RUNNER_TEMP/deploy_key" -p "$PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlias=houndex \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 \
+            "deploy@$HOST" "$COMMIT"
+
+      # Only this step sees the tunnel and Cloudflare. A failure changes nothing on the server (DW5).
+      - name: Check the public address
+        run: |
+          while (( SECONDS < 60 )); do
+            version=$(curl --silent --max-time 5 https://houndex.online/backend/health | jq --raw-output '.data.version' || true)
+            if [[ "$version" == "$COMMIT" ]]; then
+              echo 'https://houndex.online has the new version'
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::The server has the new version, but https://houndex.online does not answer with it. Look at the tunnel and Cloudflare"
+          exit 1

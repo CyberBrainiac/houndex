@@ -74,6 +74,15 @@ describe('Page size', () => {
     expect(res.body.metadata.errorCode).toBe('VALIDATION_FAILED');
   });
 
+  it('Skip above the maximum is rejected (SEC-09.2)', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/probe?skip=99999999999999999999',
+    );
+
+    expectSafeError(res, 400);
+    expect(res.body.metadata.errorCode).toBe('VALIDATION_FAILED');
+  });
+
   it('Default page size (SEC-09.2)', async () => {
     const res = await request(app.getHttpServer()).get('/probe').expect(200);
 

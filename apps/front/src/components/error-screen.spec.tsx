@@ -63,6 +63,17 @@ describe("Error screen", () => {
   });
 });
 
+// Unit test of change 261223-1453.
+describe("Readable Error ID", () => {
+  it("Error ID colors", () => {
+    render(<ErrorScreen error={testServerError()} retry={vi.fn()} />);
+    const classes = screen
+      .getByText("Error ID: 2853510237")
+      .className.split(" ");
+    expect(classes).toContain("text-muted");
+  });
+});
+
 describe("Error screen report", () => {
   it("Report of a render error", () => {
     render(<ErrorScreen error={testBug()} retry={vi.fn()} />);
@@ -80,5 +91,21 @@ describe("Error screen report", () => {
     rerender(<ErrorScreen error={bug} retry={vi.fn()} />);
 
     expect(console.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Unit test of change 261222-1403. The names come from
+// openspec/specs/front-design/spec.md.
+describe("Dog pictures of the error screens", () => {
+  it("Picture of the error screen", () => {
+    const { container } = render(
+      <ErrorScreen error={testBug()} retry={vi.fn()} />,
+    );
+
+    const picture = container.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe(
+      "/illustrations/sad-dog-error.webp",
+    );
+    expect(picture?.getAttribute("alt")).toBe("");
   });
 });

@@ -1,0 +1,13 @@
+# The secret scan of CI reads this file (SEC-07.1). It uses the default rules of gitleaks.
+[extend]
+useDefault = true
+
+# Exact values that look like a key and are none. Add only a value that opens nothing, never a file or a rule.
+[[allowlists]]
+description = "Made-up values of the tests"
+regexes = [
+  # The key of the email tests.
+  '''^re_test_0123456789$''',
+  # The name of an alert in email-digest.db-spec.ts.
+  '''^digest-2026-12-26-quota$''',
+]

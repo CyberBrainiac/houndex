@@ -7,6 +7,7 @@ import type { App } from 'supertest/types.js';
 import { IS_PUBLIC } from '../src/common/auth/public.decorator.js';
 import type { SessionUser } from '../src/common/auth/session-user.js';
 import type { SessionVerifier } from '../src/common/auth/session-verifier.js';
+import { crossSite } from './helpers/cross-site.js';
 import { expectSafeError } from './helpers/expect-safe.js';
 import { ProbeController } from './helpers/probe.controller.js';
 import { createTestApp } from './helpers/test-app.js';
@@ -156,5 +157,94 @@ describe('Fail closed', () => {
     expect(res.text).not.toContain('session store down');
     const errorTexts = errorSpy.mock.calls.map((call) => String(call[0]));
     expect(errorTexts.some((text) => text.startsWith('500 '))).toBe(true);
+  });
+});
+
+// Changes 261223-1259 and 261223-1514: the app has its own verifier, with no mock.
+// The scenarios with an account are in dev-session.db-spec.ts.
+describe('Admin session in development', () => {
+  const token = 'a'.repeat(43);
+
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DEV_ADMIN_TOKEN', token);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** Builds the app with the verifier of AppModule. */
+  async function startWithEnv(): Promise<void> {
+    app = await createTestApp({ controllers: [ProbeController] });
+  }
+
+  function getAdmin(headers: Record<string, string> = {}) {
+    return request(app.getHttpServer()).get('/probe/admin').set(headers);
+  }
+
+  it('Wrong token has no session (SEC-01.3)', async () => {
+    await startWithEnv();
+
+    for (const authorization of [
+      undefined,
+      `Bearer ${'b'.repeat(43)}`,
+      'Bearer aaaaa',
+      `Basic ${token}`,
+    ]) {
+      const res = await getAdmin(
+        authorization === undefined ? {} : { Authorization: authorization },
+      );
+
+      expect(res.status, authorization).toBe(401);
+      expect(res.body.metadata.errorCode).toBe('UNAUTHORIZED');
+    }
+  });
+
+  it('Wrong cookie has no session (SEC-01.3)', async () => {
+    await startWithEnv();
+
+    for (const cookie of [
+      `__Host-session=${'b'.repeat(43)}`,
+      `other=${token}`,
+    ]) {
+      const res = await getAdmin({ Cookie: cookie });
+
+      expect(res.status, cookie).toBe(401);
+      expect(res.body.metadata.errorCode).toBe('UNAUTHORIZED');
+    }
+  });
+
+  it('Cross-site request with the cookie is refused (SEC-01.12)', async () => {
+    await startWithEnv();
+
+    const res = await crossSite(
+      request(app.getHttpServer())
+        .post('/search-requests')
+        .set('Cookie', `__Host-session=${token}`)
+        .send({ keywords: ['NestJS'] }),
+    );
+
+    expect(res.status).toBe(403);
+  });
+
+  it('Token has no effect outside development (SEC-01.3)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    await startWithEnv();
+
+    for (const headers of [
+      { Authorization: `Bearer ${token}` },
+      { Cookie: `__Host-session=${token}` },
+    ] as Record<string, string>[]) {
+      expectSafeError(await getAdmin(headers), 401);
+    }
+  });
+
+  it('No token variable gives no session (SEC-10.2)', async () => {
+    vi.stubEnv('DEV_ADMIN_TOKEN', undefined);
+    await startWithEnv();
+
+    await getAdmin({ Authorization: 'Bearer undefined' }).expect(401);
+    await getAdmin({ Cookie: '__Host-session=undefined' }).expect(401);
   });
 });

@@ -32,9 +32,19 @@ export interface RequestOptions {
 const DEFAULT_BASE_URL = "http://localhost:3000";
 const DEFAULT_TIMEOUT_MS = 30_000;
 
+/**
+ * The base URL of the back app. The front server can use an internal address, which the
+ * browser cannot reach (openspec change 261226-1419, IA2).
+ */
+function baseUrl(): string {
+  const internalUrl =
+    typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined;
+  return internalUrl || process.env.NEXT_PUBLIC_API_URL || DEFAULT_BASE_URL;
+}
+
 function buildUrl(path: string, query: RequestOptions["query"] = {}): string {
   // Read at each call, so that the tests can change it (AC2).
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || DEFAULT_BASE_URL;
+  const url = `${baseUrl()}${path}`;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === null) continue;
@@ -43,7 +53,7 @@ function buildUrl(path: string, query: RequestOptions["query"] = {}): string {
     }
   }
   const search = params.toString();
-  return search ? `${baseUrl}${path}?${search}` : `${baseUrl}${path}`;
+  return search ? `${url}?${search}` : url;
 }
 
 function buildHeaders(
@@ -102,6 +112,8 @@ async function sendAttempt<T>(attempt: Attempt): Promise<T> {
       method: attempt.method,
       headers: attempt.headers,
       body: attempt.body,
+      // The browser sends the session cookie (openspec change 261223-1514, DS4).
+      credentials: "include",
       signal: signal
         ? AbortSignal.any([signal, timeout.signal])
         : timeout.signal,

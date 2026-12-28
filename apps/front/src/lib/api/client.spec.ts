@@ -8,7 +8,7 @@ import {
   waitingFetch,
 } from "./test-utils";
 
-// Unit tests of change 261201-1412. Names come from
+// Unit tests of the changes 261201-1412, 261223-1514 and 261226-1419. Names come from
 // openspec/specs/api-client/spec.md.
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -83,6 +83,38 @@ describe("Request URL and headers", () => {
     expect(new Headers(requestOf().init.headers).get("Accept")).toBe(
       "text/csv",
     );
+  });
+
+  it("Request sends the session cookie", async () => {
+    // A response body can be read only 1 time.
+    fetchMock.mockImplementation(async () =>
+      jsonResponse(200, { success: true, data: [], statusCode: 200 }),
+    );
+
+    await api.get("/vacancies");
+    await api.post("/companies", { name: "Acme" });
+
+    expect(requestOf(0).init.credentials).toBe("include");
+    expect(requestOf(1).init.credentials).toBe("include");
+  });
+
+  it("Server uses the internal address", async () => {
+    vi.stubEnv("API_INTERNAL_URL", "http://back:3000");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://houndex.example/backend");
+
+    await api.get("/me");
+
+    expect(requestOf().url).toBe("http://back:3000/me");
+  });
+
+  it("Browser uses the public address (SEC-07.2)", async () => {
+    vi.stubEnv("API_INTERNAL_URL", "http://back:3000");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://houndex.example/backend");
+    vi.stubGlobal("window", {});
+
+    await api.get("/vacancies");
+
+    expect(requestOf().url).toBe("https://houndex.example/backend/vacancies");
   });
 });
 

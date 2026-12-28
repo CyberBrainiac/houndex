@@ -65,6 +65,15 @@ For the requirements "Connection status" and "Connection banner":
 - **WHEN** the test renders it again with the same error and a new `retry`
 - **THEN** `console.error` is called 1 time in total
 
+### Requirement: Readable Error ID
+
+`ErrorScreen` SHALL show the line `Error ID: <digest>` with a contrast of 4.5:1 or more on the page background in the light and the dark theme. The color SHALL be the token `muted`.
+
+#### Scenario: Error ID colors
+
+- **WHEN** the test renders `<ErrorScreen error={theTestServerError} retry={retry} />`
+- **THEN** the element with the text `Error ID: 2853510237` has the class `text-muted`
+
 ### Requirement: Page error file
 
 `src/app/error.tsx` SHALL render `ErrorScreen` with the `error` and the `retry` that Next.js gives.

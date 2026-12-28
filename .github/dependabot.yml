@@ -1,4 +1,5 @@
-# Weekly update pull requests to development (openspec changes 261208-1524, DU1-DU6, and 261208-1526, DI12).
+# Weekly update pull requests to development (openspec changes 261208-1524, DU1-DU6, 261208-1526, DI12,
+# and 261226-1420, SC5).
 # `pnpm security:check` checks this file (SEC-06.14).
 version: 2
 updates:
@@ -46,6 +47,22 @@ updates:
       timezone: "Europe/Kyiv"
     groups:
       base-images:
+        patterns: ["*"]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(root)"
+
+  # The images of Caddy and cloudflared on the server (openspec change 261226-1420, SC5).
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy"
+    target-branch: "development"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Kyiv"
+    groups:
+      server-images:
         patterns: ["*"]
     open-pull-requests-limit: 5
     commit-message:

@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication, Type } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { configureApp } from '../../src/configure-app.js';
+import { APP_OPTIONS, configureApp } from '../../src/configure-app.js';
 import {
   SESSION_VERIFIER,
   type SessionVerifier,
@@ -32,7 +32,8 @@ export async function createTestApp(
     builder.overrideProvider(SESSION_VERIFIER).useValue(options.verifier);
   }
   const moduleRef = await builder.compile();
-  const app = moduleRef.createNestApplication<INestApplication<App>>();
+  const app =
+    moduleRef.createNestApplication<INestApplication<App>>(APP_OPTIONS);
   configureApp(app);
   await app.init();
   return app;

@@ -10,6 +10,8 @@ export const ErrorCodes = {
   NOT_FOUND: 'NOT_FOUND',
   RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
   RESOURCE_ALREADY_EXISTS: 'RESOURCE_ALREADY_EXISTS',
+  // A start while a scrape waits or runs (openspec change 261223-1300, MC4).
+  SCRAPE_IN_PROGRESS: 'SCRAPE_IN_PROGRESS',
   // A body over the limit (openspec change 261207-1135, HH3).
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   // A body that is not JSON (openspec change 261207-1138, CS2).
@@ -58,6 +60,12 @@ export const ERROR_TABLE: Readonly<Record<ErrorCode, ErrorDefinition>> = {
   RESOURCE_ALREADY_EXISTS: {
     status: 409,
     message: 'The item already exists.',
+    retryable: false,
+  },
+  // Not retryable: a scrape can run 40 minutes (openspec change 261223-1300, MC4).
+  SCRAPE_IN_PROGRESS: {
+    status: 409,
+    message: 'A scrape is in progress. Start a new one after it ends.',
     retryable: false,
   },
   PAYLOAD_TOO_LARGE: {
