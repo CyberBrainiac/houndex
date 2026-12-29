@@ -10,13 +10,13 @@ The code that applies the rules is in the OpenSpec changes of §0.7. The test sc
 
 ### 0.1 Scope
 
-| Item          | Value                                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Apps          | Back app: NestJS 12 on Express (REST now, GraphQL later). Front app: Next.js 16 App Router with React 19.                     |
-| Planned parts | PostgreSQL with Prisma, user login, a scraper that reads job platforms, a LinkedIn connection.                                |
-| Tooling       | pnpm 12 workspaces, Turborepo 2, GitHub.                                                                                      |
-| Exists now    | Global error handling, the response wrapper, CORS, the front API layer. No database, no login, no GraphQL, no feature yet.    |
-| Out of scope  | Passkeys and one-time codes, a PWA, local network access, Certificate Transparency. They come with a feature that needs them. |
+| Item          | Value                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apps          | Back app: NestJS 12 on Express (REST now, GraphQL later). Front app: Next.js 16 App Router with React 19.                                                                |
+| Planned parts | The sign-in ([`auth-architecture.md`](auth-architecture.md)), Telegram notifications, an MCP server for AI agents.                                                       |
+| Tooling       | pnpm 12 workspaces, Turborepo 2, GitHub.                                                                                                                                 |
+| Exists now    | The API with PostgreSQL and Prisma, the worker with the scrapers and the email digest, the front app, the production server. No sign-in, no GraphQL, no file upload yet. |
+| Out of scope  | Passkeys and one-time codes, a PWA, local network access, Certificate Transparency. They come with a feature that needs them.                                            |
 
 A rule starts to apply when the first code of its area comes. Example: the SEC-04 rules apply when the first login code comes.
 
@@ -87,7 +87,7 @@ Prove a rule with a `unit` or an `http` test first. Use `journey` only when the 
 
 ### 0.7 Implementation
 
-These OpenSpec changes apply the rules that need code now. The rules of the areas that do not exist yet (database, login, GraphQL, uploads) apply in the feature changes of those areas.
+These OpenSpec changes apply the rules that need code now. The rules of the areas that do not exist yet (login, GraphQL, uploads) apply in the feature changes of those areas.
 
 | Change                                  | Area                                                 | Rules                                                        |
 | --------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
@@ -109,9 +109,9 @@ These OpenSpec changes apply the rules that need code now. The rules of the area
 | `261208-1520` (archived)                | Back app: client IP address behind a proxy           | SEC-09.8                                                     |
 | `261208-1521` (archived)                | Back app: request ID                                 | SEC-03.10, SEC-10.5                                          |
 | `261208-1523` (archived)                | Front app: env variables check                       | SEC-07.3                                                     |
-| `261208-1524`                           | Dependency update pull requests                      | SEC-06.14                                                    |
+| `261208-1524` (archived)                | Dependency update pull requests                      | SEC-06.14                                                    |
 | `261208-1526` (archived)                | Container images                                     | SEC-05.11, SEC-06.13, SEC-06.15, SEC-07.9                    |
-| `261226-1418`                           | Ignored audit warnings                               | SEC-06.6                                                     |
+| `261226-1418` (archived)                | Ignored audit warnings                               | SEC-06.6                                                     |
 | `261226-1420`                           | Containers of the server                             | SEC-05.12, SEC-06.14, SEC-06.15, SEC-09.8                    |
 | `261226-1422`, `261226-1423`            | Release scripts and the deploy workflow              | SEC-05.13, SEC-06.8, SEC-06.9, SEC-07.1                      |
 
@@ -269,7 +269,7 @@ A key such as `__proto__` in outside data can change `Object.prototype` for the 
 | SEC-06.6  | CI runs `pnpm audit --audit-level high`. A high or critical issue blocks the merge. An ignored warning (`audit.ignore` in `pnpm-workspace.yaml`) has a comment with the reason in the line before it. (The reason is NEW in change `261226-1418`)                                                                                                                                                    | Known holes do not reach `main`.                                                                                                                                         | `config` |
 | SEC-06.7  | Update Next.js and React within days of a critical security release.                                                                                                                                                                                                                                                                                                                                 | In December 2025, CVE-2025-55182 ("React2Shell") gave remote code execution through React Server Functions.                                                              | `review` |
 | SEC-06.8  | GitHub Actions: pin each action to a full commit SHA. Workflows have `permissions: contents: read`, and a job gets more only when it needs it.                                                                                                                                                                                                                                                       | A tag can move to new code. The 2025 worm added workflows that used broad tokens.                                                                                        | `static` |
-| SEC-06.9  | In each real app made from this template, `main` and `development` accept changes only through a pull request with passing CI (GitHub branch rules). In this repository, `main` gets the rule in the first setup ([`deployment.md`](deployment.md) §6): a merge into `main` is a release. GitHub and npm accounts that can merge or publish use a passkey or MFA.                                    | A stolen password alone cannot change the code.                                                                                                                          | `review` |
+| SEC-06.9  | In each real app made from this template, `main` and `development` accept changes only through a pull request with passing CI (GitHub branch rules). In this repository, `main` has the rule ([`deployment.md`](deployment.md) §6): a merge into `main` is a release. GitHub and npm accounts that can merge or publish use a passkey or MFA.                                                        | A stolen password alone cannot change the code.                                                                                                                          | `review` |
 | SEC-06.10 | Bundle third-party scripts from npm. A script from a CDN has `integrity` (SRI) and `crossorigin`.                                                                                                                                                                                                                                                                                                    | A changed file on a CDN runs in our pages.                                                                                                                               | `static` |
 | SEC-06.11 | Before you merge a dependency update, read the changelog and check the lockfile diff for new packages.                                                                                                                                                                                                                                                                                               | A new hidden dependency is a common attack path.                                                                                                                         | `review` |
 | SEC-06.12 | Each PC, CI and production run a Node.js LTS line that gets security fixes. Production runs the exact version of `.nvmrc`. Update `.nvmrc` within days of a Node.js security release. Move to the next LTS line before the end of life of the current line. (NEW in change `261208-1414`)                                                                                                            | A Node.js security release fixes holes in built-in modules, for example HTTP and TLS. A line after its end of life gets no fixes. CI tests only the version of `.nvmrc`. | `review` |

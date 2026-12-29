@@ -2,7 +2,7 @@
 
 This page explains how the back app handles errors: where an error goes, what the client gets and what the log shows. The specs (§10) hold the code shapes, the decisions and the test scenarios.
 
-The front app side (how the front app collects, logs and shows errors) is in [`frontend-error-handling.md`](frontend-error-handling.md).
+The front app side (how the front app collects, logs and shows errors) is in [`frontend-error-handling.md`](frontend-error-handling.md). How the front app reads an error response is in [`api-layer-client.md`](api-layer-client.md). The errors and the retries of the scraper are in [`scraper-architecture.md`](scraper-architecture.md) §8.
 
 Status: done. The 4 error handling changes (`261124-0853`, `261126-1154`, `261126-1155` and `261126-1156`) are archived. Their requirements are in the specs [`error-handling`](../openspec/specs/error-handling/spec.md) and [`api-response`](../openspec/specs/api-response/spec.md).
 
@@ -44,17 +44,18 @@ flowchart LR
 
 ## 2. Parts
 
-| Part                                                           | Where                                | Job                                                                               |
-| -------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| `ERROR_TABLE`, `ErrorCodes`                                    | `@repo/shared`                       | One row for each error code: the status, the default message and the retry flag.  |
-| `HTTP_STATUS_MESSAGES`                                         | `@repo/shared`                       | A default text for each HTTP error status, for a response that has no error code. |
-| `AppError`, `BaseResponse`, `ErrorResponse`, `SuccessResponse` | `@repo/shared`                       | The shapes that both apps use.                                                    |
-| `CustomException`                                              | `apps/back/src/common/errors/`       | What a service throws for a business error.                                       |
-| Error handlers, `toAppError()`                                 | `apps/back/src/common/errors/`       | Turn any thrown value into an `AppError`.                                         |
-| `logError()`                                                   | `apps/back/src/common/errors/`       | Writes the log line of an `AppError`.                                             |
-| `AllExceptionsFilter`                                          | `apps/back/src/common/filters/`      | Catches each exception of a request, logs it and sends the error response.        |
-| `ResponseInterceptor`                                          | `apps/back/src/common/interceptors/` | Wraps each successful result in the success response.                             |
-| Process error handlers                                         | `apps/back/src/common/errors/`       | Log the errors outside a request.                                                 |
+| Part                                                           | Where                                | Job                                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `ERROR_TABLE`, `ErrorCodes`                                    | `@repo/shared`                       | One row for each error code: the status, the default message and the retry flag.                                                    |
+| `HTTP_STATUS_MESSAGES`                                         | `@repo/shared`                       | A default text for each HTTP error status, for a response that has no error code.                                                   |
+| `AppError`, `BaseResponse`, `ErrorResponse`, `SuccessResponse` | `@repo/shared`                       | The shapes that both apps use.                                                                                                      |
+| `CustomException`                                              | `apps/back/src/common/errors/`       | What a service throws for a business error.                                                                                         |
+| Error handlers, `toAppError()`                                 | `apps/back/src/common/errors/`       | Turn any thrown value into an `AppError`.                                                                                           |
+| `logError()`                                                   | `apps/back/src/common/errors/`       | Writes the log line of an `AppError`.                                                                                               |
+| `AllExceptionsFilter`                                          | `apps/back/src/common/filters/`      | Catches each exception of a request, logs it and sends the error response.                                                          |
+| `ResponseInterceptor`                                          | `apps/back/src/common/interceptors/` | Wraps each successful result in the success response.                                                                               |
+| `OutboundRequestError`                                         | `apps/back/src/common/outbound/`     | What `safeFetch()` throws for a refused or failed request to another server: `502 EXTERNAL_API_ERROR`. Only the log has the reason. |
+| Process error handlers                                         | `apps/back/src/common/errors/`       | Log the errors outside a request.                                                                                                   |
 
 ```mermaid
 classDiagram
@@ -358,16 +359,13 @@ A success response:
 
 ## 9. Not built yet
 
-| Item                                                      | Rule                                                                                                                                                                                          | Built by                                              |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| HTTP client handler (axios or fetch)                      | `EXTERNAL_API_ERROR` (502) or `TIMEOUT` (504), never the status of the other site. `cause` keeps the method, the URL with no query, the status and the first 2 KB of the body. No headers.    | the first change that calls a job site or LinkedIn    |
-| SSE, WebSocket                                            | Send one `error` message with the `ErrorResponse`, then close.                                                                                                                                | the change that adds it                               |
-| File download (`StreamableFile`)                          | `setErrorHandler()` with `toAppError()` and `logError()`.                                                                                                                                     | the first file endpoint                               |
-| GraphQL, gRPC, Telegram bot                               | The filter gives the error back in the form of that context. It returns this reply: NestJS reads the result `undefined` as "not handled", logs the error again and can send the real message. | the change that adds it                               |
-| A route that must not be wrapped (SSE, redirect, webhook) | A decorator `@RawResponse()` that the interceptor skips.                                                                                                                                      | the first such route                                  |
-| Jobs with retries (`runJob()`)                            | Log with the source `job`. Try again when `appError.retryable` is true.                                                                                                                       | the first cron job or queue                           |
-| Sentry, request ID in other log lines                     | One more function of the type `ErrorLogger`. The request ID of a line outside the error log needs `AsyncLocalStorage` (change `261208-1521`, RQ7).                                            | when the logs go to a service                         |
-| Front API client                                          | It turns a response or a network error into an `AppError`, and uses `HTTP_STATUS_MESSAGES` for a response with no error code. The overview is [`api-layer-client.md`](api-layer-client.md).   | the changes `261201-1412` to `261201-1415` (archived) |
+| Item                                             | Rule                                                                                                                                                                                          | Built by                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| SSE, WebSocket                                   | Send one `error` message with the `ErrorResponse`, then close.                                                                                                                                | the change that adds it       |
+| File download (`StreamableFile`)                 | `setErrorHandler()` with `toAppError()` and `logError()`.                                                                                                                                     | the first file endpoint       |
+| GraphQL, gRPC, Telegram bot                      | The filter gives the error back in the form of that context. It returns this reply: NestJS reads the result `undefined` as "not handled", logs the error again and can send the real message. | the change that adds it       |
+| A route that must not be wrapped (SSE, redirect) | A decorator `@RawResponse()` that the interceptor skips.                                                                                                                                      | the first such route          |
+| Sentry, request ID in other log lines            | One more function of the type `ErrorLogger`. The request ID of a line outside the error log needs `AsyncLocalStorage` (change `261208-1521`, RQ7).                                            | when the logs go to a service |
 
 ## 10. Specs
 

@@ -2,7 +2,7 @@
 
 This page describes how Houndex sends emails: what a customer gets, which part does what, and what happens when something fails. The first email is the daily digest of new vacancies (MVP-11). Later emails, for example for the sign-in, use the same parts.
 
-Status: built, and not in production yet. Section 10 tells what must come before the first real digest. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
+Status: built and deployed. It sends no digest yet: section 10 tells what must come before the first real one. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
 The OpenSpec changes hold the exact requirements. When a spec and this page differ, the spec is correct: update this page.
 

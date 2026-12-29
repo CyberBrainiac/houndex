@@ -1,66 +1,44 @@
 # Development guide
 
-This page describes how to work on Houndex on a local PC: the setup, the database, the checks by hand, the containers, and the rules for branches and commits. The commands run from the repository root.
+This page describes how to work on Houndex on a local PC after the installation: the database, the session of the developer, the checks by hand and the containers. The commands run from the repository root.
 
+- The installation on Windows and macOS, the core commands, the rules for branches and commits: [`README.md`](../README.md).
 - The process from a specification to the code: [`openspec/README.md`](../openspec/README.md).
 - The repository map, the code conventions, all commands and all env variables: [`openspec/project.md`](../openspec/project.md).
 
-## Setup
+## Env files and packages
 
-Requirements:
-
-- Node.js 26 LTS (the exact version is in `.nvmrc`). Install it with the version manager [fnm](https://github.com/Schniz/fnm): `winget install Schniz.fnm`, then `fnm install` in the repository root. Add this line to your PowerShell profile (`notepad $PROFILE`), so that fnm changes the Node.js version when the terminal goes into the folder:
-
-  ```powershell
-  fnm env --use-on-cd --version-file-strategy=recursive --shell powershell | Out-String | Invoke-Expression
-  ```
-
-- pnpm 12 (the standalone installer of https://pnpm.io/installation, or `npm install -g pnpm@12`). Node.js 26 does not include Corepack, so `corepack enable` does not work.
-- PostgreSQL 18 (section ["Database"](#database)).
-
-Install the dependencies of all apps (run from the repository root):
-
-```bash
-pnpm install
-```
-
-`pnpm install` also makes the Prisma client of the back app in `apps/back/src/generated/` (not in Git).
-
-Copy `apps/front/.env.example` to `apps/front/.env.local`. `pnpm build` stops when `NEXT_PUBLIC_API_URL` is missing, because Next.js puts its value into the browser code at build time.
-
-For the Claude Code tools of this repository, see [`claude-code-tools-setup.md`](claude-code-tools-setup.md).
+- `apps/back/.env`: the Prisma CLI, `pnpm dev` and `pnpm --filter back dev:worker` read this file. A variable of the shell wins over the file. The other commands, for example `start:prod`, read only the shell.
+- `apps/front/.env.local`: `pnpm build` stops when `NEXT_PUBLIC_API_URL` is missing, because Next.js puts its value into the browser code at build time.
+- `pnpm install` also makes the Prisma client of the back app in `apps/back/src/generated/` (not in Git).
+- Node.js 26 does not include Corepack, so `corepack enable` does not work. Install pnpm with npm or with the [standalone script](https://pnpm.io/installation).
+- For the Claude Code tools of this repository, see [`claude-code-tools-setup.md`](claude-code-tools-setup.md).
 
 ## Database
 
-The back app and the worker use PostgreSQL 18 through Prisma 7. Each database has the built-in locale `C.UTF-8`, so the text order is the same on Windows and Linux.
+The back app and the worker use PostgreSQL 18 through Prisma 7. `scripts/dev-db/create-databases.sql` makes the role `houndex` and the databases `houndex` (development) and `houndex_test` (database tests). Each database has the built-in locale `C.UTF-8`, so the text order is the same on Windows, macOS and Linux.
 
-1. Install PostgreSQL 18 on the PC (the Windows installer of https://www.postgresql.org/download/windows/). Keep the port 5432 and the access from `localhost` only.
-2. Make the role `houndex` and the databases `houndex` (development) and `houndex_test` (database tests). Run from the repository root, with a password of your choice:
+`pnpm --filter back db:seed` pins the test site queries of the scraper (`node.js`, `react`, `qa` for each site) and writes the first site filter catalogs. A second run changes nothing.
 
-   ```bash
-   psql -U postgres -v pw=<password> -f scripts/dev-db/create-databases.sql
-   ```
+The database tests (`*.db-spec.ts`) use the test database. Apply the migrations to it, then run the tests.
 
-3. Copy `apps/back/.env.example` to `apps/back/.env` and set `DATABASE_URL=postgresql://houndex:<password>@localhost:5432/houndex`. The Prisma CLI, `pnpm dev` and `pnpm --filter back dev:worker` read this file. A variable of the shell wins over the file. The other commands, for example `start:prod`, read only the shell.
-4. Apply the migrations:
-
-   ```bash
-   pnpm --filter back db:deploy
-   ```
-
-5. Pin the test site queries of the scraper (`node.js`, `react`, `qa` for each site) and write the first site filter catalogs. The command builds the back app first. A second run changes nothing:
-
-   ```bash
-   pnpm --filter back db:seed
-   ```
-
-The database tests (`*.db-spec.ts`) use the test database. Apply the migrations to it, then run the tests (PowerShell):
+PowerShell:
 
 ```powershell
 $env:DATABASE_URL = "postgresql://houndex:<password>@localhost:5432/houndex_test"
 pnpm --filter back db:deploy
 pnpm --filter back test:db
 ```
+
+macOS:
+
+```bash
+export DATABASE_URL="postgresql://houndex:<password>@localhost:5432/houndex_test"
+pnpm --filter back db:deploy
+pnpm --filter back test:db
+```
+
+The variable stays in this terminal and wins over `apps/back/.env`. Close the terminal before you work on the development database again.
 
 ### Migrations
 
@@ -86,23 +64,9 @@ Each migration folder in `apps/back/prisma/migrations/` has `migration.sql` (up)
 
 In production, the image target `migrate` (section ["Docker"](#docker)) runs `prisma migrate deploy` before the new containers start. To roll back the last migration, run its `down.sql` with `prisma db execute --file`, then deploy the code of the commit before the migration.
 
-## Daily commands
+## Start of the apps
 
-```bash
-pnpm dev                       # front (http://localhost:3001) and back (http://localhost:3000) in watch mode
-pnpm --filter back dev         # one app only
-pnpm --filter back dev:worker  # the worker: the scraper and the other jobs
-pnpm build
-pnpm lint
-pnpm format:md                 # Prettier on all Markdown files
-pnpm --filter back test        # unit tests
-pnpm --filter back test:e2e    # end-to-end tests
-pnpm --filter front test       # unit tests
-```
-
-With `pnpm dev`, the front app starts when `GET /health` of the back app answers. After 60 seconds with no answer, it starts with a warning. Read the log of `back:dev` then.
-
-[`openspec/project.md`](../openspec/project.md) §8 has the other commands and the checks of CI.
+With `pnpm dev`, the front app starts when `GET /health` of the back app answers. After 60 seconds with no answer, it starts with a warning. Read the log of `back:dev` then. `pnpm --filter back dev` and `pnpm --filter front dev` start one app only.
 
 ## Sign in in development
 
@@ -237,39 +201,3 @@ docker run --rm -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/hound
 ## Dependency updates
 
 Dependabot (`.github/dependabot.yml`) opens update pull requests to `development` each Monday: one group for the minor and patch versions of npm, one pull request for each major version, one group for the GitHub Actions, one group for the base images of the Dockerfiles and one group for the images of `deploy/compose.yaml`. CI checks each pull request. Read the changelog of a major version and the lockfile diff before the merge (SEC-06.11 in [`security.md`](security.md)).
-
-## Branches
-
-`development` is the work branch. `main` is the release branch. A pull request merges `development` into `main`. This merge is a release: CI tests the commit, and the server gets it with no work by hand ([`deployment.md`](deployment.md)).
-
-The name of another branch is `type/short-description`:
-
-| Type        | Use                              | Example                         |
-| ----------- | -------------------------------- | ------------------------------- |
-| `feature/`  | New functionality                | `feature/vacancy-search`        |
-| `bugfix/`   | Bug fix                          | `bugfix/fix-company-list`       |
-| `hotfix/`   | Critical fix of production       | `hotfix/security-patch`         |
-| `refactor/` | Better code with no logic change | `refactor/clean-search-service` |
-| `docs/`     | Documentation                    | `docs/update-readme`            |
-
-## Commits
-
-The commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): description`.
-
-| Type       | Use                                                    |
-| ---------- | ------------------------------------------------------ |
-| `feat`     | A new feature for the user                             |
-| `fix`      | A bug fix for the user                                 |
-| `docs`     | Documentation                                          |
-| `style`    | Formatting with no change of the production code       |
-| `refactor` | A change of the production code with the same behavior |
-| `test`     | New or changed tests, no change of the production code |
-| `chore`    | Build tasks and dependencies                           |
-| `ci`       | CI configuration and scripts                           |
-
-The scopes are `front`, `back`, `openspec` (specs and the documents of the process) and `root` (root config and dependencies). When a commit belongs to an OpenSpec change, its ID is at the end of the subject.
-
-- `feat(back): add the vacancy search endpoint (openspec 261120-1432)`
-- `fix(front): resolve the company list alignment issue`
-- `docs(openspec): add the change for saved searches`
-- `chore(root): update project dependencies`

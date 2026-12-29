@@ -42,21 +42,21 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 ## 3. Main decisions
 
-| Decision                                                                            | Reason                                                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Plain HTTP requests through `safeFetch()`, parse with cheerio, fast-xml-parser, zod | The three sites give the data with no JavaScript. `safeFetch()` already has the security checks (SEC-08).                       |
-| No Playwright, no Crawlee                                                           | A browser is mostly needed to pass anti-bot checks. Crawlee repeats the queue, the retries and the limits that we have.         |
-| No Elasticsearch                                                                    | Deduplication uses a key with an index in PostgreSQL. Feed search uses PostgreSQL full-text search and `pg_trgm`.               |
-| pg-boss as the job queue                                                            | It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries, singleton jobs and a dead-letter queue. |
-| One worker process, separate from the API                                           | `HostLimiter` keeps the rate in process memory, so two processes double the rate. An API restart does not stop a scrape.        |
-| One job for each site in a cycle                                                    | All requests to a site come from one place, so the rate is easy to keep, and a block stops the whole site at once.              |
-| A checkpoint for each site query                                                    | A failure or a restart loses only the current site query.                                                                       |
-| The scraper only writes data                                                        | A separate digest job sends the notifications on its own schedule (MVP-11, MVP-12).                                             |
-| "Closed" only from the vacancy page                                                 | A vacancy can be missing from a result page for other reasons (it moved deeper, the site did not answer).                       |
-| Freshness is computed on read                                                       | No job writes a "hidden" flag, so the flag can never be out of date.                                                            |
-| Two vacancy tables (`vacancy_posting`, `vacancy`)                                   | A wrong merge can be fixed by a change of the link, with no loss of site data.                                                  |
-| Snapshots in PostgreSQL                                                             | One store for all data. A snapshot is also a ready test fixture.                                                                |
-| Worker logs through the Docker `journald` log driver                                | The log history stays after a deploy, with no log code and no volume.                                                           |
+| Decision                                                                             | Reason                                                                                                                                                |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain HTTP requests through `safeFetch()`, parse with cheerio (HTML and RSS) and zod | The three sites give the data with no JavaScript. `safeFetch()` already has the security checks (SEC-08).                                             |
+| No Playwright, no Crawlee                                                            | A browser is mostly needed to pass anti-bot checks. Crawlee repeats the queue, the retries and the limits that we have.                               |
+| No Elasticsearch                                                                     | Deduplication uses a key with an index in PostgreSQL. The feed finds the vacancies by the match rows of the site queries, so it needs no text search. |
+| pg-boss as the job queue                                                             | It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries, singleton jobs and a dead-letter queue.                       |
+| One worker process, separate from the API                                            | `HostLimiter` keeps the rate in process memory, so two processes double the rate. An API restart does not stop a scrape.                              |
+| One job for each site in a cycle                                                     | All requests to a site come from one place, so the rate is easy to keep, and a block stops the whole site at once.                                    |
+| A checkpoint for each site query                                                     | A failure or a restart loses only the current site query.                                                                                             |
+| The scraper only writes data                                                         | A separate digest job sends the notifications on its own schedule (MVP-11, MVP-12).                                                                   |
+| "Closed" only from the vacancy page                                                  | A vacancy can be missing from a result page for other reasons (it moved deeper, the site did not answer).                                             |
+| Freshness is computed on read                                                        | No job writes a "hidden" flag, so the flag can never be out of date.                                                                                  |
+| Two vacancy tables (`vacancy_posting`, `vacancy`)                                    | A wrong merge can be fixed by a change of the link, with no loss of site data.                                                                        |
+| Snapshots in PostgreSQL                                                              | One store for all data. A snapshot is also a ready test fixture.                                                                                      |
+| Worker logs through the Docker `journald` log driver                                 | The log history stays after a deploy, with no log code and no volume.                                                                                 |
 
 ## 4. Sites
 
@@ -464,14 +464,12 @@ These numbers are an estimate. Measure the real numbers in the first test run.
 **To decide in the specs:**
 
 - The source of the HR email for each site. The Djinni test pages had no HR email in the text.
-- The URL of the bot page for the `User-Agent`.
-- The numbers of the retry budget, the alert thresholds and the cycle deadline.
 - Move the test responses from `~/houndex-scrape-test/` on the server to the adapter fixtures.
 - The closing check (section 6.3) with the user statuses of MVP-10: a `detail` request and a "closed" marker in each adapter, and the vacancy page requests through the queue and the rate of their site.
 
 **After the MVP:**
 
-- An admin page in the front app for the scrape status, with an action to stop or restart the job of a site.
+- An action on the page `/admin/scrape-status` to stop or restart the job of a site.
 - A similarity check of titles with `pg_trgm` (stricter deduplication).
 - A history table for old versions of a vacancy.
 - Several worker processes: a shared rate limit in PostgreSQL, or BullMQ with Redis.
