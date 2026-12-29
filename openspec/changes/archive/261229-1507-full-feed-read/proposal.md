@@ -1,6 +1,6 @@
 # 261229-1507 — Full read of a feed in each cycle
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 Decisions: FF1–FF5 (`design.md` §1)

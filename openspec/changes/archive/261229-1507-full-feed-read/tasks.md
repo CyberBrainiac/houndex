@@ -16,7 +16,7 @@ Run `pnpm --filter back test scrape-engine` and `pnpm --filter back test:db scra
 - [x] `apps/back/src/scrape/scrape-site.job.ts` — the totals of a run with `prepare()` (FF3). `progress()`, the checkpoint and the end of the run use the same function.
 - [x] `apps/back/src/scrape/site-query-runner.ts` — the comments of `prepare()` and `progress()`.
 - [x] `docs/scraper-architecture.md` — the feed read and the facts of §2 (§4 "Happy Monday"), the stop rules (§5.3), the totals (§5.4) and the row `cycle.degraded` (§9).
-- [ ] At the archive (README §9): merge the deltas into `scrape-engine`, `scrape-run` and `scrape-alerts`.
+- [x] At the archive (README §9): merge the deltas into `scrape-engine`, `scrape-run` and `scrape-alerts`.
 
 ## 3. Checks
 
@@ -41,3 +41,5 @@ After the release, look at the next cycle on the server: the run of `happymonday
 ## 4. Results
 
 Before the code, 3 unit tests of "Feed mode" and 2 database tests ("Runner prepare runs once for each run", "Empty feed after a good cycle sends cycle.degraded") failed for the expected reason. After the code, the tests of the scraper pass. The check after the release is open.
+
+Run on 2026-12-29 in the cloud container (Node.js 26.15.1, pnpm 12.29.0, PostgreSQL 18), with all 6 changes `261229-1506` to `261229-1511`: 401 unit tests, 277 database tests and 59 e2e tests of the back app, 329 tests of the front app and 95 tests of `scripts/` pass. `pnpm lint`, `pnpm build` and `pnpm security:check` give 0 errors. On the real feed, the adapter read 239 jobs on 3 pages.

@@ -1,6 +1,6 @@
 # 261229-1506 — Ukrainian version of Djinni
 
-Status: Implemented
+Status: Archived
 Type: Bug fix
 Depends on: none
 Decisions: DU1–DU4 (`design.md` §1)

@@ -1,6 +1,6 @@
 # 261229-1510 — Check of the scraper from outside the server
 
-Status: Implemented
+Status: Archived
 Type: Feature
 Depends on: none
 Decisions: SW1–SW7 (`design.md` §1)

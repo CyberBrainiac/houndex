@@ -21,7 +21,7 @@ Run `pnpm --filter back test scrape-cycle`, `pnpm --filter back test:db scrape-h
 - [x] `docs/security.md` — the public route in the row of this change.
 - [x] `openspec/project.md` §3 and §8 — the endpoint and the workflow.
 - [x] `openspec/README.md` §10 — the term "Due cycle": the latest scheduled cycle with a deadline in the past. Write `(NEW in change 261229-1510)`.
-- [ ] At the archive (README §9): make `openspec/specs/scrape-watch/spec.md`. Purpose: an outside service asks after each scheduled cycle if it finished, and it tells the developer when it did not.
+- [x] At the archive (README §9): make `openspec/specs/scrape-watch/spec.md`. Purpose: an outside service asks after each scheduled cycle if it finished, and it tells the developer when it did not.
 
 ## 3. Checks
 
@@ -54,3 +54,5 @@ After the merge into `main`, start the workflow by hand one time. It must pass. 
 ## 4. Results
 
 Before the code, 3 unit tests, 5 database tests and `ci-config.test.mjs` failed for the expected reason: the function, the route and the workflow did not exist. After the code, they pass. The start by hand and the first scheduled run after the merge into `main` are open.
+
+Run on 2026-12-29 in the cloud container (Node.js 26.15.1, pnpm 12.29.0, PostgreSQL 18), with all 6 changes `261229-1506` to `261229-1511`: 401 unit tests, 277 database tests and 59 e2e tests of the back app, 329 tests of the front app and 95 tests of `scripts/` pass. `pnpm lint`, `pnpm build` and `pnpm security:check` give 0 errors.
