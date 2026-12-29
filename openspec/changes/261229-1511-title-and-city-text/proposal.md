@@ -1,6 +1,6 @@
 # 261229-1511 — Special characters in titles and wrong cities
 
-Status: Draft
+Status: Reviewed
 Type: Bug fix
 Depends on: none
 Decisions: TC1–TC4 (`design.md` §1)

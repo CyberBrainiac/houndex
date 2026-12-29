@@ -68,11 +68,12 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 **Djinni.** The JSON-LD `JobPosting` gives `identifier` (the vacancy ID), `title`, `hiringOrganization.name`, `url`, `datePosted`, `validThrough`, `jobLocationType`, `experienceRequirements.monthsOfExperience` and the full `description`.
 
+- Each request has the header `accept-language: uk`: Djinni chooses the language of the site from it. The Ukrainian version shows the vacancies of both languages. The English version, which Djinni gives with no header, hides the vacancies with a Ukrainian text (change `261229-1506`).
 - The search uses the fields of the search box of the site: `all_keywords` takes any keyword (`primary_keyword` takes only the fixed category list of Djinni). A page has 15 cards, newest first.
-- The page has no `<link rel="next">`. The next page is the page after the current one when a link of the pagination (`ul.pagination`) goes to it; on the last page, the next item of the pagination is disabled. A page after the last one redirects (`302`) to `/jobs/`. An empty search has no JSON-LD and the text `No jobs found`.
+- The page has no `<link rel="next">`. The next page is the page after the current one when a link of the pagination (`ul.pagination`) goes to it; on the last page, the next item of the pagination is disabled. A page after the last one redirects (`302`) to `/jobs/`. An empty search has no JSON-LD and the text `Немає вакансій за обраними фільтрами` (`No jobs found` in English).
 - `datePosted` has no time zone: read it as Kyiv time (`parseKyivDateTime()`). It is the time of the last update of the vacancy, the same as "updated" on the card.
 - `baseSalary` is there only when the vacancy has an exact salary. Other cards show only a salary level (`$` to `$$$$`) in the HTML: the adapter does not read it, because it is not a range and the HTML changes more often than the JSON.
-- `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty, in English).
+- `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty). The names are in Ukrainian (`Київ`), the same as on DOU.
 - An anonymous vacancy has no company.
 - The filters of a site query go to the URL before `page`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`). Djinni ignores an unknown filter key or value and returns all vacancies of the keyword.
 - `robots.txt` allows `/jobs`.

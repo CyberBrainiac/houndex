@@ -6,7 +6,7 @@ import { postingDraftSchema } from '../../engine/posting-draft.js';
 import { res } from '../../test-utils.js';
 import { DjinniAdapter } from './djinni.adapter.js';
 
-// Unit tests of the changes 261217-1344 and 261223-0913. Names come from
+// Unit tests of the changes 261217-1344, 261223-0913 and 261229-1506. Names come from
 // openspec/specs/djinni-adapter/spec.md.
 
 const SEARCH =
@@ -82,6 +82,14 @@ describe('Search request of Djinni', () => {
       `${SEARCH}&exp_level=2y&exp_level=3y&page=2`,
     );
   });
+
+  it('Each page asks for the Ukrainian version', () => {
+    for (const cursor of [null, '2']) {
+      expect(adapter.listRequest(query(), cursor, []).headers).toEqual({
+        'accept-language': 'uk',
+      });
+    }
+  });
 });
 
 describe('Result page of Djinni', () => {
@@ -108,6 +116,13 @@ describe('Result page of Djinni', () => {
 
   it('Search with no results', () => {
     const page = adapter.parseList(pageRes('no-results.html'));
+
+    expect(page.cards).toHaveLength(0);
+    expect(page.empty).toBe(true);
+  });
+
+  it('English page with no results', () => {
+    const page = adapter.parseList(pageRes('no-results-en.html'));
 
     expect(page.cards).toHaveLength(0);
     expect(page.empty).toBe(true);
@@ -178,6 +193,19 @@ describe('Card of Djinni', () => {
       categories: ['javascript'],
       experienceYears: 2,
     });
+  });
+
+  it('Card with Ukrainian city names', () => {
+    const card = job(1);
+    card.jobLocation = {
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: ['Київ', 'Одеса'],
+      },
+    };
+
+    expect(draftOf(card).cities).toEqual(['Київ', 'Одеса']);
   });
 
   it('Cities of several places', () => {
