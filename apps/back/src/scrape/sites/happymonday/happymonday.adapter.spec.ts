@@ -6,7 +6,7 @@ import { res } from '../../test-utils.js';
 import { isFreshPosting } from '../../../vacancy/freshness.js';
 import { HappyMondayAdapter } from './happymonday.adapter.js';
 
-// Unit tests of the changes 261217-1338 and 261229-1508. Names come from
+// Unit tests of the changes 261217-1338, 261229-1508 and 261229-1511. Names come from
 // openspec/specs/happymonday-adapter/spec.md.
 
 const NOW = new Date('2026-12-17T10:00:00Z');
@@ -170,6 +170,31 @@ describe('Age of a Happy Monday vacancy', () => {
     expect(isFreshPosting({ publishedAt, siteUpdatedAt: updatedAt }, NOW)).toBe(
       false,
     );
+  });
+});
+
+describe('Plain text of Happy Monday', () => {
+  it('Title with a special character', () => {
+    const draft = draftOf(job1({ title: 'Engineering Manager  (R&amp;D)' }));
+
+    expect(draft.title).toBe('Engineering Manager (R&D)');
+  });
+
+  it('Company, city and category with a special character', () => {
+    const [term] = job1().categories as object[];
+    const draft = draftOf(
+      job1({
+        company: { ...(job1().company as object), name: 'Smith &amp; Co' },
+        cities: [{ ...term, name: 'Bosnia &amp; Herzegovina', slug: 'bosnia' }],
+        categories: [{ ...term, name: 'Data &amp; AI', slug: 'data-ai' }],
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      companyName: 'Smith & Co',
+      cities: ['Bosnia & Herzegovina'],
+      categories: ['data & ai'],
+    });
   });
 });
 

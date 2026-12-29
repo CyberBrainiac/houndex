@@ -6,9 +6,9 @@ import { postingDraftSchema } from '../../engine/posting-draft.js';
 import { res } from '../../test-utils.js';
 import { DouAdapter } from './dou.adapter.js';
 
-// Unit tests of the changes 261217-1343 and 261223-0913. Names come from
+// Unit tests of the changes 261217-1343, 261223-0913 and 261229-1511. Names come from
 // openspec/specs/dou-adapter/spec.md; the title rows come from design.md §3 of change
-// 261217-1343.
+// 261217-1343 and design.md §2 of change 261229-1511.
 
 const FEED = 'https://jobs.dou.ua/vacancies/feeds/';
 
@@ -270,6 +270,46 @@ describe('Card of DOU', () => {
       ['Черкаси'],
       null,
     ],
+    [
+      'QA в Svitla Systems, Inc., Київ, Львів, віддалено',
+      'QA',
+      'Svitla Systems, Inc.',
+      null,
+      ['Київ', 'Львів'],
+      true,
+    ],
+    [
+      'QA в Codebridge Technology, Inc., за кордоном, віддалено',
+      'QA',
+      'Codebridge Technology, Inc.',
+      null,
+      ['за кордоном'],
+      true,
+    ],
+    [
+      'QA в Азов, 1 корпус НГУ, $600–2800',
+      'QA',
+      'Азов, 1 корпус НГУ',
+      { min: 600, max: 2800, currency: 'USD', period: 'month' },
+      [],
+      null,
+    ],
+    [
+      'QA в Ekreative, Ukraine, Черкаси, віддалено',
+      'QA',
+      'Ekreative',
+      null,
+      ['Черкаси'],
+      true,
+    ],
+    [
+      'QA в IT SmartFlex, Україна, віддалено, Київ',
+      'QA',
+      'IT SmartFlex',
+      null,
+      ['Київ'],
+      true,
+    ],
   ])('Title row %s', (title, position, companyName, salary, cities, remote) => {
     const draft = draftOf(item1({ title }));
 
@@ -286,6 +326,68 @@ describe('Card of DOU', () => {
     const card = item1({ link: 'https://jobs.dou.ua/vacancies/377053/' });
 
     expect(adapter.cardSchema.safeParse(card).success).toBe(false);
+  });
+});
+
+describe('Places of a DOU title', () => {
+  it('Legal form is a part of the company', () => {
+    const draft = draftOf(
+      item1({
+        title:
+          'Senior Front-End Engineer в Svitla Systems, Inc., Київ, Львів, віддалено',
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      companyName: 'Svitla Systems, Inc.',
+      cities: ['Київ', 'Львів'],
+      remote: true,
+    });
+  });
+
+  it('Part with a number is a part of the company', () => {
+    const draft = draftOf(
+      item1({ title: 'Backend Developer в Азов, 1 корпус НГУ, $600–2800' }),
+    );
+
+    expect(draft).toMatchObject({
+      companyName: 'Азов, 1 корпус НГУ',
+      cities: [],
+      salary: { min: 600, max: 2800, currency: 'USD', period: 'month' },
+    });
+  });
+
+  it('Country is not a city', () => {
+    const first = draftOf(
+      item1({ title: 'Product Engineer в Ekreative, Ukraine, Черкаси' }),
+    );
+    const second = draftOf(
+      item1({
+        title: 'Керівник відділу в IT SmartFlex, Україна, віддалено, Київ',
+      }),
+    );
+
+    expect(first).toMatchObject({
+      companyName: 'Ekreative',
+      cities: ['Черкаси'],
+    });
+    expect(second).toMatchObject({
+      companyName: 'IT SmartFlex',
+      cities: ['Київ'],
+    });
+  });
+
+  it('City of another country stays a city', () => {
+    const draft = draftOf(
+      item1({
+        title: 'Sales Manager в Acme, Варшава (Польща), за кордоном',
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      companyName: 'Acme',
+      cities: ['Варшава (Польща)', 'за кордоном'],
+    });
   });
 });
 

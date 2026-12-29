@@ -15,6 +15,22 @@ const LOWERCASE_START = /^\p{Ll}/u;
 /** The part of the title of a vacancy with no office. */
 const REMOTE = 'віддалено';
 
+/** The part of the title of a vacancy in another country. */
+const ABROAD = 'за кордоном';
+
+/** The country is not a city, and it is not a part of the company name. */
+const COUNTRIES = new Set(['україна', 'ukraine']);
+
+/**
+ * A name in Ukrainian: an uppercase Cyrillic letter first, no digit and no Latin letter. DOU
+ * writes each city so, also `Варшава (Польща)` (openspec change 261229-1511, TC2).
+ */
+const PLACE_NAME = /^(?=\p{Script=Cyrillic})\p{Lu}[^\p{Nd}\p{Script=Latin}]*$/u;
+
+function isPlace(part: string): boolean {
+  return part.toLowerCase() === ABROAD || PLACE_NAME.test(part);
+}
+
 /**
  * The index of the separator: the last ` в ` that is not before a lowercase letter, else the
  * last ` в `, else -1. `Менеджер в команду в Acme` gives the second one; `Розробник в Державний
@@ -58,21 +74,30 @@ export function parseDouTitle(title: string): DouTitle {
   let salary: SalaryText | null = null;
   let remote: true | null = null;
   const cities: string[] = [];
+  /** The company and the parts of its name that have a comma before them (TC3). */
+  const companyParts = [company];
+  /** A place, a salary or the remote mark comes after the company name. */
+  let companyEnded = false;
   for (const part of parts) {
-    if (part === '') continue;
+    if (part === '' || COUNTRIES.has(part.toLowerCase())) continue;
     const partSalary = parseSalaryText(part);
     if (partSalary) {
       // The first salary counts: a second one is not a city either.
       salary ??= partSalary;
     } else if (part.toLowerCase() === REMOTE) {
       remote = true;
-    } else {
+    } else if (isPlace(part)) {
       cities.push(part);
+    } else {
+      // After the company name, an unknown part has no meaning for the draft.
+      if (!companyEnded) companyParts.push(part);
+      continue;
     }
+    companyEnded = true;
   }
   return {
     position: text.slice(0, at).trim(),
-    companyName: company === '' ? null : company,
+    companyName: company === '' ? null : companyParts.join(', '),
     salary,
     cities,
     remote,

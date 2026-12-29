@@ -80,6 +80,8 @@ Status: architecture decided on 2026-12-17. Built, except the closing check and 
 
 **DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
+- A part of the title after the company is a place when it is `за кордоном`, or when it starts with an uppercase Cyrillic letter and has no digit and no Latin letter: `Київ`, `Варшава (Польща)`. `Україна` and `Ukraine` are ignored. Another part directly after the company belongs to its name: `Svitla Systems, Inc.` (change `261229-1511`).
+
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
 - The filters of a site query go to the URL after `search`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`).
@@ -93,6 +95,7 @@ Status: architecture decided on 2026-12-17. Built, except the closing check and 
 - The feed has no next-page field: a next page exists while `page × per_page < total`.
 - `salary` is an object `{ type, currency, min, max }` with string values, and many vacancies have none.
 - `cities` can be empty and can hold cities outside Ukraine.
+- The feed gives the titles and the names as escaped HTML text (`R&amp;D`): the adapter makes plain text of them (change `261229-1511`).
 - Over the limit, the feed answers `429` with `Retry-After: 60`. The response has `cache-control: public, max-age=300`.
 
 ## 5. Architecture
