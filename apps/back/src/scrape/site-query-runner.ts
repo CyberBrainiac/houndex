@@ -35,14 +35,18 @@ export interface RunContext {
   readonly signal: AbortSignal;
   /**
    * Writes the totals of the current site query (or of `prepare()`) so far, and the
-   * heartbeat. The job adds the totals of the run before it (SR10).
+   * heartbeat. The job adds the totals of the run before it (SR10). With `prepare()`, `found`
+   * and `newCount` of a site query do not count for the run (openspec change 261229-1507, FF3).
    */
   progress(totals: RunTotals): Promise<void>;
 }
 
 /** One run of the engine. It can keep the state of the run, for example a retry budget. */
 export interface RunSession {
-  /** Runs one time before the first site query, for example to read a feed. */
+  /**
+   * Runs one time before the first site query, for example to read a feed. Its `found` and
+   * `newCount` are the ones of the run (openspec change 261229-1507, FF3).
+   */
   prepare?(): Promise<RunResult>;
   run(siteQuery: SiteQuery): Promise<RunResult>;
 }

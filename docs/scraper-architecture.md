@@ -87,7 +87,9 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
 
-- The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. `since` is the start of the last done run minus 10 minutes, so each run reads only the jobs changed since the last run; the first run reads the last 14 days. The system finds the keyword matches locally, in the title and the categories (without `it`).
+- The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. The system finds the keyword matches locally, in the title and the categories (without `it`).
+- A cycle run reads the whole feed (about 240 jobs on 3 pages), with `since` = 14 days ago. A run of one new site query reads only the changes: `since` is the start of the last done run minus 10 minutes (change `261229-1507`).
+- The feed has the order of `updated_at`, the latest first. The site renews `updated_at` of almost all jobs each day at about 14:15 to 14:45 Kyiv time, with no change of the text. So a new job can be on page 2 or 3, and an empty answer with `since` is normal in the morning.
 - The feed has no next-page field: a next page exists while `page × per_page < total`.
 - `salary` is an object `{ type, currency, min, max }` with string values, and many vacancies have none.
 - `cities` can be empty and can hold cities outside Ukraine.
@@ -177,13 +179,15 @@ flowchart TD
 - After the first scrape: the whole page has only known vacancies with no change.
 - The next-page URL repeats (loop guard against a parse bug).
 
+The read of a feed stops only at the last page or at the loop guard: the order of the feed does not tell which vacancies are new (`feedStopReason()`, change `261229-1507`).
+
 ### 5.4 Run status and stale runs
 
 pg-boss knows only the state of a whole job. The site job writes its own progress to `scrape_run` (one row for each run):
 
 - At the start: `site`, `cycle_id`, `job_id`, `status` = `running`, `queries_total`, `started_at`.
 - At the start of each site query: `current_query_id`.
-- After each page: `pages`, `requests`, `found`, `new_count`, `heartbeat_at`. The engine gives the totals of the site query with `progress()` of the port `SITE_QUERY_RUNNER`. The heartbeat is also written at least every 60 s.
+- After each page: `pages`, `requests`, `found`, `new_count`, `heartbeat_at`. The engine gives the totals of the site query with `progress()` of the port `SITE_QUERY_RUNNER`. For a feed site, `found` and `new_count` of the run count only the vacancies of the feed; `scrape_run_query` has the matches of each site query (change `261229-1507`). The heartbeat is also written at least every 60 s.
 - After each site query: a `scrape_run_query` row with the status `done` or `failed`, and `queries_done` + 1.
 - At the end: `status` (`done`, `failed`, `blocked` or `interrupted`), `finished_at`, and on an error `error_kind` and a short message with no secrets.
 
@@ -398,17 +402,17 @@ When a response is classified as "layout changed" or "block", the engine saves i
 
 The scraper and the email digest call only `ALERT_PORT.send(event)` (`apps/back/src/alerts/`, change `261217-1355`). An event has a type, a level (`critical` or `warning`), the site, the cycle, the run and flat `details`. Until the admin Telegram channel exists, `OutboxAlertService` writes the event to the table `alert_event` (an outbox) and one log line: `error` for a critical event, `warn` for a warning. The dedup key of the row gives one event of a type for a site in a cycle, in a query run or for a job: a second one writes no row and no log line. `sent_at` stays `null` until the channel sends the row. A failed send of a site job is logged and does not change the end of the run.
 
-| Source                                                       | Event                                                                                                                                                                   | Level               | Change                   |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------ |
-| Site job, a run ends `blocked`                               | `site.blocked`: site, cycle, run, error kind                                                                                                                            | Critical            | `261217-1355`            |
-| Site job, a run fails with the kind `layout`                 | `parser.layout_changed`: site, site query, message. The snapshot has the same run                                                                                       | Critical            | `261217-1355`            |
-| Site job, a run fails with the kind `list-not-found`         | `parser.list_not_found`: site, site query, message                                                                                                                      | Critical            | `261217-1355`            |
-| Site job, a cycle run ends `done`                            | `cycle.degraded`: the runs of the site in the cycle found 0 vacancies, and the runs of the last earlier cycle with a `done` run found some (`previousFound`)            | Warning             | `261217-1355`            |
-| Dead-letter queue `scrape-dead`, a site job used all retries | `job.dead`: site, kind of the job, cycle or site query. It also covers a database write error of the ingest (`ingest.failed`) that the retries do not fix               | Critical            | `261217-1355`            |
-| `StaleCheckJob` (every 5 minutes)                            | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                                                     | Critical            | `261217-1357`            |
-| `EmailDigestJob` (19:00)                                     | `email.stopped`: the kind of the email error. One event for each day and kind. A used up limit or a refused account is critical, a digest that no try sent is a warning | Critical or warning | `261226-1415`            |
-| Outside check (server cron or monitoring)                    | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                                                               | Critical            | The alert channel change |
-| Process error handlers (already there)                       | `process.crash`: unhandled exception of the worker                                                                                                                      | Critical            | The alert channel change |
+| Source                                                       | Event                                                                                                                                                                                                 | Level               | Change                   |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------ |
+| Site job, a run ends `blocked`                               | `site.blocked`: site, cycle, run, error kind                                                                                                                                                          | Critical            | `261217-1355`            |
+| Site job, a run fails with the kind `layout`                 | `parser.layout_changed`: site, site query, message. The snapshot has the same run                                                                                                                     | Critical            | `261217-1355`            |
+| Site job, a run fails with the kind `list-not-found`         | `parser.list_not_found`: site, site query, message                                                                                                                                                    | Critical            | `261217-1355`            |
+| Site job, a cycle run ends `done`                            | `cycle.degraded`: the runs of the site in the cycle found 0 vacancies, and the runs of the last earlier cycle with a `done` run found some (`previousFound`). For a feed site, it means an empty feed | Warning             | `261217-1355`            |
+| Dead-letter queue `scrape-dead`, a site job used all retries | `job.dead`: site, kind of the job, cycle or site query. It also covers a database write error of the ingest (`ingest.failed`) that the retries do not fix                                             | Critical            | `261217-1355`            |
+| `StaleCheckJob` (every 5 minutes)                            | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                                                                                   | Critical            | `261217-1357`            |
+| `EmailDigestJob` (19:00)                                     | `email.stopped`: the kind of the email error. One event for each day and kind. A used up limit or a refused account is critical, a digest that no try sent is a warning                               | Critical or warning | `261226-1415`            |
+| Outside check (server cron or monitoring)                    | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                                                                                             | Critical            | The alert channel change |
+| Process error handlers (already there)                       | `process.crash`: unhandled exception of the worker                                                                                                                                                    | Critical            | The alert channel change |
 
 The message of an event has no line breaks, at most 200 characters, and no query string of a URL. `details` never has a request body, a cookie, a vacancy text or an HR contact (SEC-10.6, SEC-03.10). A crashed worker cannot report itself, and the stale check runs in the same worker. Only the outside check `cycle.missed` covers a worker that is down. An alert for a high error share or for the overloads of a whole cycle is future work (section 13).
 

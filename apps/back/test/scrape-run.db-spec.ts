@@ -28,9 +28,8 @@ import { SiteQueryService } from '../src/site-query/site-query.service.js';
 import { SITE_IDS } from '../src/site-query/site-query.types.js';
 import type { SiteId, SiteQuery } from '../src/site-query/site-query.types.js';
 
-// Database test of changes 261217-1325 and 261217-1355. Names come from
-// openspec/changes/261217-1325-scrape-runs/specs/scrape-run/spec.md and
-// openspec/changes/261217-1355-scrape-alerts/specs/scrape-alerts/spec.md.
+// Database test of changes 261217-1325, 261217-1355 and 261229-1507. Names come from
+// openspec/specs/scrape-run/spec.md and openspec/specs/scrape-alerts/spec.md.
 // The handlers run with a fake pg-boss job { id, data, signal }. The site jobs that the
 // cycle job sends go to the queues of the test database through the queue of the API.
 
@@ -150,8 +149,8 @@ function makeCycle() {
   });
 }
 
-/** Makes the cycle before C with a `done` cycle run of dou that found `found` (change 261217-1355). */
-async function makeEarlierCycle(found: number) {
+/** Makes the cycle before C with a `done` cycle run of the site that found `found` (change 261217-1355). */
+async function makeEarlierCycle(found: number, site: SiteId = 'dou') {
   const cycle = await prisma.scrapeCycle.create({
     data: {
       slot: new Date('2026-12-16T16:00:00Z'),
@@ -160,7 +159,7 @@ async function makeEarlierCycle(found: number) {
   });
   return prisma.scrapeRun.create({
     data: {
-      site: 'dou',
+      site,
       kind: 'cycle',
       cycleId: cycle.id,
       jobId: randomUUID(),
@@ -178,14 +177,14 @@ const empty: RunResult = {
   totals: { pages: 1, requests: 1, found: 0, newCount: 0 },
 };
 
-/** Runs the dou site job with a fake pg-boss job. */
+/** Runs the site job of the site of `data` with a fake pg-boss job. */
 function runSiteJob(
   runner: SiteQueryRunner,
   data: SiteJobData,
   options: { id?: string; signal?: AbortSignal; alerts?: AlertPort } = {},
 ): Promise<void> {
   const job = new ScrapeSiteJob(
-    'dou',
+    data.site,
     runLog,
     siteQueries,
     runner,
@@ -289,7 +288,17 @@ describe('Run progress and checkpoint', () => {
     await runSiteJob(runner, { kind: 'cycle', site: 'dou', cycleId: cycle.id });
 
     expect(calls).toEqual(['prepare', 1, 2, 3]);
-    expect(await newRun()).toMatchObject({ pages: 7, newCount: 8 });
+    expect(await newRun()).toMatchObject({
+      pages: 7,
+      requests: 10,
+      found: 40,
+      newCount: 5,
+    });
+    const rows = await prisma.scrapeRunQuery.findMany();
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toMatchObject({ found: 3, newCount: 1 });
+    }
   });
 
   it('Retry skips the done site queries', async () => {
@@ -676,6 +685,41 @@ describe('Alerts at the end of a run', () => {
 
     expect(await newRun()).toMatchObject({ status: 'done', found: 0 });
     expect(events).toEqual([]);
+  });
+
+  it('Empty feed after a good cycle sends cycle.degraded', async () => {
+    await siteQueries.pin({
+      site: 'happymonday',
+      keyword: 'node.js',
+      filters: [],
+    });
+    const earlier = await makeEarlierCycle(239, 'happymonday');
+    const cycle = await makeCycle();
+    const { runner } = fakeRunner(
+      async () => ({
+        outcome: 'done',
+        totals: { pages: 0, requests: 0, found: 20, newCount: 0 },
+      }),
+      async () => empty,
+    );
+
+    await runSiteJob(runner, {
+      kind: 'cycle',
+      site: 'happymonday',
+      cycleId: cycle.id,
+    });
+
+    const run = await newRun([earlier.id]);
+    expect(events).toEqual([
+      {
+        type: 'cycle.degraded',
+        level: 'warning',
+        site: 'happymonday',
+        cycleId: cycle.id,
+        runId: run.id,
+        details: { queriesDone: 1, previousFound: 239 },
+      },
+    ]);
   });
 });
 

@@ -4,18 +4,18 @@
 
 Use the data of the deltas. Each `describe` is a requirement name, and each `it` is a scenario name.
 
-- [ ] `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Feed mode". NEW fixtures `feed-unchanged.json` and `feed-old.json` in `apps/back/src/scrape/engine/fixtures/`.
-- [ ] `apps/back/test/scrape-run.db-spec.ts` — "Run progress and checkpoint", "Run heartbeat", and "Alerts at the end of a run" of the capability `scrape-alerts`.
+- [x] `apps/back/src/scrape/engine/scrape-engine.spec.ts` — "Feed mode". NEW fixtures `feed-unchanged.json` and `feed-old.json` in `apps/back/src/scrape/engine/fixtures/`.
+- [x] `apps/back/test/scrape-run.db-spec.ts` — "Run progress and checkpoint", "Run heartbeat", and "Alerts at the end of a run" of the capability `scrape-alerts`.
 
 Run `pnpm --filter back test scrape-engine` and `pnpm --filter back test:db scrape-run`. Expected failure: the engine sends `since` in a cycle run and stops after page 1, and the run adds the totals of the site queries.
 
 ## 2. Code (step 5)
 
-- [ ] `apps/back/src/scrape/engine/scrape-engine.ts` — `since` only for a query run (FF1), and the stop rule by mode (FF2).
-- [ ] `apps/back/src/scrape/engine/stop-rules.ts` — `feedStopReason()` (FF2).
-- [ ] `apps/back/src/scrape/scrape-site.job.ts` — the totals of a run with `prepare()` (FF3). `progress()`, the checkpoint and the end of the run use the same function.
-- [ ] `apps/back/src/scrape/site-query-runner.ts` — the comments of `prepare()` and `progress()`.
-- [ ] `docs/scraper-architecture.md` — the feed read and the facts of §2 (§4 "Happy Monday"), the stop rules (§5.3), the totals (§5.4) and the row `cycle.degraded` (§9).
+- [x] `apps/back/src/scrape/engine/scrape-engine.ts` — `since` only for a query run (FF1), and the stop rule by mode (FF2).
+- [x] `apps/back/src/scrape/engine/stop-rules.ts` — `feedStopReason()` (FF2).
+- [x] `apps/back/src/scrape/scrape-site.job.ts` — the totals of a run with `prepare()` (FF3). `progress()`, the checkpoint and the end of the run use the same function.
+- [x] `apps/back/src/scrape/site-query-runner.ts` — the comments of `prepare()` and `progress()`.
+- [x] `docs/scraper-architecture.md` — the feed read and the facts of §2 (§4 "Happy Monday"), the stop rules (§5.3), the totals (§5.4) and the row `cycle.degraded` (§9).
 - [ ] At the archive (README §9): merge the deltas into `scrape-engine`, `scrape-run` and `scrape-alerts`.
 
 ## 3. Checks
@@ -40,4 +40,4 @@ After the release, look at the next cycle on the server: the run of `happymonday
 
 ## 4. Results
 
-To write after the steps 4 and 5.
+Before the code, 3 unit tests of "Feed mode" and 2 database tests ("Runner prepare runs once for each run", "Empty feed after a good cycle sends cycle.degraded") failed for the expected reason. After the code, the tests of the scraper pass. The check after the release is open.

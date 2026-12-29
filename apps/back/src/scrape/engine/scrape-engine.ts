@@ -33,7 +33,8 @@ import type {
   RequestSpec,
   SiteAdapter,
 } from './site-adapter.js';
-import { stopReason } from './stop-rules.js';
+import { feedStopReason, stopReason } from './stop-rules.js';
+import type { PageOutcome, StopReason } from './stop-rules.js';
 import { VACANCY_SINK } from './vacancy-sink.js';
 import type { DraftState, VacancySink } from './vacancy-sink.js';
 
@@ -42,7 +43,7 @@ import type { DraftState, VacancySink } from './vacancy-sink.js';
 
 /** More bad cards than this share make a page a layout change (EN8). */
 const BAD_CARD_SHARE = 0.2;
-/** A feed is read since the start of the last done run minus this time (EN11). */
+/** A query run reads a feed since the start of the last done run minus this time (EN11). */
 const FEED_SINCE_MARGIN_MS = 10 * 60_000;
 
 interface EngineDeps {
@@ -60,8 +61,8 @@ interface PageTarget {
   /** The site query ID for the log, `null` for the feed. */
   readonly siteQueryId: number | null;
   readonly keyword: string | null;
-  /** The site query was scraped before, or the feed has an earlier done run (EN7). */
-  readonly known: boolean;
+  /** The stop rule after each page (EN7; openspec change 261229-1507, FF2). */
+  stop(page: Omit<PageOutcome, 'known' | 'now'>): StopReason | null;
   request(cursor: Cursor | null): RequestSpec;
 }
 
@@ -161,19 +162,25 @@ class EngineSession {
     return response;
   };
 
-  /** Feed mode: reads the feed one time, with no site query (EN11). */
+  /**
+   * Feed mode: reads the feed one time, with no site query (EN11). A cycle run reads the whole
+   * feed, a query run only the changes since the last done run (openspec change 261229-1507, FF1).
+   */
   async prepare(): Promise<RunResult> {
     this.prepareStartedAt = new Date();
     const adapter = this.adapter;
     if (adapter.mode !== 'feed')
       return { outcome: 'done', totals: ZERO_TOTALS };
     if (this.blocked) return this.blockedResult(ZERO_TOTALS);
-    const last = await this.deps.runLog.lastDoneStartedAt(adapter.site);
+    const last =
+      this.context.run.cycleId === null
+        ? await this.deps.runLog.lastDoneStartedAt(adapter.site)
+        : null;
     const since = last ? new Date(last.getTime() - FEED_SINCE_MARGIN_MS) : null;
     return this.readPages({
       siteQueryId: null,
       keyword: null,
-      known: since !== null,
+      stop: feedStopReason,
       request: (cursor) => adapter.feedRequest(cursor, since),
     });
   }
@@ -191,7 +198,12 @@ class EngineSession {
     return this.readPages({
       siteQueryId: siteQuery.id,
       keyword: siteQuery.keyword,
-      known: siteQuery.lastScrapedAt !== null,
+      stop: (page) =>
+        stopReason({
+          ...page,
+          known: siteQuery.lastScrapedAt !== null,
+          now: new Date(),
+        }),
       request: (cursor) => adapter.listRequest(siteQuery, cursor, params),
     });
   }
@@ -277,12 +289,10 @@ class EngineSession {
         await this.context.progress(totals());
         const reason = page.empty
           ? 'empty'
-          : stopReason({
+          : target.stop({
               nextCursor: page.nextCursor,
               drafts: page.drafts,
               states: page.states,
-              known: target.known,
-              now: new Date(),
             });
         if (reason) {
           stop = reason;
