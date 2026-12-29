@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=26 <27"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "nest build",

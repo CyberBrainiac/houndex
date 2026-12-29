@@ -71,3 +71,7 @@ flowchart LR
 | Front end    | [Design system](docs/design-system/README.md), [API client](docs/api-layer-client.md), [error handling](docs/frontend-error-handling.md)                                                      |
 | Back end     | [Error handling](docs/backend-error-handling.md), [security rules](docs/security.md)                                                                                                          |
 | Operations   | [Deployment](docs/deployment.md), [server setup](docs/server-setup.md), [domain and email](docs/domain-and-email-setup.md)                                                                    |
+
+## License
+
+Houndex is released under the [MIT License](LICENSE).
