@@ -7,8 +7,9 @@ import type { SiteId } from '../site-query/site-query.types.js';
 // The queues of the scraper (openspec change 261217-1325, SR3, SR4).
 
 export const CYCLE_QUEUE = 'scrape-cycle';
-/** 10:00 and 18:00 Kyiv time (MVP-04). */
-export const CYCLE_SCHEDULE = '0 10,18 * * *';
+/** The start hours of a scheduled cycle, Kyiv time, the earliest first (MVP-04). */
+export const CYCLE_HOURS = [10, 18] as const;
+export const CYCLE_SCHEDULE = `0 ${CYCLE_HOURS.join(',')} * * *`;
 export const CYCLE_QUEUE_OPTIONS: JobQueueOptions = {
   retryLimit: 2,
   retryDelay: 60,

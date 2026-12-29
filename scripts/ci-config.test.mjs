@@ -3,9 +3,10 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 
-// Tests of the GitHub workflows (openspec changes 261226-1421 and 261226-1423). Names come from
-// openspec/changes/261226-1421-publish-images/specs/container-images/spec.md and
-// openspec/changes/261226-1423-deploy-workflow/specs/release/spec.md.
+// Tests of the GitHub workflows (openspec changes 261226-1421, 261226-1423 and 261229-1510).
+// Names come from openspec/changes/261226-1421-publish-images/specs/container-images/spec.md,
+// openspec/changes/261226-1423-deploy-workflow/specs/release/spec.md and
+// openspec/specs/scrape-watch/spec.md.
 
 /** The text of a workflow with no comment lines. */
 async function workflow(name) {
@@ -175,5 +176,32 @@ describe('Safe connection to the server', () => {
     assert.match(deploy, /^permissions: \{\}$/m);
     assert.doesNotMatch(deploy, /uses:/);
     assert.doesNotMatch(deploy, /: write/);
+  });
+});
+
+const watch = await workflow('scrape-watch.yml');
+
+describe('Scheduled check of the scraper', () => {
+  it('Workflow runs after each cycle', () => {
+    const events = [...block(watch, 'on').matchAll(/^ {2}(\w+):/gm)].map(
+      (match) => match[1],
+    );
+
+    assert.deepEqual(events, ['schedule', 'workflow_dispatch']);
+    assert.deepEqual(watch.match(/cron: .*/g), ["cron: '17 9,17 * * *'"]);
+  });
+
+  it('Bad answer fails the workflow', () => {
+    const step = block(watch, 'steps') ?? '';
+
+    assert.match(step, /\bcurl\b/);
+    assert.match(step, /--fail\b/);
+    assert.match(step, /--retry 3\b/);
+    assert.match(step, /https:\/\/houndex\.online\/backend\/health\/scrape/);
+  });
+
+  it('Workflow has no rights (SEC-06.8)', () => {
+    assert.match(watch, /^permissions: \{\}$/m);
+    assert.doesNotMatch(watch, /secrets\.|uses:/);
   });
 });

@@ -114,6 +114,7 @@ These OpenSpec changes apply the rules that need code now. The rules of the area
 | `261226-1418` (archived)                | Ignored audit warnings                               | SEC-06.6                                                     |
 | `261226-1420`                           | Containers of the server                             | SEC-05.12, SEC-06.14, SEC-06.15, SEC-09.8                    |
 | `261226-1422`, `261226-1423`            | Release scripts and the deploy workflow              | SEC-05.13, SEC-06.8, SEC-06.9, SEC-07.1                      |
+| `261229-1510`                           | Public route `GET /health/scrape` and its workflow   | SEC-01.3, SEC-05.5, SEC-06.8                                 |
 
 ---
 

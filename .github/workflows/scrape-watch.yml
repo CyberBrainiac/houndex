@@ -1,0 +1,24 @@
+# Asks Houndex after each scheduled cycle if the cycle finished (openspec change 261229-1510).
+# A failed run makes GitHub send an email to the developer. Overview: docs/deployment.md §4.
+name: Scrape watch
+
+on:
+  schedule:
+    # UTC. In Kyiv: 11:17 and 19:17 in winter, 12:17 and 20:17 in summer (SW5).
+    - cron: '17 9,17 * * *'
+  workflow_dispatch:
+
+# The job needs no right in the repository (SEC-06.8).
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The retries cover a release that restarts the back app (SW6).
+      - name: Check the last scheduled cycle
+        run: >
+          curl --fail --silent --show-error --output /dev/null
+          --retry 3 --retry-delay 20 --retry-all-errors --max-time 30
+          https://houndex.online/backend/health/scrape

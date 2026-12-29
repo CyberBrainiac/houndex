@@ -114,6 +114,17 @@ Run these from PowerShell. `houndex` is the SSH alias of the developer PC.
 | Restart one app       | `ssh houndex '/srv/houndex/repo/deploy/compose.sh restart back'`         |
 | Use a changed secret  | `ssh houndex '/srv/houndex/repo/deploy/compose.sh up -d'`                |
 
+### Read an email about the check of the scraper
+
+After each scheduled cycle, the GitHub workflow **Scrape watch** asks the site if the cycle finished (change `261229-1510`). A failed run and its email from GitHub mean one of these:
+
+- the server or the site does not answer;
+- the worker did not start the cycle, or a site did not finish it in 50 minutes.
+
+Section 7 tells what to check. To repeat the check, open **Actions → Scrape watch → Run workflow**.
+
+GitHub sends the email to the person who made the workflow or last changed its schedule. Failed workflows must be on in **GitHub Settings → Notifications → Actions**. After 60 days with no activity in the repository, GitHub stops the scheduled workflows. To turn the check on again, open **Actions → Scrape watch → Enable workflow**.
+
 ### Put a database copy back
 
 This deletes all data that is newer than the copy. Use it only when the data is broken.
@@ -203,29 +214,31 @@ ssh houndex 'ufw delete allow 80/tcp; ufw delete allow 443/tcp; ufw status'
 
 ## 7. When something does not work
 
-| Problem                                         | Check                                                                                                                                                             |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The run stops at `pnpm audit`                   | A package has a new security hole. Update it in `development`                                                                                                     |
-| `Refused: the commit is not on main`            | The SHA is from another branch, or `main` was changed by force                                                                                                    |
-| `denied` or `unauthorized` when the images come | The packages are still private (§6, step 2)                                                                                                                       |
-| `denied` in the CI job `images`                 | The package is new: GitHub refuses its first upload. Choose **Re-run failed jobs** (§6, step 2)                                                                   |
-| `Host key verification failed`                  | `DEPLOY_KNOWN_HOSTS` does not start with the word `houndex`, or the server was installed again                                                                    |
-| `has no TUNNEL_TOKEN` in step 5 of §6           | The token is not on the server yet: do step 3 of §6                                                                                                               |
-| Error `1033` of Cloudflare on the site          | `cloudflared` does not run: look at its log. A wrong token gives `Provided Tunnel token is not valid`                                                             |
-| Error `502` on the site                         | Caddy has no answer from an app: look at `compose.sh ps`                                                                                                          |
-| The migration fails with `P3009`                | An earlier migration stopped in the middle. The old version still runs. Correct the database by hand, then use `prisma migrate resolve`                           |
-| `Refused: another release runs`                 | Wait for it. After a restart of the server, the lock is free                                                                                                      |
-| An app cannot connect to the database           | The network of the containers must be inside `172.16.0.0/12`, because the firewall and PostgreSQL allow only this range ([`server-setup.md`](server-setup.md) §5) |
+| Problem                                            | Check                                                                                                                                                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The run stops at `pnpm audit`                      | A package has a new security hole. Update it in `development`                                                                                                                                                         |
+| `Refused: the commit is not on main`               | The SHA is from another branch, or `main` was changed by force                                                                                                                                                        |
+| `denied` or `unauthorized` when the images come    | The packages are still private (§6, step 2)                                                                                                                                                                           |
+| `denied` in the CI job `images`                    | The package is new: GitHub refuses its first upload. Choose **Re-run failed jobs** (§6, step 2)                                                                                                                       |
+| `Host key verification failed`                     | `DEPLOY_KNOWN_HOSTS` does not start with the word `houndex`, or the server was installed again                                                                                                                        |
+| `has no TUNNEL_TOKEN` in step 5 of §6              | The token is not on the server yet: do step 3 of §6                                                                                                                                                                   |
+| Error `1033` of Cloudflare on the site             | `cloudflared` does not run: look at its log. A wrong token gives `Provided Tunnel token is not valid`                                                                                                                 |
+| Error `502` on the site                            | Caddy has no answer from an app: look at `compose.sh ps`                                                                                                                                                              |
+| The migration fails with `P3009`                   | An earlier migration stopped in the middle. The old version still runs. Correct the database by hand, then use `prisma migrate resolve`                                                                               |
+| `Refused: another release runs`                    | Wait for it. After a restart of the server, the lock is free                                                                                                                                                          |
+| The check of the scraper failed (**Scrape watch**) | Open `https://houndex.online/backend/health`. No answer: look at the containers. An answer: read the log of the worker and look for the cycle of 10:00 or 18:00. A site with only failed runs also has an alert email |
+| An app cannot connect to the database              | The network of the containers must be inside `172.16.0.0/12`, because the firewall and PostgreSQL allow only this range ([`server-setup.md`](server-setup.md) §5)                                                     |
 
 ## 8. Not included
 
 - **Sign-in.** The deployed site shows the public pages only, until the sign-in exists ([`auth-architecture.md`](auth-architecture.md) §11.6). The developer session never works in production.
 - A second server for tests. The pull request checks start the same containers.
-- Copies of the database in another place, and monitoring of the server ([`server-setup.md`](server-setup.md) §7).
+- Copies of the database in another place, and monitoring of the server itself: the check of §4 sees only the scraper and the public address ([`server-setup.md`](server-setup.md) §7).
 
 ## 9. Sources
 
 - GitHub: [environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), [concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [start of a workflow by a workflow](https://docs.github.com/en/actions/concepts/security/github_token), [visibility of packages](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+- GitHub: [scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), [notifications for workflow runs](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
 - Cloudflare: [tunnel](https://developers.cloudflare.com/tunnel/setup), [redirect from `www`](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/), [headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/)
 - Prisma: [migrations in production](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production)
 - Caddy: [`reverse_proxy`](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), [trusted proxies](https://caddyserver.com/docs/caddyfile/options#trusted-proxies)
