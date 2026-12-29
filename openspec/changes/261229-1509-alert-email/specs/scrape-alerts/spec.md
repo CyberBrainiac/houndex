@@ -71,7 +71,7 @@ Shared data of the examples:
 #### Scenario: Text of a site cannot add HTML (SEC-08.6)
 
 - **WHEN** `alertEmail()` runs with `row1` with `details` `{ message: '<img src=x>' }`
-- **THEN** the HTML has `&lt;img src=x&gt;` and no `<img`
+- **THEN** the HTML has `&#60;img src=x&#62;` and no `<img`
 
 ### Requirement: Alert email job of the worker
 

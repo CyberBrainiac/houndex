@@ -4,12 +4,9 @@ import { AlertsModule } from '../alerts/alerts.module.js';
 import { parseEnv } from '../common/config/env.js';
 import { loadEnvFile } from '../common/config/load-env-file.js';
 import { DatabaseModule } from '../common/database/database.module.js';
+import { canSendEmail, EMAIL_OFF_TEXT } from '../common/email/email.module.js';
 import { EmailDigestJob } from './email-digest.job.js';
-import {
-  canSendDigest,
-  DIGEST_OFF_TEXT,
-  EmailDigestModule,
-} from './email-digest.module.js';
+import { EmailDigestModule } from './email-digest.module.js';
 
 // Runs the digest job one time now: `pnpm --filter back email:digest`
 // (openspec change 261226-1415, ED11). It sends real emails when RESEND_API_KEY has a value.
@@ -23,7 +20,7 @@ class RunDigestModule {}
 
 try {
   loadEnvFile();
-  if (!canSendDigest(parseEnv())) throw new Error(DIGEST_OFF_TEXT);
+  if (!canSendEmail(parseEnv())) throw new Error(EMAIL_OFF_TEXT);
   const app = await NestFactory.createApplicationContext(RunDigestModule, {
     logger: ['log', 'warn', 'error'],
   });

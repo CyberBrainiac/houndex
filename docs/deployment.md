@@ -130,11 +130,11 @@ A setting that is not secret is in `deploy/compose.yaml`, for example `TRUST_PRO
 
 **On the server**, in `/srv/houndex/secrets/` (owner `deploy`, mode `600`):
 
-| File              | Content                                                                               | Who reads it                |
-| ----------------- | ------------------------------------------------------------------------------------- | --------------------------- |
-| `postgres.env`    | The database user, password and URLs. It exists                                       | `back`, `worker`, `migrate` |
-| `cloudflared.env` | `TUNNEL_TOKEN`: the token of the Cloudflare tunnel                                    | `cloudflared`               |
-| `app.env`         | Other secrets of the app, for example the key of the email service. It can be missing | `back`, `worker`            |
+| File              | Content                                                                                                                              | Who reads it                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `postgres.env`    | The database user, password and URLs. It exists                                                                                      | `back`, `worker`, `migrate` |
+| `cloudflared.env` | `TUNNEL_TOKEN`: the token of the Cloudflare tunnel                                                                                   | `cloudflared`               |
+| `app.env`         | Other secrets of the app. `RESEND_API_KEY` turns on the alert emails for the developer and the email digest. The file can be missing | `back`, `worker`            |
 
 **In GitHub**, in the environment `production`. Only a run on the branch `main` can read them:
 

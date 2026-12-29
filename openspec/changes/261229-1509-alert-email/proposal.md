@@ -1,6 +1,6 @@
 # 261229-1509 — Alerts by email
 
-Status: Reviewed
+Status: Implemented
 Type: Feature
 Depends on: 261229-1507 (no wrong `cycle.degraded` for a feed site)
 Decisions: AE1–AE8 (`design.md` §1)

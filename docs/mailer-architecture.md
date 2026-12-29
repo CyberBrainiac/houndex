@@ -1,8 +1,8 @@
 # Mailer architecture
 
-This page describes how Houndex sends emails: what a customer gets, which part does what, and what happens when something fails. The first email is the daily digest of new vacancies (MVP-11). Later emails, for example for the sign-in, use the same parts.
+This page describes how Houndex sends emails: what a customer gets, which part does what, and what happens when something fails. The first email is the daily digest of new vacancies (MVP-11). The alert email for the developer (section 4) and later emails, for example for the sign-in, use the same parts.
 
-Status: built and deployed. It sends no digest yet: section 10 tells what must come before the first real one. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
+Status: built. It sends no digest yet: no customer can sign in. Section 10 tells what must come before the first real one. The domain and the DNS records work already: see [`domain-and-email-setup.md`](domain-and-email-setup.md).
 
 The OpenSpec changes hold the exact requirements. When a spec and this page differ, the spec is correct: update this page.
 
@@ -89,6 +89,8 @@ The table has a unique key of the customer and the day, so a second digest for o
 
 An alert is the event `email.stopped` in the alert outbox that the scraper uses too ([`scraper-architecture.md`](scraper-architecture.md) §9).
 
+**The alert email** (change `261229-1509`). Another job of the worker, `AlertEmailJob`, sends the new alerts to the developer every 5 minutes: from `alerts@digest.houndex.online` to `support@houndex.online`. When its send fails, it changes nothing, and the next run tries again. It makes no alert about itself. The alerts share the daily limit of 100 emails with the digests, so one email has all new alerts.
+
 ## 5. How a customer stops the emails
 
 | Way                                                      | What happens                                                                              |
@@ -150,10 +152,10 @@ erDiagram
 
 ## 7. Settings
 
-| Variable                | Who needs it   | Without it                                                                                                |
-| ----------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-| `RESEND_API_KEY`        | Worker         | Development: the emails go to the log only. Production: the digest job does not run, and the log tells it |
-| `RESEND_WEBHOOK_SECRET` | Back app (API) | The webhook answers `503`                                                                                 |
+| Variable                | Who needs it   | Without it                                                                                                                      |
+| ----------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`        | Worker         | Development: the emails go to the log only. Production: the digest job and the alert email job do not run, and the log tells it |
+| `RESEND_WEBHOOK_SECRET` | Back app (API) | The webhook answers `503`                                                                                                       |
 
 Both are secrets ([`domain-and-email-setup.md`](domain-and-email-setup.md) §6). On the server, they are in the file `/srv/houndex/secrets/app.env`, which the back app and the worker read. The sender `vacancies@digest.houndex.online`, the time and the limit of 20 vacancies are constants in the code.
 
@@ -198,13 +200,15 @@ These facts were tried on 2026-12-26 with PostgreSQL 18 and a small local server
 | `261226-1416` | Unsubscribe: the endpoint, the page and the one-click route                   | yes   |
 | `261226-1417` | The webhook for returned emails and complaints                                | yes   |
 
-Before the first real digest in production:
+Order of the steps before production:
 
-1. The sign-in works: only a customer with an account can turn the digest on.
-2. All five changes are built and deployed.
-3. The privacy policy names Resend and Cloudflare.
-4. Resend has a webhook to `https://houndex.online/backend/webhooks/resend` (the prefix `/backend` leads to the back app, [`deployment.md`](deployment.md)) with the events `email.bounced`, `email.complained` and `email.suppressed`. Its secret is in `RESEND_WEBHOOK_SECRET`. The free plan allows one webhook.
-5. `RESEND_API_KEY` is in `/srv/houndex/secrets/app.env`, and the worker started again. This step turns the digest on, so it is the last one.
+1. All five changes are built and deployed.
+2. `RESEND_API_KEY` is in `/srv/houndex/secrets/app.env`, and the worker started again. This step turns the alert emails on. It also turns the digest job on, but the job finds no customer before the sign-in, so it sends nothing.
+
+Before the release of the sign-in, because then a customer can turn the digest on:
+
+1. The privacy policy names Resend and Cloudflare.
+2. Resend has a webhook to `https://houndex.online/backend/webhooks/resend` (the prefix `/backend` leads to the back app, [`deployment.md`](deployment.md)) with the events `email.bounced`, `email.complained` and `email.suppressed`. Its secret is in `RESEND_WEBHOOK_SECRET`. The free plan allows one webhook.
 
 ## 11. How to add another email
 

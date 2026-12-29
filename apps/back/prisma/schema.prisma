@@ -237,7 +237,7 @@ model PostingMatch {
 }
 
 // The outbox of the scraper alerts (openspec change 261217-1355, AL1–AL4, design.md §2).
-// The channel of a later change sends the rows with `sent_at` null. migration.sql adds the
+// AlertEmailJob sends the rows with `sent_at` null (openspec change 261229-1509). migration.sql adds the
 // partial index (created_at) WHERE sent_at IS NULL for that read.
 model AlertEvent {
   id        Int       @id @default(autoincrement())
