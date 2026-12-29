@@ -221,6 +221,7 @@ Client Components load and change data with `useQuery()` and `useMutation()`. Se
 
 The other settings keep the React Query defaults.
 
+- The calls of a feature are typed functions in `apps/front/src/features/<feature>/<feature>.api.ts`. A component calls them, not `api`.
 - A query key starts with the feature name, then the parameters: `['vacancies', { page: 2 }]`. Then `invalidateQueries({ queryKey: ['vacancies'] })` refreshes all vacancy queries.
 - The `error` of a query has the type `Error`. Check `error instanceof ApiError` before you read `code` or `details`.
 
@@ -272,7 +273,6 @@ A `POST` that is safe to repeat turns the retry on: `api.post('/vacancies/search
 | Saved cache              | Only queries with `meta: { persist: true }`, a version key, clear on log out and `401`.                                                                     | A change after the sign-in change |
 | Server prefetch          | `prefetchQuery()` and `HydrationBoundary`.                                                                                                                  | The first page that needs it      |
 | Toasts                   | `MutationCache({ onError })` shows a toast for a failed save (`frontend-error-handling.md` §7).                                                             | The toast change                  |
-| Feature files            | `src/lib/api/<feature>.ts` with typed functions and a `queryKeys` object.                                                                                   | The first feature change          |
 
 ## 10. Specs
 

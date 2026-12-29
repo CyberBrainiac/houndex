@@ -1,7 +1,7 @@
 # Claude Code tools setup guide
 
 How to give Claude Code the extra tools it uses in this repository, on a new Windows PC. Install the project
-itself first: Node.js 26 (`.nvmrc`), pnpm 12 and `pnpm install` (see `README.md`).
+itself first: Node.js 26 (`.nvmrc`), pnpm 12 and `pnpm install` (see [`README.md`](../README.md#-installation)).
 
 When everything is set up you will have:
 

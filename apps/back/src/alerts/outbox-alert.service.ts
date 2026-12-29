@@ -4,8 +4,8 @@ import type { AlertEvent, AlertPort } from './alert-port.js';
 import { alertDedupKey } from './alert-port.js';
 
 /**
- * The port of the alerts until the admin channel exists: a row of `alert_event` and one log
- * line for each new dedup key (openspec change 261217-1355, AL2–AL4).
+ * The outbox of the alerts: a row of `alert_event` and one log line for each new dedup key
+ * (openspec change 261217-1355, AL2–AL4). AlertEmailJob sends the rows.
  */
 @Injectable()
 export class OutboxAlertService implements AlertPort {

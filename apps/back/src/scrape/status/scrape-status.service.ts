@@ -7,6 +7,7 @@ import type {
 import { parseEnv } from '../../common/config/env.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
 import type { SiteId } from '../../site-query/site-query.types.js';
+import { endedSites } from './cycle-state.js';
 import { isStale } from './run-state.js';
 
 // The status of the scraper for the admin (openspec change 261217-1357, ST2–ST6). It reads
@@ -107,14 +108,9 @@ export class ScrapeStatusService {
       orderBy: { slot: 'desc' },
     });
     if (!cycle) return null;
-    // A failed run can still get a retry, so it does not end the cycle.
-    const ended = await this.prisma.scrapeRun.findMany({
-      where: { cycleId: cycle.id, status: { in: ['done', 'blocked'] } },
-      select: { site: true },
-    });
-    const endedSites = new Set(ended.map((run) => run.site));
+    const ended = await endedSites(this.prisma, cycle.id);
     let state: ScrapeCycleStatus['state'] = 'running';
-    if (this.sites.every((site) => endedSites.has(site))) state = 'done';
+    if (this.sites.every((site) => ended.has(site))) state = 'done';
     else if (now.getTime() > cycle.deadlineAt.getTime()) state = 'late';
     return {
       id: cycle.id,

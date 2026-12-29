@@ -3,10 +3,11 @@ import { ALLOWED_HOSTS } from '../../../common/outbound/allowed-hosts.js';
 import { HostLimiter } from '../../../common/outbound/host-limiter.js';
 import { postingDraftSchema } from '../../engine/posting-draft.js';
 import { res } from '../../test-utils.js';
+import { isFreshPosting } from '../../../vacancy/freshness.js';
 import { HappyMondayAdapter } from './happymonday.adapter.js';
 
-// Unit tests of change 261217-1338. Names come from
-// openspec/changes/261217-1338-happymonday-adapter/specs/happymonday-adapter/spec.md.
+// Unit tests of the changes 261217-1338, 261229-1508 and 261229-1511. Names come from
+// openspec/specs/happymonday-adapter/spec.md.
 
 const NOW = new Date('2026-12-17T10:00:00Z');
 const FEED = 'https://happymonday.ua/jobs-feed.json';
@@ -110,7 +111,7 @@ describe('Card of Happy Monday', () => {
       description: 'Hello team\n- Node.js\n- SQL',
       hrEmail: null,
       publishedAt: new Date('2026-12-05T12:40:05Z'),
-      updatedAt: new Date('2026-12-16T13:16:35Z'),
+      updatedAt: null,
       promoted: false,
     });
     expect(postingDraftSchema('happymonday.ua').safeParse(draft).success).toBe(
@@ -147,6 +148,53 @@ describe('Card of Happy Monday', () => {
 
     expect(draft.salary).toBeNull();
     expect(draft.raw).toMatchObject({ salary: { type: 'per_project' } });
+  });
+});
+
+describe('Age of a Happy Monday vacancy', () => {
+  it('Update time of the feed is not an update', () => {
+    const draft = draftOf(job1());
+
+    expect(draft.publishedAt).toEqual(new Date('2026-12-05T12:40:05Z'));
+    expect(draft.updatedAt).toBeNull();
+    expect(draft.raw).toMatchObject({
+      updated_at: '2026-12-16T13:16:35+00:00',
+    });
+  });
+
+  it('Old vacancy with a new update time is not fresh', () => {
+    const { publishedAt, updatedAt } = draftOf(
+      job1({ published_at: '2026-11-10T18:37:00+00:00' }),
+    );
+
+    expect(isFreshPosting({ publishedAt, siteUpdatedAt: updatedAt }, NOW)).toBe(
+      false,
+    );
+  });
+});
+
+describe('Plain text of Happy Monday', () => {
+  it('Title with a special character', () => {
+    const draft = draftOf(job1({ title: 'Engineering Manager  (R&amp;D)' }));
+
+    expect(draft.title).toBe('Engineering Manager (R&D)');
+  });
+
+  it('Company, city and category with a special character', () => {
+    const [term] = job1().categories as object[];
+    const draft = draftOf(
+      job1({
+        company: { ...(job1().company as object), name: 'Smith &amp; Co' },
+        cities: [{ ...term, name: 'Bosnia &amp; Herzegovina', slug: 'bosnia' }],
+        categories: [{ ...term, name: 'Data &amp; AI', slug: 'data-ai' }],
+      }),
+    );
+
+    expect(draft).toMatchObject({
+      companyName: 'Smith & Co',
+      cities: ['Bosnia & Herzegovina'],
+      categories: ['data & ai'],
+    });
   });
 });
 

@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "id": "u1", "title": "QA Engineer", "date": "2026-12-14T08:00:00Z" },
+    { "id": "u2", "title": "React Developer", "date": "2026-12-14T09:00:00Z" }
+  ],
+  "next": "p2",
+  "empty": false
+}

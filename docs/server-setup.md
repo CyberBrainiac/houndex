@@ -2,7 +2,7 @@
 
 This page tells how the production server is set up: the packages, the users, Docker, PostgreSQL, the firewall and SSH. Read it before you write the deployment (Dockerfiles, compose file, CI/CD) or change the server.
 
-Status: initial setup done on 2026-12-14. The app is not deployed. The domain `houndex.online` exists since 2026-12-25. Its DNS is at Cloudflare, and it does not point to the server yet. How the app gets to this server is in [`deployment.md`](deployment.md).
+Status: initial setup done on 2026-12-14. The app runs on it since 2026-12-28, behind the Cloudflare Tunnel of `houndex.online`. How the app gets to this server is in [`deployment.md`](deployment.md).
 
 The repository is public. Do not write the server IP address, the SSH port or any password in this page or in other files of the repository.
 
@@ -88,7 +88,7 @@ Each release saves a copy of the database in `/srv/houndex/backups/` and keeps t
 
 | Item         | State                                                                                                                                                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, 80/tcp, 443/tcp, and 5432/tcp from `172.16.0.0/12` (Docker).                                                                                          |
+| `ufw`        | Active. Rules: deny incoming, allow outgoing, allow the SSH port, and 5432/tcp from `172.16.0.0/12` (Docker). The site needs no open port, because it uses the tunnel.                                                  |
 | `fail2ban`   | Jail `sshd` on the SSH port: 5 failed logins in 10 minutes give a ban of 1 hour (action `ufw`). `/etc/fail2ban/jail.local` sets `journalmatch` to `ssh.service`, because Ubuntu 24.04 names the unit `ssh`, not `sshd`. |
 | SSH password | Password login is still on. Key login works for `root` and `deploy`.                                                                                                                                                    |
 
@@ -101,7 +101,6 @@ If you lose SSH access, log in through the console of the HostZealot control pan
 ## 7. Open items
 
 - SSH password login off (key login only), after the developer agrees.
-- The first release of the app, the tunnel of `houndex.online` and the GitHub deployment: [`deployment.md`](deployment.md) §6. After it, close ports 80 and 443 in `ufw`.
 - PostgreSQL backups in another place (for example a daily `pg_dump` to off-server storage). A release makes a copy on this server only.
 - Monitoring of disk, memory and the containers.
 - journald retention for the worker log (`docs/scraper-architecture.md` §5.5): `deploy/setup.sh` sets it in the first setup.

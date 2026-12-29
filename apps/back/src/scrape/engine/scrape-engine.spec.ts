@@ -25,7 +25,7 @@ import {
 } from './test-adapter.js';
 import type { DraftState, VacancySink } from './vacancy-sink.js';
 
-// Unit tests of the changes 261217-1331, 261223-0913 and 261223-1517. Names come from
+// Unit tests of the changes 261217-1331, 261223-0913, 261223-1517 and 261229-1507. Names come from
 // openspec/specs/scrape-engine/spec.md.
 // The engine gets a fake safeFetch() with the fixture pages, a fake sink, a fake
 // SnapshotService, SiteFilterService and SavedPagesService. `today` is 2026-12-17.
@@ -55,8 +55,15 @@ function page(url: string, body: string): SafeResponse {
 
 type Routes = Record<string, SafeResponse | SafeResponse[]>;
 
-/** The engine with the fakes. A route with an array gives its responses in order. */
-function setup(adapter: SiteAdapter, routes: Routes) {
+/**
+ * The engine with the fakes. A route with an array gives its responses in order. The run is a
+ * cycle run, or a query run with `cycleId: null`.
+ */
+function setup(
+  adapter: SiteAdapter,
+  routes: Routes,
+  cycleId: number | null = 3,
+) {
   const queue = new Map(
     Object.entries(routes).map(([url, value]) => [
       url,
@@ -93,7 +100,7 @@ function setup(adapter: SiteAdapter, routes: Routes) {
   const controller = new AbortController();
   const progress = vi.fn(async () => {});
   const context: RunContext = {
-    run: { id: 7, cycleId: 3, site: 'dou' },
+    run: { id: 7, cycleId, site: 'dou' },
     signal: controller.signal,
     progress,
   };
@@ -511,12 +518,30 @@ describe('Stop between pages', () => {
 });
 
 describe('Feed mode', () => {
-  it('Prepare reads the feed since the last run', async () => {
-    const since = new Date('2026-12-17T07:50:00Z');
-    const url = feedUrl(null, since);
+  it('Cycle run reads the whole feed', async () => {
+    const url = feedUrl(null, null);
     const { session, runLog, urls, sink } = setup(testFeedAdapter(), {
       [url]: jsonRes(fixture('feed-1.json'), url),
     });
+    runLog.lastDoneStartedAt.mockResolvedValue(
+      new Date('2026-12-17T08:00:00Z'),
+    );
+
+    await session.prepare?.();
+
+    expect(urls()).toEqual([url]);
+    expect(new URL(url).searchParams.has('since')).toBe(false);
+    expect(sink.save).toHaveBeenCalledWith('dou', null, expect.any(Array));
+  });
+
+  it('Prepare reads the feed since the last run', async () => {
+    const since = new Date('2026-12-17T07:50:00Z');
+    const url = feedUrl(null, since);
+    const { session, runLog, urls, sink } = setup(
+      testFeedAdapter(),
+      { [url]: jsonRes(fixture('feed-1.json'), url) },
+      null,
+    );
     runLog.lastDoneStartedAt.mockResolvedValue(
       new Date('2026-12-17T08:00:00Z'),
     );
@@ -532,6 +557,37 @@ describe('Feed mode', () => {
       outcome: 'done',
       totals: { pages: 1, requests: 1, found: 2, newCount: 2 },
     });
+  });
+
+  it('Unchanged feed page does not stop the read', async () => {
+    const url1 = feedUrl(null, null);
+    const url2 = feedUrl('p2', null);
+    const { session, runLog, urls, sink } = setup(testFeedAdapter(), {
+      [url1]: jsonRes(fixture('feed-unchanged.json'), url1),
+      [url2]: jsonRes(listPage(freshCards(1)), url2),
+    });
+    runLog.lastDoneStartedAt.mockResolvedValue(
+      new Date('2026-12-17T08:00:00Z'),
+    );
+    sink.save.mockResolvedValueOnce(['unchanged', 'unchanged']);
+
+    const result = await session.prepare?.();
+
+    expect(urls()).toEqual([url1, url2]);
+    expect(result?.totals.newCount).toBe(1);
+  });
+
+  it('Feed page with only old cards does not stop the read', async () => {
+    const url1 = feedUrl(null, null);
+    const url2 = feedUrl('p2', null);
+    const { session, urls } = setup(testFeedAdapter(), {
+      [url1]: jsonRes(fixture('feed-old.json'), url1),
+      [url2]: jsonRes(listPage(freshCards(1)), url2),
+    });
+
+    await session.prepare?.();
+
+    expect(urls()).toEqual([url1, url2]);
   });
 
   it('Feed site query matches locally', async () => {

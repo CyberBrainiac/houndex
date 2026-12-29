@@ -4,7 +4,8 @@ import type { DraftState } from './vacancy-sink.js';
 
 // The stop rules of a site query, checked after each page (openspec change 261217-1331, EN7).
 // The loop guard (a next URL that the site query requested before) is in the page loop of
-// the engine. There is no limit on the number of pages.
+// the engine. There is no limit on the number of pages. A feed has its own rule
+// (openspec change 261229-1507, FF2).
 
 export type StopReason = 'last-page' | 'old' | 'unchanged';
 
@@ -14,7 +15,7 @@ export interface PageOutcome {
   readonly drafts: readonly PostingDraft[];
   /** The state of each draft from the sink, in the order of `drafts`. */
   readonly states: readonly DraftState[];
-  /** The site query has a `last_scraped_at`, or a feed has an earlier done run. */
+  /** The site query has a `last_scraped_at`. */
   readonly known: boolean;
   readonly now: Date;
 }
@@ -40,4 +41,14 @@ export function stopReason(page: PageOutcome): StopReason | null {
     return 'unchanged';
   }
   return null;
+}
+
+/**
+ * The rule that stops the read of a feed after the page: only the last page. The order of a feed
+ * does not tell which vacancies are new, so an old or an unchanged page is not the end.
+ */
+export function feedStopReason(
+  page: Pick<PageOutcome, 'nextCursor'>,
+): StopReason | null {
+  return page.nextCursor === null ? 'last-page' : null;
 }

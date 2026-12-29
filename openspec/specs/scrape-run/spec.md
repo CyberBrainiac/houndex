@@ -63,7 +63,7 @@ The worker SHALL have one queue for each enabled site, named `scrape-site-<site>
 
 ### Requirement: Run progress and checkpoint
 
-A cycle job of a site SHALL run each active site query of the site that no run of the same site and cycle has done, in the order of `id`. After each site query, it SHALL write the checkpoint in one transaction: the `scrape_run_query` row, the progress and totals of the run, and `last_scraped_at` of the site query. Before it starts, it SHALL set each `running` run of the same site and cycle to `interrupted`.
+A cycle job of a site SHALL run each active site query of the site that no run of the same site and cycle has done, in the order of `id`. After each site query, it SHALL write the checkpoint in one transaction: the `scrape_run_query` row, the progress and totals of the run, and `last_scraped_at` of the site query. When the runner has `prepare()`, `found` and `new_count` of the run SHALL be the totals of `prepare()` only. Before it starts, it SHALL set each `running` run of the same site and cycle to `interrupted`.
 
 #### Scenario: Cycle job runs each active site query
 
@@ -79,7 +79,8 @@ A cycle job of a site SHALL run each active site query of the site that no run o
 - **GIVEN** the runner has a `prepare()` that returns `{ outcome: 'done', totals: { pages: 4, requests: 4, found: 40, newCount: 5 } }`
 - **WHEN** the cycle job of `dou` for C runs
 - **THEN** `prepare()` is called one time, before the runner gets the site query 1
-- **AND** the run has `pages: 7` and `new_count: 8` at the end
+- **AND** the run has `pages: 7`, `requests: 10`, `found: 40` and `new_count: 5` at the end
+- **AND** each `scrape_run_query` row has `found: 3` and `new_count: 1`
 
 #### Scenario: Retry skips the done site queries
 
@@ -119,7 +120,7 @@ A run SHALL end with `blocked` when the runner returns `blocked`, and the job SH
 
 ### Requirement: Run heartbeat
 
-`progress(totals)` SHALL write the totals of the run and set `heartbeat_at` to the current time. The totals of the run are the totals of `prepare()` and of the done site queries, plus the given totals of the current site query. While a site query or `prepare()` runs, the job SHALL also set `heartbeat_at` every 60 seconds.
+`progress(totals)` SHALL write the totals of the run and set `heartbeat_at` to the current time. The totals of the run are the totals of `prepare()` and of the done site queries, plus the given totals of the current site query. For a runner with `prepare()`, `found` and `new_count` of the site queries do not count. While a site query or `prepare()` runs, the job SHALL also set `heartbeat_at` every 60 seconds.
 
 #### Scenario: Progress writes the heartbeat
 

@@ -28,7 +28,7 @@ pnpm security:check
 
 The developer does the first setup of `docs/deployment.md` §6. Then check these points on the real server:
 
-- [ ] A release by hand passes, and `https://houndex.online/backend/health` has the commit.
+- [x] A release by hand passes, and `https://houndex.online/backend/health` has the commit.
 - [ ] A merge into `main` starts a release.
 - [ ] A release of an older commit goes back to it.
 - [ ] `ssh` with the deploy key and the command `id` gives the exit code 2.
@@ -38,4 +38,6 @@ The developer does the first setup of `docs/deployment.md` §6. Then check these
 
 Before the code, the 9 scenarios failed for the expected reason. After the code, on 2026-12-27: `ci-config.test.mjs` 14 passed, and `actionlint` found nothing. The steps of `deploy.yml` up to the public address ran against a test server.
 
-Open: the points of group 3 on the real server.
+On 2026-12-28, the first release by hand passed on the real server in less than 2 minutes: 16 migrations, all containers healthy, and the public address has the commit.
+
+Open: the other points of group 3 on the real server.

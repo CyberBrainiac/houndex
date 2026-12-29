@@ -47,6 +47,14 @@ function addTotals(a: RunTotals, b: RunTotals): RunTotals {
   };
 }
 
+/**
+ * The totals of a site query for the run. `prepare()` has counted each vacancy of the feed, so
+ * the matches of a site query do not count again (openspec change 261229-1507, FF3).
+ */
+function withoutMatches(totals: RunTotals): RunTotals {
+  return { ...totals, found: 0, newCount: 0 };
+}
+
 /** The `kind` of the error when it has a valid one, else `internal` (SR9). */
 function errorKindOf(error: unknown): string {
   const kind = (error as { kind?: unknown } | null)?.kind;
@@ -160,12 +168,14 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
     let step: { siteQuery: SiteQuery; startedAt: Date } | undefined;
     /** The done site queries of the cycle, with the ones of the earlier runs. */
     let queriesDone = run.queriesDone;
+    /** The part of the totals of the current step that counts for the run (FF3). */
+    let forRun = (totals: RunTotals): RunTotals => totals;
     const context: RunContext = {
       run: { id: run.id, cycleId: run.cycleId, site: this.site },
       signal,
       progress: async (totals) => {
         current = totals;
-        await this.runLog.progress(run.id, addTotals(base, totals));
+        await this.runLog.progress(run.id, addTotals(base, forRun(totals)));
       },
     };
     try {
@@ -180,6 +190,7 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
           return await this.end(run, this.blocked(result, base), queriesDone);
         }
         await this.runLog.progress(run.id, base);
+        forRun = withoutMatches;
       }
       for (const siteQuery of siteQueries) {
         signal.throwIfAborted();
@@ -193,11 +204,11 @@ export class ScrapeSiteJob implements JobHandler<SiteJobData> {
           // No checkpoint: the next cycle runs the site query again (SR9).
           return await this.end(
             run,
-            this.blocked(result, addTotals(base, result.totals)),
+            this.blocked(result, addTotals(base, forRun(result.totals))),
             queriesDone,
           );
         }
-        base = addTotals(base, result.totals);
+        base = addTotals(base, forRun(result.totals));
         const done: QueryStep = {
           siteQueryId: siteQuery.id,
           startedAt: step.startedAt,

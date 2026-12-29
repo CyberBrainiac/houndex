@@ -20,8 +20,20 @@ import type { DjinniCard } from './djinni.schema.js';
 
 const SEARCH_URL = 'https://djinni.co/jobs/';
 
-/** The text of an empty search, with no JSON-LD list on the page (DJ4). */
-const NO_RESULTS = 'No jobs found';
+/**
+ * Djinni chooses the language of the site from this header. The English version, which it gives
+ * with no header, hides the vacancies with a Ukrainian text (openspec change 261229-1506, DU1).
+ */
+const HEADERS = { 'accept-language': 'uk' };
+
+/**
+ * The texts of an empty search, with no JSON-LD list on the page (DJ4): the Ukrainian version,
+ * and the English one for a page that ignores the header (openspec change 261229-1506, DU2).
+ */
+const NO_RESULTS = [
+  'Немає вакансій за обраними фільтрами',
+  'No jobs found',
+] as const;
 
 /** The most years of experience of a draft. */
 const MAX_YEARS = 30;
@@ -138,7 +150,7 @@ export class DjinniAdapter implements SearchAdapter<DjinniCard> {
     });
     for (const { param, value } of params) query.append(param, value);
     if (cursor !== null) query.set('page', cursor);
-    return { url: `${SEARCH_URL}?${query.toString()}` };
+    return { url: `${SEARCH_URL}?${query.toString()}`, headers: HEADERS };
   }
 
   /**
@@ -157,7 +169,8 @@ export class DjinniAdapter implements SearchAdapter<DjinniCard> {
       return undefined;
     });
     if (!items) {
-      const empty = $('body').text().includes(NO_RESULTS);
+      const text = $('body').text();
+      const empty = NO_RESULTS.some((marker) => text.includes(marker));
       return { listFound: false, empty, cards: [], nextCursor: null };
     }
     return {

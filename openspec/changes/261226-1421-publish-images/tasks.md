@@ -40,4 +40,4 @@ After the merge into `main`: the job `images` passes, and the profile page of th
 
 Before the code, the 6 scenarios failed for the expected reason. After the code, on 2026-12-27: script tests 65 passed, Docker tests 16 passed.
 
-Open: the first push of the images, after the first merge into `main`.
+On 2026-12-28, after the first merge into `main`, the job `images` pushed the three images. The registry refused the first push of each new package with `denied` and accepted the next one, so the job ran 4 times. The packages are public with no manual step.

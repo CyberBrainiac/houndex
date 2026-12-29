@@ -1,4 +1,3 @@
-import { collapseSpaces } from '@repo/shared';
 import { htmlToText } from '../../../common/html.js';
 import type { SafeResponse } from '../../../common/outbound/index.js';
 import type { PostingDraftInput } from '../../engine/posting-draft.js';
@@ -92,9 +91,9 @@ function nonEmpty(texts: readonly string[]): string[] {
   return texts.map((text) => text.trim()).filter((text) => text !== '');
 }
 
-/** The names of the terms, with no empty name. */
+/** The names of the terms as plain text, with no empty name. */
 function names(terms: readonly { name: string }[]): string[] {
-  return nonEmpty(terms.map((term) => term.name));
+  return nonEmpty(terms.map((term) => htmlToText(term.name)));
 }
 
 /** The feed adapter of Happy Monday (HM1). */
@@ -136,14 +135,17 @@ export class HappyMondayAdapter implements FeedAdapter<HappyMondayCard> {
     };
   }
 
-  /** The draft of a job (HM5, design.md §2). The feed has no HR e-mail (HM7). */
+  /**
+   * The draft of a job (HM5, design.md §2). The feed has no HR e-mail (HM7). It gives each text
+   * as escaped HTML, for example `R&amp;D` (openspec change 261229-1511, TC1).
+   */
   toPosting(card: HappyMondayCard): PostingDraftInput {
     return {
       site: this.site,
       externalId: String(card.id),
       url: card.url,
-      title: collapseSpaces(card.title).trim(),
-      companyName: card.company?.name.trim() || null,
+      title: htmlToText(card.title),
+      companyName: htmlToText(card.company?.name ?? '') || null,
       salary: toSalary(card.salary),
       cities: names(card.cities),
       // Each job has the group `it`: as a category it would match the keyword `it` everywhere.
@@ -157,7 +159,9 @@ export class HappyMondayAdapter implements FeedAdapter<HappyMondayCard> {
       description: htmlToText(card.description),
       hrEmail: null,
       publishedAt: new Date(card.published_at),
-      updatedAt: new Date(card.updated_at),
+      // The site renews `updated_at` of almost all jobs each day with no change of the text, so
+      // the age counts from the publication (openspec change 261229-1508, HD1).
+      updatedAt: null,
       promoted: false,
       raw: card,
     };

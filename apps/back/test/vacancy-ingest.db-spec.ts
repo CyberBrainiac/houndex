@@ -1,14 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import type { SiteQuery } from '../src/generated/prisma/client.js';
+import { postingDraftSchema } from '../src/scrape/engine/posting-draft.js';
+import { HappyMondayAdapter } from '../src/scrape/sites/happymonday/happymonday.adapter.js';
 import type { SiteId } from '../src/site-query/site-query.types.js';
 import { contentHash } from '../src/vacancy/content-hash.js';
 import { IngestService } from '../src/vacancy/ingest.service.js';
 import { draftA, feedDraft } from '../src/vacancy/test-utils.js';
 
-// Database test of changes 261217-1337 and 261217-1354. Names come from
-// openspec/changes/261217-1337-vacancy-ingest/specs/vacancy-ingest/spec.md and
-// openspec/changes/261217-1354-cross-site-dedup/specs/vacancy-ingest/spec.md.
+// Database test of changes 261217-1337, 261217-1354 and 261229-1508. Names come from
+// openspec/specs/vacancy-ingest/spec.md and openspec/specs/happymonday-adapter/spec.md.
 // Site queries: 1 dou `node.js`, 2 dou `backend`, 3 happymonday `node.js`.
 
 const NOW = new Date('2026-12-17T10:00:00Z');
@@ -313,6 +315,43 @@ describe('Keyword match of a feed site', () => {
     expect(await matchRows()).toEqual([
       { siteQueryId: cpp.id, postingId: posting.id },
     ]);
+  });
+});
+
+describe('Age of a Happy Monday vacancy', () => {
+  it('Saved posting loses the update date', async () => {
+    const page = JSON.parse(
+      readFileSync(
+        new URL(
+          '../src/scrape/sites/happymonday/fixtures/page-1.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as { data: object[] };
+    const adapter = new HappyMondayAdapter();
+    const oldJob = postingDraftSchema('happymonday.ua').parse(
+      adapter.toPosting(
+        adapter.cardSchema.parse({
+          ...page.data[0],
+          published_at: '2026-11-10T18:37:00+00:00',
+        }),
+      ),
+    );
+    const updatedAt = new Date('2026-12-16T13:16:35Z');
+    await ingest.save('happymonday', null, [{ ...oldJob, updatedAt }]);
+    const before = await prisma.vacancyPosting.findFirstOrThrow();
+    expect(before.siteUpdatedAt).toEqual(updatedAt);
+    const query = await addSiteQuery('happymonday', 'javascript');
+
+    await ingest.save('happymonday', null, [oldJob]);
+
+    const posting = await prisma.vacancyPosting.findFirstOrThrow();
+    expect(posting.siteUpdatedAt).toBeNull();
+    expect(await ingest.matchFeed('happymonday', query, NEW_SINCE)).toEqual({
+      found: 0,
+      newCount: 0,
+    });
   });
 });
 

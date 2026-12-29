@@ -4,24 +4,24 @@ This page explains how the vacancy scrapers work: the parts, the data flow, the 
 
 The OpenSpec changes hold the requirements, the table schemas and the code contracts. This page holds no code. When a spec and this page differ, the spec is correct: update this page.
 
-Status: architecture decided on 2026-12-17. Built, except the alert channel, the closing check and the future work (section 13). The research behind the decisions (the site checks, the tool and queue comparison, the test run from the server on 2026-12-15) is in the git history of this file, commit `66db33e`.
+Status: architecture decided on 2026-12-17. Built, except the closing check and the future work (section 13). The research behind the decisions (the site checks, the tool and queue comparison, the test run from the server on 2026-12-15) is in the git history of this file, commit `66db33e`.
 
 ## 1. Terms
 
-| Term              | Meaning                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search request    | A saved request of a user (MVP-07, change `261223-0914`): keywords, filters, exclusion words, minimum salary.                                     |
-| Site query        | One site, one normalized keyword and the sorted filters of that site. Equal site queries of different users are stored and scraped once (MVP-13). |
-| Adapter           | The code of one site: request build, response parse, card schema, conversion to the common vacancy shape.                                         |
-| Cycle             | One scheduled scrape of all enabled sites (10:00 and 18:00, Kyiv time).                                                                           |
-| Site job          | The queue job that scrapes all active site queries of one site in one cycle, one after another.                                                   |
-| Run               | One attempt of a site job: one `scrape_run` row with its progress and totals.                                                                     |
-| Posting           | A vacancy on one site (`vacancy_posting`). Its key is (`site`, `externalId`).                                                                     |
-| Canonical vacancy | The vacancy after cross-site deduplication (`vacancy`). It has one or more postings ("also published on").                                        |
-| Dedup key         | The normalized key that finds the canonical vacancy of a new posting (section 7).                                                                 |
-| Fresh vacancy     | A vacancy updated or published in the last 14 days (MVP-04). Freshness is computed on read.                                                       |
-| Stale run         | A run with the status `running` that stopped sending signs of life (section 5.4).                                                                 |
-| Snapshot          | A saved response of a site for debugging (`scrape_snapshot`).                                                                                     |
+| Term              | Meaning                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search request    | A saved request of a user (MVP-07, change `261223-0914`): keywords, filters, exclusion words, minimum salary.                                            |
+| Site query        | One site, one normalized keyword and the sorted filters of that site. Equal site queries of different users are stored and scraped once (MVP-13).        |
+| Adapter           | The code of one site: request build, response parse, card schema, conversion to the common vacancy shape.                                                |
+| Cycle             | One scheduled scrape of all enabled sites (10:00 and 18:00, Kyiv time).                                                                                  |
+| Site job          | The queue job that scrapes all active site queries of one site in one cycle, one after another.                                                          |
+| Run               | One attempt of a site job: one `scrape_run` row with its progress and totals.                                                                            |
+| Posting           | A vacancy on one site (`vacancy_posting`). Its key is (`site`, `externalId`).                                                                            |
+| Canonical vacancy | The vacancy after cross-site deduplication (`vacancy`). It has one or more postings ("also published on").                                               |
+| Dedup key         | The normalized key that finds the canonical vacancy of a new posting (section 7).                                                                        |
+| Fresh vacancy     | A vacancy updated or published in the last 14 days (MVP-04). For Happy Monday, only the publication counts (section 6.3). Freshness is computed on read. |
+| Stale run         | A run with the status `running` that stopped sending signs of life (section 5.4).                                                                        |
+| Snapshot          | A saved response of a site for debugging (`scrape_snapshot`).                                                                                            |
 
 ## 2. Scope and rules
 
@@ -42,21 +42,21 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 ## 3. Main decisions
 
-| Decision                                                                            | Reason                                                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Plain HTTP requests through `safeFetch()`, parse with cheerio, fast-xml-parser, zod | The three sites give the data with no JavaScript. `safeFetch()` already has the security checks (SEC-08).                       |
-| No Playwright, no Crawlee                                                           | A browser is mostly needed to pass anti-bot checks. Crawlee repeats the queue, the retries and the limits that we have.         |
-| No Elasticsearch                                                                    | Deduplication uses a key with an index in PostgreSQL. Feed search uses PostgreSQL full-text search and `pg_trgm`.               |
-| pg-boss as the job queue                                                            | It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries, singleton jobs and a dead-letter queue. |
-| One worker process, separate from the API                                           | `HostLimiter` keeps the rate in process memory, so two processes double the rate. An API restart does not stop a scrape.        |
-| One job for each site in a cycle                                                    | All requests to a site come from one place, so the rate is easy to keep, and a block stops the whole site at once.              |
-| A checkpoint for each site query                                                    | A failure or a restart loses only the current site query.                                                                       |
-| The scraper only writes data                                                        | A separate digest job sends the notifications on its own schedule (MVP-11, MVP-12).                                             |
-| "Closed" only from the vacancy page                                                 | A vacancy can be missing from a result page for other reasons (it moved deeper, the site did not answer).                       |
-| Freshness is computed on read                                                       | No job writes a "hidden" flag, so the flag can never be out of date.                                                            |
-| Two vacancy tables (`vacancy_posting`, `vacancy`)                                   | A wrong merge can be fixed by a change of the link, with no loss of site data.                                                  |
-| Snapshots in PostgreSQL                                                             | One store for all data. A snapshot is also a ready test fixture.                                                                |
-| Worker logs through the Docker `journald` log driver                                | The log history stays after a deploy, with no log code and no volume.                                                           |
+| Decision                                                                             | Reason                                                                                                                                                |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain HTTP requests through `safeFetch()`, parse with cheerio (HTML and RSS) and zod | The three sites give the data with no JavaScript. `safeFetch()` already has the security checks (SEC-08).                                             |
+| No Playwright, no Crawlee                                                            | A browser is mostly needed to pass anti-bot checks. Crawlee repeats the queue, the retries and the limits that we have.                               |
+| No Elasticsearch                                                                     | Deduplication uses a key with an index in PostgreSQL. The feed finds the vacancies by the match rows of the site queries, so it needs no text search. |
+| pg-boss as the job queue                                                             | It runs in the same PostgreSQL, needs no Redis, and has cron with a time zone, retries, singleton jobs and a dead-letter queue.                       |
+| One worker process, separate from the API                                            | `HostLimiter` keeps the rate in process memory, so two processes double the rate. An API restart does not stop a scrape.                              |
+| One job for each site in a cycle                                                     | All requests to a site come from one place, so the rate is easy to keep, and a block stops the whole site at once.                                    |
+| A checkpoint for each site query                                                     | A failure or a restart loses only the current site query.                                                                                             |
+| The scraper only writes data                                                         | A separate digest job sends the notifications on its own schedule (MVP-11, MVP-12).                                                                   |
+| "Closed" only from the vacancy page                                                  | A vacancy can be missing from a result page for other reasons (it moved deeper, the site did not answer).                                             |
+| Freshness is computed on read                                                        | No job writes a "hidden" flag, so the flag can never be out of date.                                                                                  |
+| Two vacancy tables (`vacancy_posting`, `vacancy`)                                    | A wrong merge can be fixed by a change of the link, with no loss of site data.                                                                        |
+| Snapshots in PostgreSQL                                                              | One store for all data. A snapshot is also a ready test fixture.                                                                                      |
+| Worker logs through the Docker `journald` log driver                                 | The log history stays after a deploy, with no log code and no volume.                                                                                 |
 
 ## 4. Sites
 
@@ -68,17 +68,19 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 **Djinni.** The JSON-LD `JobPosting` gives `identifier` (the vacancy ID), `title`, `hiringOrganization.name`, `url`, `datePosted`, `validThrough`, `jobLocationType`, `experienceRequirements.monthsOfExperience` and the full `description`.
 
+- Each request has the header `accept-language: uk`: Djinni chooses the language of the site from it. The Ukrainian version shows the vacancies of both languages. The English version, which Djinni gives with no header, hides the vacancies with a Ukrainian text (change `261229-1506`).
 - The search uses the fields of the search box of the site: `all_keywords` takes any keyword (`primary_keyword` takes only the fixed category list of Djinni). A page has 15 cards, newest first.
-- The page has no `<link rel="next">`. The next page is the page after the current one when a link of the pagination (`ul.pagination`) goes to it; on the last page, the next item of the pagination is disabled. A page after the last one redirects (`302`) to `/jobs/`. An empty search has no JSON-LD and the text `No jobs found`.
+- The page has no `<link rel="next">`. The next page is the page after the current one when a link of the pagination (`ul.pagination`) goes to it; on the last page, the next item of the pagination is disabled. A page after the last one redirects (`302`) to `/jobs/`. An empty search has no JSON-LD and the text `Немає вакансій за обраними фільтрами` (`No jobs found` in English).
 - `datePosted` has no time zone: read it as Kyiv time (`parseKyivDateTime()`). It is the time of the last update of the vacancy, the same as "updated" on the card.
 - `baseSalary` is there only when the vacancy has an exact salary. Other cards show only a salary level (`$` to `$$$$`) in the HTML: the adapter does not read it, because it is not a range and the HTML changes more often than the JSON.
-- `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty, in English).
+- `jobLocation` is one place or a list of places; `addressLocality` is a list of cities (often empty). The names are in Ukrainian (`Київ`), the same as on DOU.
 - An anonymous vacancy has no company.
 - The filters of a site query go to the URL before `page`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`). Djinni ignores an unknown filter key or value and returns all vacancies of the keyword.
 - `robots.txt` allows `/jobs`.
 
 **DOU.** Each RSS item gives the full text and an exact `pubDate` with the time zone. The title has the form `<title> в <company>, <salary>, <cities>`; the salary is there only when the vacancy gives it. The title is escaped HTML text (`R&amp;D`, `до&nbsp;$5500`). The last word `в` that is not before a lowercase letter separates the position from the company (a position and a company name can also have `в`), and the part `віддалено` marks a remote vacancy.
 
+- A part of the title after the company is a place when it is `за кордоном`, or when it starts with an uppercase Cyrillic letter and has no digit and no Latin letter: `Київ`, `Варшава (Польща)`. `Україна` and `Ukraine` are ignored. Another part directly after the company belongs to its name: `Svitla Systems, Inc.` (change `261229-1511`).
 - The RSS takes a free search text with `search=`, the same as the search box of the site. The RSS has no pages: it gives about 25 latest vacancies of a search (section 12).
 - The `externalId` is the vacancy number of the link (`/companies/<slug>/vacancies/<number>/`), and the `url` is the link with no query string (the RSS link ends with `?utm_source=jobsrss`, a "hot" link with `?from=list_hot`).
 - The filters of a site query go to the URL after `search`, with the site keys of the active site filter catalog (changes `261223-0912`, `261223-0913`).
@@ -86,10 +88,13 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 **Happy Monday.** The feed parameters are `category` (a slug from the category list), `since`, `page` and `per_page` (100 or less). The group "IT-розробка" has 24 categories.
 
-- The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. `since` is the start of the last done run minus 10 minutes, so each run reads only the jobs changed since the last run; the first run reads the last 14 days. The system finds the keyword matches locally, in the title and the categories (without `it`).
+- The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. The system finds the keyword matches locally, in the title and the categories (without `it`).
+- A cycle run reads the whole feed (about 240 jobs on 3 pages), with `since` = 14 days ago. A run of one new site query reads only the changes: `since` is the start of the last done run minus 10 minutes (change `261229-1507`).
+- The feed has the order of `updated_at`, the latest first. The site renews `updated_at` of almost all jobs each day at about 14:15 to 14:45 Kyiv time, with no change of the text. So a new job can be on page 2 or 3, and an empty answer with `since` is normal in the morning. The adapter gives no update date, so the age of a job counts from `published_at` (change `261229-1508`); `raw` keeps `updated_at`.
 - The feed has no next-page field: a next page exists while `page × per_page < total`.
 - `salary` is an object `{ type, currency, min, max }` with string values, and many vacancies have none.
 - `cities` can be empty and can hold cities outside Ukraine.
+- The feed gives the titles and the names as escaped HTML text (`R&amp;D`): the adapter makes plain text of them (change `261229-1511`).
 - Over the limit, the feed answers `429` with `Retry-After: 60`. The response has `cache-control: public, max-age=300`.
 
 ## 5. Architecture
@@ -104,7 +109,7 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 - **Ingest.** Normalization, the write by the posting key, deduplication, and the link between a posting and the site queries that found it.
 - **Scheduler and queue.** pg-boss: the cycle schedule, one queue for each site, the job retries.
 - **Run log.** Tables `scrape_cycle`, `scrape_run` and `scrape_run_query`: the progress, the checkpoints and the totals.
-- **Alert port.** `ALERT_PORT.send(event)`. The admin Telegram channel connects to it later (section 9).
+- **Alert port.** `ALERT_PORT.send(event)`. A job of the worker sends the events to the developer by email (section 9).
 
 ```mermaid
 flowchart LR
@@ -140,6 +145,7 @@ All jobs are pg-boss jobs in the worker process. The times are Kyiv time (`Europ
 | Site job           | Added by the cycle job                                                                                         | Does the active site queries of its site one after another. Skips the site queries that are already done in this cycle. The engine runs behind the port `SITE_QUERY_RUNNER`.                                                                                                                       | Queue `scrape-site-<site>`, policy `stately`, one job at a time. `singletonKey` `cycle-<cycleId>`. `retryLimit: 2`, `retryDelay: 120`, `expireInSeconds: 7200`, `heartbeatSeconds: 60` |
 | New site query job | When a search request starts to use a site query that no run scraped in the last 16 hours                      | Scrapes this one site query at once, so the user does not wait for the next cycle. Skips a site query that a run did in the last 60 minutes.                                                                                                                                                       | Queue of its site, `singletonKey` `query-<siteQueryId>`: it waits while the site job runs. The API sends it with `ScrapeRequestService.requestNewQuery()`                              |
 | Stale check        | Cron `*/5 * * * *`                                                                                             | Finds stale runs and sends `job.stale`: one event for each site in a cycle, or for each query run. It does not change a run.                                                                                                                                                                       | Queue `scrape-stale-check`, `retryLimit: 0` (`StaleCheckJob`, change `261217-1357`)                                                                                                    |
+| Alert email        | Cron `*/5 * * * *`                                                                                             | Sends the new rows of `alert_event` in one email to the developer (section 9). It runs only with a value of `RESEND_API_KEY`, or in development.                                                                                                                                                   | Queue `alert-email`, `retryLimit: 0` (`AlertEmailJob`, change `261229-1509`)                                                                                                           |
 | Daily maintenance  | Cron `0 3 * * *`                                                                                               | Deletes the snapshots older than 30 days, 500 rows in one statement (section 8.2). A later change adds the closing check (section 6.3).                                                                                                                                                            | Queue `scrape-maintenance`, `retryLimit: 1`, `retryDelay: 600` (`DailyMaintenanceJob`, change `261217-1358`)                                                                           |
 | Currency rates     | Cron `0 9 * * *`, and the worker start when a rate is missing, older than 24 hours or not from the main source | Reads the UAH and EUR rates of the first good currency source of `CURRENCY_RATE_SOURCES` (`nbu`: `bank.gov.ua`, then `frankfurter`: `api.frankfurter.dev`). Writes their USD value and the source to `currency_rate` for the salary filter of the feed. When all sources fail, the old rates stay. | Queue `currency-rate`, `retryLimit: 3`, `retryDelay: 600` (`CurrencyRateJob`, changes `261223-0915` and `261223-1521` to `261223-1523`)                                                |
 | Digest job         | Cron `0 19 * * *`                                                                                              | Sends the new vacancies of the day to each customer with the email digest on ([`mailer-architecture.md`](mailer-architecture.md) §3). Not a part of the scraper. The messages in Telegram come later (MVP-12).                                                                                     | Queue `email-digest`, `retryLimit: 4`, `retryDelay: 900`, `expireInSeconds: 1800` (`EmailDigestJob`, change `261226-1415`)                                                             |
@@ -176,13 +182,15 @@ flowchart TD
 - After the first scrape: the whole page has only known vacancies with no change.
 - The next-page URL repeats (loop guard against a parse bug).
 
+The read of a feed stops only at the last page or at the loop guard: the order of the feed does not tell which vacancies are new (`feedStopReason()`, change `261229-1507`).
+
 ### 5.4 Run status and stale runs
 
 pg-boss knows only the state of a whole job. The site job writes its own progress to `scrape_run` (one row for each run):
 
 - At the start: `site`, `cycle_id`, `job_id`, `status` = `running`, `queries_total`, `started_at`.
 - At the start of each site query: `current_query_id`.
-- After each page: `pages`, `requests`, `found`, `new_count`, `heartbeat_at`. The engine gives the totals of the site query with `progress()` of the port `SITE_QUERY_RUNNER`. The heartbeat is also written at least every 60 s.
+- After each page: `pages`, `requests`, `found`, `new_count`, `heartbeat_at`. The engine gives the totals of the site query with `progress()` of the port `SITE_QUERY_RUNNER`. For a feed site, `found` and `new_count` of the run count only the vacancies of the feed; `scrape_run_query` has the matches of each site query (change `261229-1507`). The heartbeat is also written at least every 60 s.
 - After each site query: a `scrape_run_query` row with the status `done` or `failed`, and `queries_done` + 1.
 - At the end: `status` (`done`, `failed`, `blocked` or `interrupted`), `finished_at`, and on an error `error_kind` and a short message with no secrets.
 
@@ -196,6 +204,8 @@ pg-boss knows only the state of a whole job. The site job writes its own progres
 - One item for each enabled site, in the order of `SCRAPER_SITES` (the run of the site with the latest start, of any kind): `site`, `state` (`idle`, `running`, `stale`, `done`, `failed`, `blocked`, `interrupted`), `runId`, `kind`, `queriesDone`, `queriesTotal`, `currentQuery` (the keyword only), `pages`, `found`, `newCount`, `startedAt`, `heartbeatAt`, `finishedAt`, `durationSeconds`, `errorKind`.
 - The list has one item for each site, so it needs no pagination.
 - Only `errorKind`: no error message, no stack traces, no SQL and no job ID (SEC-05.5, SEC-10.1).
+
+**Endpoint `GET /health/scrape`** (change `261229-1510`). In the API process, public, for the check from outside the server. The due cycle is the latest scheduled cycle with a deadline in the past (`lastDueSlot()`). The answer is `200` when this cycle has a row and each enabled site has a `done` or `blocked` run in it, else `503`. It tells no site, no time and no error. The GitHub workflow `scrape-watch.yml` calls it at 09:17 and 17:17 UTC, after the two cycles ([`deployment.md`](deployment.md) §4).
 
 ### 5.5 Worker logs
 
@@ -280,7 +290,7 @@ Each adapter converts a card to the same shape:
 6. The job writes its totals to `scrape_run`.
 7. The digest job selects the new canonical vacancies that the site queries of a user found after the last digest, applies the exclusion words and the minimum salary, and sends them.
 
-**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
+**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). Djinni gives the time of the last update as `published_at`, DOU gives the publication, and Happy Monday also gives only the publication, because its update time is new each day (change `261229-1508`). So `site_updated_at` is `null` for all three sites. `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the Happy Monday `since` of a full read use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
 
 **Closing check** (not built yet: a later change adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", table `user_vacancy`, change `261223-0916`) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 
@@ -395,21 +405,22 @@ When a response is classified as "layout changed" or "block", the engine saves i
 
 ## 9. Alerts
 
-The scraper and the email digest call only `ALERT_PORT.send(event)` (`apps/back/src/alerts/`, change `261217-1355`). An event has a type, a level (`critical` or `warning`), the site, the cycle, the run and flat `details`. Until the admin Telegram channel exists, `OutboxAlertService` writes the event to the table `alert_event` (an outbox) and one log line: `error` for a critical event, `warn` for a warning. The dedup key of the row gives one event of a type for a site in a cycle, in a query run or for a job: a second one writes no row and no log line. `sent_at` stays `null` until the channel sends the row. A failed send of a site job is logged and does not change the end of the run.
+The scraper and the email digest call only `ALERT_PORT.send(event)` (`apps/back/src/alerts/`, change `261217-1355`). An event has a type, a level (`critical` or `warning`), the site, the cycle, the run and flat `details`. `OutboxAlertService` writes the event to the table `alert_event` (an outbox) and one log line: `error` for a critical event, `warn` for a warning. The dedup key of the row gives one event of a type for a site in a cycle, in a query run or for a job: a second one writes no row and no log line. `sent_at` stays `null` until `AlertEmailJob` sends the row. A failed send of a site job is logged and does not change the end of the run.
 
-| Source                                                       | Event                                                                                                                                                                   | Level               | Change                   |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------ |
-| Site job, a run ends `blocked`                               | `site.blocked`: site, cycle, run, error kind                                                                                                                            | Critical            | `261217-1355`            |
-| Site job, a run fails with the kind `layout`                 | `parser.layout_changed`: site, site query, message. The snapshot has the same run                                                                                       | Critical            | `261217-1355`            |
-| Site job, a run fails with the kind `list-not-found`         | `parser.list_not_found`: site, site query, message                                                                                                                      | Critical            | `261217-1355`            |
-| Site job, a cycle run ends `done`                            | `cycle.degraded`: the runs of the site in the cycle found 0 vacancies, and the runs of the last earlier cycle with a `done` run found some (`previousFound`)            | Warning             | `261217-1355`            |
-| Dead-letter queue `scrape-dead`, a site job used all retries | `job.dead`: site, kind of the job, cycle or site query. It also covers a database write error of the ingest (`ingest.failed`) that the retries do not fix               | Critical            | `261217-1355`            |
-| `StaleCheckJob` (every 5 minutes)                            | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                                                     | Critical            | `261217-1357`            |
-| `EmailDigestJob` (19:00)                                     | `email.stopped`: the kind of the email error. One event for each day and kind. A used up limit or a refused account is critical, a digest that no try sent is a warning | Critical or warning | `261226-1415`            |
-| Outside check (server cron or monitoring)                    | `cycle.missed`: the cycle did not start or did not finish by the deadline                                                                                               | Critical            | The alert channel change |
-| Process error handlers (already there)                       | `process.crash`: unhandled exception of the worker                                                                                                                      | Critical            | The alert channel change |
+| Source                                                                         | Event                                                                                                                                                                                                 | Level               | Change        |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------- |
+| Site job, a run ends `blocked`                                                 | `site.blocked`: site, cycle, run, error kind                                                                                                                                                          | Critical            | `261217-1355` |
+| Site job, a run fails with the kind `layout`                                   | `parser.layout_changed`: site, site query, message. The snapshot has the same run                                                                                                                     | Critical            | `261217-1355` |
+| Site job, a run fails with the kind `list-not-found`                           | `parser.list_not_found`: site, site query, message                                                                                                                                                    | Critical            | `261217-1355` |
+| Site job, a cycle run ends `done`                                              | `cycle.degraded`: the runs of the site in the cycle found 0 vacancies, and the runs of the last earlier cycle with a `done` run found some (`previousFound`). For a feed site, it means an empty feed | Warning             | `261217-1355` |
+| Dead-letter queue `scrape-dead`, a site job used all retries                   | `job.dead`: site, kind of the job, cycle or site query. It also covers a database write error of the ingest (`ingest.failed`) that the retries do not fix                                             | Critical            | `261217-1355` |
+| `StaleCheckJob` (every 5 minutes)                                              | `job.stale`: site, run, last `heartbeat_at`, queries done and total                                                                                                                                   | Critical            | `261217-1357` |
+| `EmailDigestJob` (19:00)                                                       | `email.stopped`: the kind of the email error. One event for each day and kind. A used up limit or a refused account is critical, a digest that no try sent is a warning                               | Critical or warning | `261226-1415` |
+| Outside check (GitHub workflow `scrape-watch.yml`, after each scheduled cycle) | `cycle.missed`: the cycle did not start or did not finish by the deadline, or the server does not answer. It is a failed run of the workflow and an email of GitHub, not a row of `alert_event`       | Critical            | `261229-1510` |
 
-The message of an event has no line breaks, at most 200 characters, and no query string of a URL. `details` never has a request body, a cookie, a vacancy text or an HR contact (SEC-10.6, SEC-03.10). A crashed worker cannot report itself, and the stale check runs in the same worker. Only the outside check `cycle.missed` covers a worker that is down. An alert for a high error share or for the overloads of a whole cycle is future work (section 13).
+**Alert email** (change `261229-1509`). Every 5 minutes, `AlertEmailJob` sends the rows with `sent_at` `null` to `support@houndex.online`: one email with 50 alerts at most. The email tells for each alert what happened, where, when and what to do (`alert-template.ts`). When the send fails, the rows stay, and the next run tries again. The idempotency key comes from the IDs of the rows, so a repeated send gives no second email. With no `RESEND_API_KEY` in production, the job does not run, and the log of the worker tells it.
+
+The message of an event has no line breaks, at most 200 characters, and no query string of a URL. `details` never has a request body, a cookie, a vacancy text or an HR contact (SEC-10.6, SEC-03.10). A crashed worker cannot report itself, and the stale check runs in the same worker. Only the outside check `cycle.missed` covers a worker or a server that is down. An alert for a high error share or for the overloads of a whole cycle is future work (section 13).
 
 ## 10. Integration rules
 
@@ -464,19 +475,16 @@ These numbers are an estimate. Measure the real numbers in the first test run.
 **To decide in the specs:**
 
 - The source of the HR email for each site. The Djinni test pages had no HR email in the text.
-- The URL of the bot page for the `User-Agent`.
-- The numbers of the retry budget, the alert thresholds and the cycle deadline.
 - Move the test responses from `~/houndex-scrape-test/` on the server to the adapter fixtures.
 - The closing check (section 6.3) with the user statuses of MVP-10: a `detail` request and a "closed" marker in each adapter, and the vacancy page requests through the queue and the rate of their site.
 
 **After the MVP:**
 
-- An admin page in the front app for the scrape status, with an action to stop or restart the job of a site.
+- An action on the page `/admin/scrape-status` to stop or restart the job of a site.
 - A similarity check of titles with `pg_trgm` (stricter deduplication).
 - A history table for old versions of a vacancy.
 - Several worker processes: a shared rate limit in PostgreSQL, or BullMQ with Redis.
 - Worker threads (for example piscina) for the parse, only when the event loop lag of the worker grows.
 - Meilisearch or Typesense, only when PostgreSQL search becomes slow.
 - Work.ua and Robota.ua, only through a legal way (section 2).
-- The admin Telegram channel behind `ALERT_PORT`: it sends the `alert_event` rows with `sent_at` `null`, and adds `cycle.missed` and `process.crash`.
 - An alert for a high error share of a site, or for the overloads of a whole cycle.
