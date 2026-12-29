@@ -8,20 +8,20 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 ## 1. Terms
 
-| Term              | Meaning                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search request    | A saved request of a user (MVP-07, change `261223-0914`): keywords, filters, exclusion words, minimum salary.                                     |
-| Site query        | One site, one normalized keyword and the sorted filters of that site. Equal site queries of different users are stored and scraped once (MVP-13). |
-| Adapter           | The code of one site: request build, response parse, card schema, conversion to the common vacancy shape.                                         |
-| Cycle             | One scheduled scrape of all enabled sites (10:00 and 18:00, Kyiv time).                                                                           |
-| Site job          | The queue job that scrapes all active site queries of one site in one cycle, one after another.                                                   |
-| Run               | One attempt of a site job: one `scrape_run` row with its progress and totals.                                                                     |
-| Posting           | A vacancy on one site (`vacancy_posting`). Its key is (`site`, `externalId`).                                                                     |
-| Canonical vacancy | The vacancy after cross-site deduplication (`vacancy`). It has one or more postings ("also published on").                                        |
-| Dedup key         | The normalized key that finds the canonical vacancy of a new posting (section 7).                                                                 |
-| Fresh vacancy     | A vacancy updated or published in the last 14 days (MVP-04). Freshness is computed on read.                                                       |
-| Stale run         | A run with the status `running` that stopped sending signs of life (section 5.4).                                                                 |
-| Snapshot          | A saved response of a site for debugging (`scrape_snapshot`).                                                                                     |
+| Term              | Meaning                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search request    | A saved request of a user (MVP-07, change `261223-0914`): keywords, filters, exclusion words, minimum salary.                                            |
+| Site query        | One site, one normalized keyword and the sorted filters of that site. Equal site queries of different users are stored and scraped once (MVP-13).        |
+| Adapter           | The code of one site: request build, response parse, card schema, conversion to the common vacancy shape.                                                |
+| Cycle             | One scheduled scrape of all enabled sites (10:00 and 18:00, Kyiv time).                                                                                  |
+| Site job          | The queue job that scrapes all active site queries of one site in one cycle, one after another.                                                          |
+| Run               | One attempt of a site job: one `scrape_run` row with its progress and totals.                                                                            |
+| Posting           | A vacancy on one site (`vacancy_posting`). Its key is (`site`, `externalId`).                                                                            |
+| Canonical vacancy | The vacancy after cross-site deduplication (`vacancy`). It has one or more postings ("also published on").                                               |
+| Dedup key         | The normalized key that finds the canonical vacancy of a new posting (section 7).                                                                        |
+| Fresh vacancy     | A vacancy updated or published in the last 14 days (MVP-04). For Happy Monday, only the publication counts (section 6.3). Freshness is computed on read. |
+| Stale run         | A run with the status `running` that stopped sending signs of life (section 5.4).                                                                        |
+| Snapshot          | A saved response of a site for debugging (`scrape_snapshot`).                                                                                            |
 
 ## 2. Scope and rules
 
@@ -89,7 +89,7 @@ Status: architecture decided on 2026-12-17. Built, except the alert channel, the
 
 - The feed has no keyword search. Each run requests the group `it` (`category=it`, 100 jobs on a page): the feed gives the jobs of all its categories, and each job also has the category `it`. The system finds the keyword matches locally, in the title and the categories (without `it`).
 - A cycle run reads the whole feed (about 240 jobs on 3 pages), with `since` = 14 days ago. A run of one new site query reads only the changes: `since` is the start of the last done run minus 10 minutes (change `261229-1507`).
-- The feed has the order of `updated_at`, the latest first. The site renews `updated_at` of almost all jobs each day at about 14:15 to 14:45 Kyiv time, with no change of the text. So a new job can be on page 2 or 3, and an empty answer with `since` is normal in the morning.
+- The feed has the order of `updated_at`, the latest first. The site renews `updated_at` of almost all jobs each day at about 14:15 to 14:45 Kyiv time, with no change of the text. So a new job can be on page 2 or 3, and an empty answer with `since` is normal in the morning. The adapter gives no update date, so the age of a job counts from `published_at` (change `261229-1508`); `raw` keeps `updated_at`.
 - The feed has no next-page field: a next page exists while `page × per_page < total`.
 - `salary` is an object `{ type, currency, min, max }` with string values, and many vacancies have none.
 - `cities` can be empty and can hold cities outside Ukraine.
@@ -285,7 +285,7 @@ Each adapter converts a card to the same shape:
 6. The job writes its totals to `scrape_run`.
 7. The digest job selects the new canonical vacancies that the site queries of a user found after the last digest, applies the exclusion words and the minimum salary, and sends them.
 
-**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the first Happy Monday `since` use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
+**Freshness.** A vacancy is fresh when `coalesce(site_updated_at, published_at)` is less than 14 days old (`FRESH_DAYS`). Djinni gives the time of the last update as `published_at`, DOU gives the publication, and Happy Monday also gives only the publication, because its update time is new each day (change `261229-1508`). So `site_updated_at` is `null` for all three sites. `apps/back/src/vacancy/freshness.ts` (change `261217-1358`) has the rule for code (`isFreshPosting()`) and for SQL (`freshPostingSql()`), and the stop rules, `matchFeed()`, the dedup candidate window and the Happy Monday `since` of a full read use its constant. The feed query (`feedSql()` in `apps/back/src/vacancy-feed/feed-sql.ts`, change `261223-0917`) computes it. The index `vacancy_posting_fresh_idx` is on this expression. Old vacancies are never deleted (MVP-05).
 
 **Closing check** (not built yet: a later change adds it). The daily job at 03:00 selects the postings that are `active`, have a user status (for example "applied", table `user_vacancy`, change `261223-0916`) and were not checked in the last 24 hours. It requests their vacancy pages. A `404` or a "closed" marker sets the posting to `closed`. Other answers change nothing.
 

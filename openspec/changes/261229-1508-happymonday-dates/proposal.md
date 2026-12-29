@@ -1,6 +1,6 @@
 # 261229-1508 — Freshness of Happy Monday vacancies
 
-Status: Reviewed
+Status: Implemented
 Type: Bug fix
 Depends on: 261229-1507 (a feed page with only old cards does not stop the read)
 Decisions: HD1–HD3 (`design.md` §1)

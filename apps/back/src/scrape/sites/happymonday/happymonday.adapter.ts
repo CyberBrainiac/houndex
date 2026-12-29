@@ -157,7 +157,9 @@ export class HappyMondayAdapter implements FeedAdapter<HappyMondayCard> {
       description: htmlToText(card.description),
       hrEmail: null,
       publishedAt: new Date(card.published_at),
-      updatedAt: new Date(card.updated_at),
+      // The site renews `updated_at` of almost all jobs each day with no change of the text, so
+      // the age counts from the publication (openspec change 261229-1508, HD1).
+      updatedAt: null,
       promoted: false,
       raw: card,
     };
