@@ -1,0 +1,56 @@
+# Tasks — 261229-1510 Check of the scraper from outside the server
+
+## 1. Unit tests (step 4)
+
+Use the data of the delta. Each `describe` is a requirement name, and each `it` is a scenario name.
+
+- [ ] NEW `apps/back/src/scrape/scrape-cycle.spec.ts` — "Last due cycle".
+- [ ] NEW `apps/back/test/scrape-health.db-spec.ts` — "Health of the scheduled cycle".
+- [ ] `scripts/ci-config.test.mjs` — "Scheduled check of the scraper".
+
+Run `pnpm --filter back test scrape-cycle`, `pnpm --filter back test:db scrape-health` and `pnpm test:scripts`. Expected failure: `lastDueSlot()`, the route and the workflow do not exist.
+
+## 2. Code (step 5)
+
+- [ ] `apps/back/src/scrape/scrape-queues.ts` — `CYCLE_HOURS` (SW4). `apps/back/src/scrape/scrape-cycle.ts` — `lastDueSlot()` (SW2).
+- [ ] NEW `apps/back/src/scrape/status/cycle-state.ts` — `endedSites()` from `ScrapeStatusService` (SW3).
+- [ ] NEW `apps/back/src/scrape/status/scrape-health.service.ts` and NEW `scrape-health.controller.ts`. Add them to `scrape-status.module.ts` (SW1).
+- [ ] NEW `.github/workflows/scrape-watch.yml` (SW5, SW6).
+- [ ] `docs/scraper-architecture.md` — the endpoint (§5.4), and the row `cycle.missed` with the workflow (§9). Remove the row `process.crash`: the check finds a worker that does not come back.
+- [ ] `docs/deployment.md` §4 — what the email of GitHub means and how to turn the workflow on again. §7 — the row "The check of the scraper failed".
+- [ ] `docs/security.md` — the public route in the row of this change.
+- [ ] `openspec/project.md` §3 and §8 — the endpoint and the workflow.
+- [ ] `openspec/README.md` §10 — the term "Due cycle": the latest scheduled cycle with a deadline in the past. Write `(NEW in change 261229-1510)`.
+- [ ] At the archive (README §9): make `openspec/specs/scrape-watch/spec.md`. Purpose: an outside service asks after each scheduled cycle if it finished, and it tells the developer when it did not.
+
+## 3. Checks
+
+```bash
+pnpm --filter back test
+```
+
+```bash
+pnpm --filter back test:db
+```
+
+```bash
+pnpm test:scripts
+```
+
+```bash
+pnpm lint
+```
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm security:check
+```
+
+After the merge into `main`, start the workflow by hand one time. It must pass. Then look at the first scheduled run.
+
+## 4. Results
+
+To write after the steps 4 and 5.
