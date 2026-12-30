@@ -2,7 +2,7 @@
 
 This page is the plan for the sign-in of Houndex. It shows how a person signs in, how the apps check each request, how a person restores or changes a password, and how each common attack is stopped. It covers MVP-06 of the business requirements document "Houndex MVP" (Google Drive).
 
-Status: **plan for review** (2026-12-28). The developer decided the two sign-in methods of the MVP (section 1). The other choices are recommendations, and section 12 lists the open ones. Nothing of the sign-in is built. The facts about the code were checked on `development` at commit `8b7bae1`. After the approval, OpenSpec changes hold the requirements (section 11.6).
+Status: **plan for review** (updated on 2026-12-30). The developer decided the two sign-in methods of the MVP and the code by email (section 1). The other choices are recommendations, and section 12 lists the open ones. Nothing of the sign-in is built. The facts about the code were checked on `development` at commit `8b7bae1`. After the approval, OpenSpec changes hold the requirements (section 11.6).
 
 The security rules (`SEC-xx.y`) are in [`security.md`](security.md). This page does not repeat them. It shows how to apply them.
 
@@ -10,7 +10,7 @@ The security rules (`SEC-xx.y`) are in [`security.md`](security.md). This page d
 
 **Decided:** the MVP has two sign-in methods, and they come before the Telegram part.
 
-1. **Email and password.** A code by email proves that the mailbox belongs to the person.
+1. **Email and password.** A code by email proves that the mailbox belongs to the person. It is a code and not a link. It is easy to copy and paste, and the page checks it after the last digit (§6.7).
 2. **Google.** No code, because Google already confirmed the email.
 
 | Question                              | Answer                                                                                                                                                        |
@@ -67,17 +67,17 @@ flowchart LR
 
 What exists and what is new:
 
-| Part                                                                                            | State                                  |
-| ----------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `AuthGuard`, `RolesGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`                            | Exists                                 |
-| `CrossSiteGuard`, `JsonBodyGuard`, `ThrottlerGuard` (100 requests a minute for each IP address) | Exists                                 |
-| `app_user`, `user_identity`, `UserAccountService.signIn(profile)`                               | Exists. Nothing calls `signIn()` yet.  |
-| `getSession()`, `requireSession()`, `requireAdmin()`, `signInTarget()` in the front app         | Exists                                 |
-| `SESSION_VERIFIER`: today `DevAdminVerifier` or `NoSessionVerifier`                             | **Replace** with a check in PostgreSQL |
-| `EmailSender`, the queue and the worker ([mailer](mailer-architecture.md))                      | Exists. Only the digest uses them.     |
-| The table `user_session`, the sign-out on the server                                            | **New**                                |
-| The Google sign-in                                                                              | **New**                                |
-| The email codes, the passwords, their pages and emails                                          | **New**                                |
+| Part                                                                                            | State                                            |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `AuthGuard`, `RolesGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`                            | Exists                                           |
+| `CrossSiteGuard`, `JsonBodyGuard`, `ThrottlerGuard` (100 requests a minute for each IP address) | Exists                                           |
+| `app_user`, `user_identity`, `UserAccountService.signIn(profile)`                               | Exists. Nothing calls `signIn()` yet.            |
+| `getSession()`, `requireSession()`, `requireAdmin()`, `signInTarget()` in the front app         | Exists                                           |
+| `SESSION_VERIFIER`: today `DevAdminVerifier` or `NoSessionVerifier`                             | **Replace** with a check in PostgreSQL           |
+| `EmailSender`, the queue and the worker ([mailer](mailer-architecture.md))                      | Exists. The digest and the alert email use them. |
+| The table `user_session`, the sign-out on the server                                            | **New**                                          |
+| The Google sign-in                                                                              | **New**                                          |
+| The email codes, the passwords, their pages and emails                                          | **New**                                          |
 
 ## 4. Sign-in with Google
 
@@ -229,7 +229,7 @@ stateDiagram-v2
 
 ### 6.1 New account
 
-The first page asks **only for the email**. The second page asks for the code and the password together.
+The first page asks **only for the email**. The second page asks for the code. When the code is correct, the same page shows the field for the password.
 
 ```mermaid
 sequenceDiagram
@@ -248,16 +248,19 @@ sequenceDiagram
   W->>D: look for the account, make a code, save its HMAC
   W->>M: email with the code 1234 5678
   U->>M: read the code
-  U->>B: type the code and a new password
-  B->>A: POST /auth/set-password (code, password) + cookie
-  A->>D: check the code (§6.2), create the customer
+  U->>B: paste or type the code
+  B->>A: after the last digit: POST /auth/check-code + cookie
+  A->>D: count the try, check the code (§6.2)
+  A-->>B: 200 + new cookie __Host-email-code
+  B-->>U: field for the password
+  U->>B: type a new password
+  B->>A: POST /auth/set-password (password) + cookie
+  A->>D: create the customer
   A-->>B: cookie __Host-session
   B-->>U: signed in
 ```
 
-**Why the password comes with the code, not before it.** With a password in the first form, an attacker signs up with the email of a victim and their own password. The victim gets the email and confirms it, and the attacker has a password for the account of the victim. This attack has the name "account pre-hijacking". A study of 75 popular sites in 2022 found at least 35 with a hole of this type. In this flow, no account and no password exist before the code is correct.
-
-The form can also ask for the email and the password on the first page. Then the browser keeps the password in memory and sends it only with the code. The API stays the same.
+**Why the password comes after the code, not before it.** With a password in the first form, an attacker signs up with the email of a victim and their own password. The victim gets the email and confirms it, and the attacker has a password for the account of the victim. This attack has the name "account pre-hijacking". A study of 75 popular sites in 2022 found at least 35 with a hole of this type. In this flow, no account and no password exist before the code is correct.
 
 The worker chooses the email:
 
@@ -269,20 +272,21 @@ The worker chooses the email:
 
 ### 6.2 Check of the code
 
+There are two requests: one for the code, one for the password. So the person sees at once that the code is correct, and a bad password never uses up a try of the code.
+
+**Request 1: the code.**
+
 ```mermaid
 flowchart TD
-  S(["POST /auth/set-password"]) --> A{"password passes<br/>the rules of §6.4?"}
+  S(["POST /auth/check-code"]) --> A{"exactly 8 digits?"}
   A -- "yes" --> B[("count one try on<br/>the row of the cookie")]
   A -- "no" --> X1(["400, no try used"])
   B --> C{"row is open and has<br/>tries left?"}
   C -- "yes" --> D{"HMAC of the code<br/>is equal?"}
-  C -- "no" --> X2(["400, ask for<br/>a new code"])
-  D -- "yes" --> E["Argon2id of the<br/>new password"]
-  D -- "no" --> X3(["400, ask for<br/>a new code"])
-  E --> F["transaction: mark the code as used,<br/>save the password"]
-  F --> G{"new account?"}
-  G -- "yes" --> R1(["200 + session"])
-  G -- "no" --> R2(["200, no session,<br/>§7"])
+  C -- "no" --> X2(["400, wrong or<br/>too old"])
+  D -- "yes" --> E["mark the code as checked,<br/>make a new flow token"]
+  D -- "no" --> X3(["400, wrong or<br/>too old"])
+  E --> R(["200 + new cookie,<br/>15 minutes"])
 ```
 
 The try is counted **before** the comparison, in **one** SQL statement. So 100 parallel requests cannot get more than 5 tries:
@@ -290,11 +294,30 @@ The try is counted **before** the comparison, in **one** SQL statement. So 100 p
 ```sql
 UPDATE email_code
 SET tries = tries + 1
-WHERE flow_hash = $1 AND used_at IS NULL AND expires_at > now() AND tries < 5
-RETURNING id, email, user_id, code_hash;
+WHERE flow_hash = $1 AND checked_at IS NULL AND expires_at > now() AND tries < 5
+RETURNING id, code_hash;
 ```
 
-The transaction marks the row with `used_at IS NULL` in the `WHERE`, so two correct requests at the same time cannot both win. The text for a wrong, an old and a used code is the same: `The code is wrong or too old. Check it or ask for a new code.`
+The text for a wrong, an old and a used code is the same: `The code is wrong or too old. Check it or ask for a new code.`
+
+**Request 2: the password.**
+
+```mermaid
+flowchart TD
+  S(["POST /auth/set-password"]) --> A{"cookie has a row with<br/>a checked code?"}
+  A -- "yes" --> B{"password passes<br/>the rules of §6.4?"}
+  A -- "no" --> X1(["400, ask for<br/>a new code"])
+  B -- "yes" --> C["Argon2id of the<br/>new password"]
+  B -- "no" --> X2(["400, type another<br/>password"])
+  C --> D["transaction: mark the row as used,<br/>save the password"]
+  D --> E{"new account?"}
+  E -- "yes" --> R1(["200 + session"])
+  E -- "no" --> R2(["200, no session,<br/>§7"])
+```
+
+- After request 1, the cookie gives only one right: to set the password of this email, one time, in 15 minutes. It is not a session. OWASP describes the same: a limited session that permits only the new password.
+- The new flow token has the same reason as the new session token at a sign-in (SEC-04.9): a token from before the check gets no new right.
+- The transaction marks the row with `used_at IS NULL` in the `WHERE`, so two requests at the same time cannot both win.
 
 ### 6.3 Why each step
 
@@ -312,7 +335,7 @@ The transaction marks the row with `used_at IS NULL` in the `WHERE`, so two corr
 
 The cost of the limit: a person who attacks an address for a whole day also stops the code emails to it for this day. The sign-in with the password still works.
 
-**Code or link?** Both are safe when they are built well.
+**Code or link?** The developer chose the code (2026-12-30). Both are safe when they are built well.
 
 |                                   | Code (chosen)                | Link                                 |
 | --------------------------------- | ---------------------------- | ------------------------------------ |
@@ -357,7 +380,7 @@ The mailer of the digest has all the main parts. "Reuse" means no change.
 - **Wrong addresses:** before the send, the worker checks that the domain can get emails (MX record). Resend can stop an account when more than 4% of the emails come back.
 - **Development:** with no `RESEND_API_KEY`, `LogEmailSender` logs only the subject. The code must not be in the log, so in development the worker writes the email to a file in a folder that Git ignores. In production, a missing key is an error in the log and an alert, never a file.
 
-**The daily limit is the main risk.** The free plan gives 100 emails a day for all types together. The digest runs at 19:00 in Kyiv and can use all that is left. After it, no code goes out until 02:00 (03:00 in summer), when the limit starts again. So the digest gets its own limit of 60 emails a day, and 40 stay for the sign-in. When this is not enough, the paid plan costs $20 a month for 50,000 emails (checked on 2026-12-28). The Google sign-in needs no email and always works.
+**The daily limit is the main risk.** The free plan gives 100 emails a day for all types together. The digest runs at 19:00 in Kyiv and can use all that is left. After it, no code goes out until 02:00 (03:00 in summer), when the limit starts again. So the digest gets its own limit of 60 emails a day, and 40 stay for the sign-in and the alerts to the developer. When this is not enough, the paid plan costs $20 a month for 50,000 emails (checked on 2026-12-28). The Google sign-in needs no email and always works.
 
 ### 6.6 Sign-in with the password
 
@@ -382,14 +405,80 @@ flowchart TD
 - The longer wait after 10 wrong tries (section 10, problem 2) is in the row of the account. During this wait, the answer is the same `401` after the same work, also for the correct password. Else the wait tells that the account exists.
 - No code by email here. A code at each sign-in uses up the limit of the emails, and NIST does not accept email as a second factor.
 
+### 6.7 Copy, paste and automatic check
+
+The person must not have to remember 8 digits. Three things help: the code is easy to copy, the field takes it in each form, and the page checks it with no click.
+
+**In the email: how to copy the code**
+
+| Way                                                     | Possible?                                                                                                                                                                                                              |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Our own "Copy" button in the email                      | **No.** A button needs JavaScript, and most mail apps remove it or block the email.                                                                                                                                    |
+| "Copy code" button of the Gmail app                     | **Yes, made by Gmail.** Since September 2026 the Gmail app on Android and iOS shows it under the subject. Gmail on the web does not have it yet. Google has not published how it finds a code, so we can only test it. |
+| Suggestion of the iPhone                                | **Yes, made by Apple.** Since iOS 17, Safari offers a code from the app Mail, when the field has `autocomplete="one-time-code"`.                                                                                       |
+| One click selects the whole code                        | **Yes, in a part of the mail apps** (`user-select: all`). In the others, a double click or a long press selects it.                                                                                                    |
+| A button that opens a Houndex page with a "Copy" button | Possible, but **not used**. The code would be in an address, it needs more clicks, and it teaches people to click links in such emails.                                                                                |
+
+So the email does this:
+
+```html
+<span style="font:32px monospace; -webkit-user-select:all; user-select:all">
+  1234<span style="padding-left:12px">5678</span>
+</span>
+```
+
+The person sees `1234 5678`, but the gap is a style and not a space. With a real space, a double click selects only `1234` (tested in Chromium). With the style, it selects all 8 digits.
+
+The subject has no code, because a locked screen can show it.
+
+**Is the copy safe?** Yes, for this code. Other apps can see the clipboard, and Windows can keep a history of it. But the code alone opens nothing:
+
+- It works only together with the cookie `__Host-email-code` of the browser that asked for it. JavaScript on the page cannot read this cookie (`HttpOnly`).
+- It works one time and for 15 minutes. An old code in the clipboard history is useless.
+- Android 10 and newer lets only the app on the screen, or the keyboard, read the clipboard.
+
+The page never reads the clipboard by itself. It uses only the normal paste of the person.
+
+**On the page: the field**
+
+| Rule                                                                 | Reason                                                                                 |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| One field, not 8 small ones                                          | Paste and the suggestion of the phone work with no extra code.                         |
+| `type="text"`, `inputmode="numeric"`, `autocomplete="one-time-code"` | The phone shows digits. `type="number"` can remove a zero at the start.                |
+| No `maxlength="8"`                                                   | It cuts the pasted text `1234 5678` to `1234 567` (tested in Chromium).                |
+| Spaces and dashes are removed before the check                       | `1234 5678`, `1234-5678` and `12345678` are the same code. The API gets only 8 digits. |
+| With 8 digits, the field shows `1234 5678`                           | It looks the same as in the email, so it is easy to compare.                           |
+| Letters or more than 8 digits                                        | The page shows a text and sends nothing.                                               |
+
+**The automatic check**
+
+```mermaid
+flowchart TD
+  S(["the text in the<br/>field changes"]) --> A["remove spaces<br/>and dashes"]
+  A --> B{"exactly 8 digits?"}
+  B -- "yes" --> C{"same code as in<br/>the last check?"}
+  B -- "no" --> W1(["wait, send nothing"])
+  C -- "yes" --> W2(["send nothing"])
+  C -- "no" --> D["lock the field,<br/>POST /auth/check-code"]
+  D --> E{"code is correct?"}
+  E -- "yes" --> R1(["show the field for<br/>the password"])
+  E -- "no" --> R2(["unlock the field, show<br/>the error, keep the text"])
+```
+
+- **It costs one try for each complete code, not for each digit.** The person has 5 tries, and the same wrong code is not sent two times.
+- **It does not help an attacker.** The server counts the tries, so it makes no difference if a click or a script sends the code.
+- The locked field stops a second request while the first one runs.
+- When the network fails, the page does not repeat the request by itself. The button `Check the code` sends it again.
+- The button `Check the code` is always on the page, and a text before the field tells: `We check the code after the last digit.` The accessibility rules (WCAG) see a form that sends itself with no warning as an error. A screen reader also reads the result.
+
 ## 7. Password restore (the person forgot it)
 
 The person clicks "Forgot password" and types the email. From here, it is the flow of §6.1: the same endpoints, the same page, the same check of the code. One flow is easier to test than two. The end is different:
 
 ```mermaid
 flowchart TD
-  S(["code is correct,<br/>the account exists"]) --> T["start a transaction"]
-  T --> A["mark the code as used"]
+  S(["password is accepted (§6.2),<br/>the account exists"]) --> T["start a transaction"]
+  T --> A["mark the row as used"]
   A --> B["save the hash of<br/>the new password"]
   B --> C["delete all sessions, end<br/>the other codes"]
   C --> D["add the job of<br/>the notice email"]
@@ -515,9 +604,10 @@ It follows the same rules: 32 random bytes, only the hash in the database, shown
 | 15  | **Private answer in a cache**                                                                                                     | `Cache-Control: no-store` on each answer of `/auth/*`, `/me` and the data of a customer. The back app does not set it today.                                                  | New        | –                   |
 | 16  | **Secrets in the log**                                                                                                            | Log the event, the user ID and the ID of the row. Never the token, the cookie, the password or the code.                                                                      | New events | SEC-10.5, SEC-10.6  |
 | 17  | **Many emails to a victim** (email bombing)                                                                                       | 3 codes an hour and 10 a day for each address. Over the limit, the answer is the same and no email goes out.                                                                  | New        | SEC-04.4            |
-| 18  | **Guessing of an email code**                                                                                                     | 8 digits, 5 tries, the cookie of the browser, the limits of §6.3.                                                                                                             | New        | SEC-04.4, SEC-04.12 |
+| 18  | **Guessing of an email code**                                                                                                     | 8 digits, 5 tries, the cookie of the browser, the limits of §6.3. The automatic check does not change this: the server counts.                                                | New        | SEC-04.4, SEC-04.12 |
 | 19  | **Somebody uses up the daily limit of the emails**, so nobody gets a code                                                         | Limit for each IP address, a separate limit for the digest, an alert. If it happens: Cloudflare Turnstile (a check against bots) on the form. The Google sign-in still works. | New        | SEC-09.1            |
 | 20  | **A person gives the code to a fake page or a caller**                                                                            | The text in the email, the notice email after a change. Only passkeys stop it fully (section 12).                                                                             | New        | –                   |
+| 21  | **Another app reads the code from the clipboard**                                                                                 | The code does not work without the cookie of the browser. One use, 15 minutes (§6.7).                                                                                         | New        | SEC-04.12           |
 
 ## 11. Data, endpoints and changes
 
@@ -556,6 +646,7 @@ erDiagram
     char code_hash "HMAC, null: not sent"
     int tries
     timestamptz sent_at
+    timestamptz checked_at "code was correct"
     timestamptz expires_at
     timestamptz used_at
   }
@@ -567,26 +658,27 @@ erDiagram
 
 ### 11.2 Endpoints
 
-| Endpoint                    | Session                         | Limit                                                                          |
-| --------------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /auth/google`          | no                              | 20 a minute for each IP address                                                |
-| `GET /auth/google/callback` | no                              | 20 a minute for each IP address                                                |
-| `POST /auth/email-code`     | no                              | 5 a minute for each IP address; 3 emails an hour and 10 a day for each address |
-| `POST /auth/set-password`   | no, only the cookie of the code | 5 a minute for each IP address, 5 tries for each code                          |
-| `POST /auth/sign-in`        | no                              | 5 a minute for each IP address and each email                                  |
-| `POST /auth/sign-out`       | yes                             | default                                                                        |
-| `POST /auth/sign-out-all`   | yes                             | default                                                                        |
-| `PUT /me/password`          | yes                             | 5 a minute for each customer                                                   |
+| Endpoint                    | Session                                  | Limit                                                                          |
+| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /auth/google`          | no                                       | 20 a minute for each IP address                                                |
+| `GET /auth/google/callback` | no                                       | 20 a minute for each IP address                                                |
+| `POST /auth/email-code`     | no                                       | 5 a minute for each IP address; 3 emails an hour and 10 a day for each address |
+| `POST /auth/check-code`     | no, only the cookie of the code          | 5 a minute for each IP address, 5 tries for each code                          |
+| `POST /auth/set-password`   | no, only the cookie after a correct code | 5 a minute for each IP address                                                 |
+| `POST /auth/sign-in`        | no                                       | 5 a minute for each IP address and each email                                  |
+| `POST /auth/sign-out`       | yes                                      | default                                                                        |
+| `POST /auth/sign-out-all`   | yes                                      | default                                                                        |
+| `PUT /me/password`          | yes                                      | 5 a minute for each customer                                                   |
 
 The Google routes have a higher limit than SEC-04.4: nobody can guess a password there, and many phones share one IP address.
 
 ### 11.3 Pages and config
 
-| Page                           | Content                                                                                              |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `/sign-in`                     | `Continue with Google`, email and password, links to the two pages below                             |
-| `/sign-up`, `/forgot-password` | One field: the email. Both call `POST /auth/email-code`                                              |
-| `/set-password`                | The code (`autocomplete="one-time-code"`, shown as `1234 5678`), the new password, `Send a new code` |
+| Page                           | Content                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `/sign-in`                     | `Continue with Google`, email and password, links to the two pages below                      |
+| `/sign-up`, `/forgot-password` | One field: the email. Both call `POST /auth/email-code`                                       |
+| `/set-password`                | Step 1: the code and `Send a new code` (§6.7). Step 2, after a correct code: the new password |
 
 New env variables of the back app: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URL`, and `AUTH_CODE_SECRET` (32 random bytes, also in the worker). On the server they go into `/srv/houndex/secrets/app.env`.
 
@@ -624,29 +716,35 @@ The session token itself stays as plain text in its database. The cookie also ha
 Each change has the scenarios of SEC-00.1. These are the ones that people forget:
 
 1. A copy of the cookie gives `401` after the sign-out, the restore and the reset.
-2. Two parallel `POST /auth/set-password` with one correct code: one wins, one gives `400`.
+2. Two parallel `POST /auth/set-password` after one correct code: one wins, one gives `400`.
 3. With the rate limit off, 20 parallel wrong codes use 5 tries, and then the correct code gives `400`.
 4. A correct code with the cookie of another browser gives `400`.
-5. A callback with another `state`, or with no cookie, makes no session.
-6. An ID token with a wrong `aud`, a wrong `nonce` or `email_verified: false` makes no session.
-7. `POST /auth/email-code` gives the same body and status for a known and an unknown email, and does not read `password_credential`.
-8. A Google sign-in joins a password account with a `@gmail.com` address, and does not open one with another address and no `hd`.
-9. No account and no password exist after `POST /auth/email-code` alone.
-10. The digest stops at its own daily limit, and a code still goes out.
-11. No log line and no job has the token, the cookie, the password or the code.
+5. `POST /auth/set-password` before a correct code, or with the cookie from before the check, gives `400`.
+6. A password that breaks the rules gives `400`, and the person can try another one with no new code.
+7. A callback with another `state`, or with no cookie, makes no session.
+8. An ID token with a wrong `aud`, a wrong `nonce` or `email_verified: false` makes no session.
+9. `POST /auth/email-code` gives the same body and status for a known and an unknown email, and does not read `password_credential`.
+10. A Google sign-in joins a password account with a `@gmail.com` address, and does not open one with another address and no `hd`.
+11. No account and no password exist after `POST /auth/email-code` alone, and none after a correct code alone.
+12. The digest stops at its own daily limit, and a code still goes out.
+13. No log line and no job has the token, the cookie, the password or the code.
+14. Paste of `1234 5678`, `1234-5678` and `12345678` sends one request with `12345678`.
+15. 7 digits send no request. The same wrong code again sends no second request.
+
+Check by hand with real emails before the launch: Gmail (web, Android, iOS), Apple Mail and Outlook. Is the code easy to copy? Does the button "Copy code" of Gmail find it? Does the phone show the code as a phone number?
 
 ### 11.6 Plan
 
 The Telegram part comes after these changes.
 
-| Order | Change                                                                                                         | Needs                                  |
-| ----- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                                              | –                                      |
-| 2     | Google sign-in in the back app                                                                                 | 1, a Google OAuth client (you make it) |
-| 3     | Emails of the sign-in: templates, queue, file in development, limit of the digest                              | –                                      |
-| 4     | Email codes, new account, password sign-in, restore, reset in the back app. New text of SEC-04.8 and SEC-04.12 | 1, 3                                   |
-| 5     | Join of the Google and password accounts (§4.2)                                                                | 2, 4                                   |
-| 6     | Front app: the pages of §11.3, sign-out, password in the settings. Delete the developer session                | 2, 4                                   |
+| Order | Change                                                                                                                                                                           | Needs                                  |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1     | Sessions: table, `DbSessionVerifier`, sign-out, times, `no-store`                                                                                                                | –                                      |
+| 2     | Google sign-in in the back app                                                                                                                                                   | 1, a Google OAuth client (you make it) |
+| 3     | Emails of the sign-in: templates, queue, file in development, limit of the digest                                                                                                | –                                      |
+| 4     | Email codes, new account, password sign-in, restore, reset in the back app. New text of SEC-04.8 and SEC-04.12, and one-time codes are no longer "out of scope" in `security.md` | 1, 3                                   |
+| 5     | Join of the Google and password accounts (§4.2)                                                                                                                                  | 2, 4                                   |
+| 6     | Front app: the pages of §11.3, sign-out, password in the settings. Delete the developer session                                                                                  | 2, 4                                   |
 
 **What you prepare before the launch:**
 
@@ -656,23 +754,24 @@ The Telegram part comes after these changes.
 
 ## 12. Decisions for you
 
-Decided on 2026-12-28: the two sign-in methods, the code only for the email and password method, and the sign-in before the Telegram part.
+Decided on 2026-12-28: the two sign-in methods, the code only for the email and password method, and the sign-in before the Telegram part. Decided on 2026-12-30: a code and not a link, easy to copy and paste, with an automatic check.
 
-| #   | Question                                          | Recommendation                                                                               |
-| --- | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1   | Which library (SEC-04.1)?                         | `openid-client` and our own code (§11.4). Better Auth if you want to own less security code. |
-| 2   | One account for both methods with the same email? | Yes, only when Google owns the mailbox (§4.2).                                               |
-| 3   | Restore with a code or with a link?               | With the same code as the new account: one flow, one page (§6.3).                            |
-| 4   | 8 or 6 digits?                                    | 8. The chance to guess is 100 times smaller.                                                 |
-| 5   | Change SEC-04.8 from 8 to 15 characters?          | Yes. NIST and OWASP ask for 15 when the password is the only proof.                          |
-| 6   | How long does a session live?                     | Customer 30 days, 7 days idle. Admin 24 hours, 1 hour idle.                                  |
-| 7   | How do we share the 100 emails a day?             | 60 for the digest, 40 for the sign-in. The paid plan when it is not enough.                  |
+| #   | Question                                          | Recommendation                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Which library (SEC-04.1)?                         | You prefer the way that Google suggests (2026-12-28). Open: the Google button or the redirect, both with `google-auth-library`, or `@nestjs/passport`. I recommend the Google button. Sections 4 and 11.4 still describe the redirect with `openid-client` and change after your choice. |
+| 2   | One account for both methods with the same email? | Yes, only when Google owns the mailbox (§4.2).                                                                                                                                                                                                                                           |
+| 3   | 8 or 6 digits?                                    | 8. The chance to guess is 100 times smaller.                                                                                                                                                                                                                                             |
+| 4   | Change SEC-04.8 from 8 to 15 characters?          | Yes. NIST and OWASP ask for 15 when the password is the only proof.                                                                                                                                                                                                                      |
+| 5   | How long does a session live?                     | Customer 30 days, 7 days idle. Admin 24 hours, 1 hour idle.                                                                                                                                                                                                                              |
+| 6   | How do we share the 100 emails a day?             | 60 for the digest, 40 for the sign-in. The paid plan when it is not enough.                                                                                                                                                                                                              |
 
 **Better solution for later:** passkeys. The person signs in with a fingerprint or a PIN. There is no password and no code to steal, and a fake site cannot use the passkey. `security.md` has them out of scope now.
 
 ## 13. Sources
 
 - OWASP cheat sheets: [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [Credential Stuffing Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)
+- Copy and paste of the code: ["Copy code" in Gmail](https://9to5google.com/2026/09/19/gmail-copy-code/), [codes from Mail in iOS 17](https://www.cultofmac.com/news/ios-17-autofill-verification-codes-safari-mail-app), [`user-select` in mail apps](https://www.caniemail.com/features/css-user-select/), [JavaScript in emails](https://www.beehiiv.com/blog/javascript-in-email), [clipboard of Android](https://microsoft.com/en-us/security/blog/2023/03/06/protecting-android-clipboard-content-from-unintended-exposure)
+- Field for the code: [web.dev](https://web.dev/articles/sms-otp-form), [GOV.UK](https://design-system.service.gov.uk/patterns/confirm-a-phone-number), [WCAG: paste must work](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html), [WCAG: a form that sends itself](https://www.w3.org/WAI/WCAG22/Techniques/failures/F36.html)
 - NIST SP 800-63B-4: [passwords and limits](https://pages.nist.gov/800-63-4/sp800-63b/authenticators), [session times](https://pages.nist.gov/800-63-4/sp800-63b/aal), [recovery codes by email](https://pages.nist.gov/800-63-4/sp800-63b/events)
 - OAuth and Google: [RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700), [claims of the Google ID token](https://developers.google.com/identity/openid-connect/reference), [when Google owns the mailbox](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [status of the OAuth app](https://support.google.com/cloud/answer/15549945), [`openid-client`](https://github.com/panva/openid-client)
 - Account pre-hijacking: [study (USENIX Security 2022)](https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan), [Microsoft overview](https://www.microsoft.com/en-us/msrc/blog/2022/05/pre-hijacking-attacks)
