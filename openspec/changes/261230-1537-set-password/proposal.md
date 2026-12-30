@@ -30,7 +30,7 @@ Each new password signs all other devices out, so a thief with an old session lo
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — `set-password` (4 requirements, 27 scenarios); `user-account` (1 requirement, 4 scenarios). Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — `set-password` (4 requirements, 29 scenarios); `user-account` (1 requirement, 4 scenarios). Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `GET /me` and `Account` exist. The earlier changes make `PasswordHasher`, `KeyRateGuard` and the checked flow. The other names are marked NEW.
 - [x] 3. No conflict — no other open change modifies "Read the account".
 - [x] 4. Decisions — SP1, SP3, SP5: "New account after a checked code". SP2, SP8, SP9: "Rules of a password". SP4: "Password restore". SP6, SP7: "Password reset" and "Read the account".
@@ -41,4 +41,4 @@ Each new password signs all other devices out, so a thief with an old session lo
 - [x] 9. Change ID — `261230-1537` is the only folder with this ID.
 - [x] 10. Diagrams — 1 flowchart, rendered with Mermaid.
 - [x] 11. Security scenarios — no session, user ID of another customer, wrong input, cross-site request and rate limits have scenarios.
-- [x] 12. Helpers — uses `emailName()`. `hasPasswordLength()` is feature code of the sign-in.
+- [x] 12. Helpers — no listed helper fits. `hasPasswordLength()` is feature code of the sign-in.

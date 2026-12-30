@@ -5,6 +5,7 @@ Shared data of the examples:
 - `GOOGLE_CLIENT_ID` is `1-test.apps.googleusercontent.com`, except where a scenario gives another value.
 - "A good ID token" is signed with the key of the test. It has `iss` `https://accounts.google.com`, `aud` `GOOGLE_CLIENT_ID`, `sub` `g-1`, `email` `Anna@gmail.com`, `email_verified` `true`, `name` `Anna`, and `exp` in 1 hour. Its `nonce` is the nonce of the browser.
 - "The browser has a nonce" means: it sent `POST /auth/google/nonce` and keeps the cookie `__Host-google-nonce`.
+- The body has `remember: true`, except where a scenario gives another value.
 - The database test empties `app_user` before each test.
 
 ## ADDED Requirements
@@ -34,14 +35,14 @@ Shared data of the examples:
 
 ### Requirement: Google sign-in
 
-`POST /auth/google` with `{ idToken }` SHALL start a session for the customer of a correct ID token. It SHALL return `200` with `{ newAccount }` and SHALL delete the cookie `__Host-google-nonce`. Each refused ID token SHALL get `401` with the message `Google sign-in did not work. Try again.` and SHALL make no account and no session.
+`POST /auth/google` with `{ idToken, remember }` SHALL start a session for the customer of a correct ID token. It SHALL return `200` with `{ newAccount }` and SHALL delete the cookie `__Host-google-nonce`. Each refused ID token SHALL get `401` with the message `Google sign-in did not work. Try again.` and SHALL make no account and no session.
 
 #### Scenario: First Google sign-in makes the account
 
 - **GIVEN** the browser has a nonce
 - **WHEN** the client sends `POST /auth/google` with a good ID token
 - **THEN** the response is `200` with `{ newAccount: true }`, and it sets the cookie `__Host-session`
-- **AND** `GET /me` with this cookie returns the email `anna@gmail.com` and the name `Anna`
+- **AND** `GET /me` with this cookie returns the email `anna@gmail.com` and an empty name
 
 #### Scenario: Next Google sign-in opens the same account
 
@@ -49,6 +50,12 @@ Shared data of the examples:
 - **WHEN** the client sends `POST /auth/google` with a new nonce and a new good ID token
 - **THEN** the response is `200` with `{ newAccount: false }`
 - **AND** `app_user` has 1 row
+
+#### Scenario: Google sign-in on a shared computer
+
+- **GIVEN** the browser has a nonce
+- **WHEN** the client sends `POST /auth/google` with a good ID token and `remember: false`
+- **THEN** the response is `200`, and the cookie `__Host-session` has no `Max-Age`
 
 #### Scenario: Request with no nonce cookie is refused (SEC-04.14)
 
@@ -66,7 +73,7 @@ Shared data of the examples:
 
 #### Scenario: Wrong body is refused (SEC-02.1)
 
-- **WHEN** the client sends `POST /auth/google` with `{}`, with an `idToken` of 5000 characters and with `{ idToken, userId: 'x' }`
+- **WHEN** the client sends `POST /auth/google` with `{}`, with no `remember`, with an `idToken` of 5000 characters and with `{ idToken, remember: true, userId: 'x' }`
 - **THEN** each response is `400`
 
 #### Scenario: Another site cannot sign a person in (SEC-01.12)

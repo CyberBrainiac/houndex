@@ -8,7 +8,6 @@ Use the data of the delta. Each `describe` is a requirement name, and each `it` 
 - [ ] NEW `apps/back/test/google-sign-in.db-spec.ts` — "Nonce of a Google sign-in", "Google sign-in".
 - [ ] `apps/back/test/user-account.db-spec.ts` — "Customer of a provider profile".
 - [ ] `apps/back/src/common/config/env.spec.ts` — "Google client ID variable".
-- [ ] `packages/shared/src/utils/string.spec.ts` — `emailName()`.
 
 Run `pnpm --filter back test google` and `pnpm --filter back test:db google`. Expected failure: the module does not exist, and the endpoints return `404`.
 
@@ -17,12 +16,11 @@ Run `pnpm --filter back test google` and `pnpm --filter back test:db google`. Ex
 - [ ] `apps/back/package.json` — `google-auth-library` 11.
 - [ ] `apps/back/src/common/config/env.ts`, `apps/back/.env.example`, `turbo.json` — `GOOGLE_CLIENT_ID` (GS7).
 - [ ] `apps/back/src/common/outbound/allowed-hosts.ts` — `www.googleapis.com` (GS4).
-- [ ] `packages/shared/src/account.ts`, `packages/shared/src/utils/string.ts` — `design.md` §3.
+- [ ] `packages/shared/src/account.ts` — `design.md` §3.
 - [ ] NEW `apps/back/src/google-sign-in/google-token.service.ts` — `design.md` §2 (GS3–GS6).
-- [ ] NEW `apps/back/src/google-sign-in/google-sign-in.controller.ts`, NEW `dto/google-sign-in.dto.ts`, NEW `google-sign-in.module.ts` — the two endpoints with `@Public()` and `@Throttle()` (GS1, GS2). Import the module in `app.module.ts`.
-- [ ] `apps/back/src/user-account/user-account.service.ts` — the lowercase email, the name and `newAccount` (GS8).
+- [ ] NEW `apps/back/src/google-sign-in/google-sign-in.controller.ts`, NEW `dto/google-sign-in.dto.ts`, NEW `google-sign-in.module.ts` — the two endpoints with `@Public()` and `@Throttle()` (GS1, GS2, GS10). Import the module in `app.module.ts`.
+- [ ] `apps/back/src/user-account/user-account.service.ts` — the lowercase email, no name and `newAccount` (GS8).
 - [ ] `docs/security.md` — SEC-04.14 (GS9).
-- [ ] `docs/general-utility.md` — the row of `emailName()`.
 - [ ] `openspec/project.md` §3 and §8, `docs/deployment.md` — the module and `GOOGLE_CLIENT_ID` in `app.env`.
 - [ ] `openspec/README.md` §10 — the terms "ID token" (the text that Google signs: it tells who the person is) and "Google nonce" (a random value that connects an ID token with one browser) with `(NEW in change 261230-1532)`.
 - [ ] `docs/auth-architecture.md` — the status of the Google sign-in.

@@ -20,7 +20,7 @@ Run `pnpm --filter front test sign-in pages`. Expected failure: the forms and th
 - [ ] NEW `apps/front/src/features/sign-in/email-code-text.ts` — `parseEmailCode()`, `showEmailCode()` (EP6).
 - [ ] NEW `apps/front/src/features/sign-in/email-flow-store.ts` — the saved flow (EP4).
 - [ ] `apps/front/src/features/sign-in/sign-in.api.ts` — the 4 calls, with no retry.
-- [ ] NEW `password-sign-in-form.tsx`, `email-form.tsx`, `code-form.tsx`, `new-password-form.tsx`, `set-password.tsx`, `terms-line.tsx` in the same folder — `design.md` §2 to §4 (EP1–EP10).
+- [ ] NEW `password-sign-in-form.tsx`, `email-form.tsx`, `code-form.tsx`, `new-password-form.tsx`, `set-password.tsx`, `terms-line.tsx` in the same folder — `design.md` §2 to §4 (EP1–EP11).
 - [ ] The 3 new pages and `/sign-in`. The pages `/sign-up`, `/forgot-password` and `/set-password` tell search engines not to index them.
 - [ ] `apps/front/src/test/mock-back-app.ts` — the 4 endpoints with the code `12345678`.
 - [ ] Look at the pages in the light and the dark theme, with a width of 360 and 1280 pixels.

@@ -5,20 +5,27 @@ Shared data of the examples:
 - U1 is a customer with a password credential: the email `anna@example.com` and the password `correct horse battery`. U2 is another customer with a session. `new@example.com` has no account.
 - "A checked flow" means: the browser started an email flow, sent the correct code and keeps the new cookie `__Host-email-code`.
 - "A good password" is `new horse battery staple`. "The code answer" is `400` with the error code `CODE_REFUSED`.
+- The body has `remember: true`, except where a scenario gives another value.
 - The database test empties `app_user` and `email_code` before each test. A fake Pwned Passwords service knows only the password `password12345678`. The limits of the requests are off, except in the scenarios about them.
 
 ## ADDED Requirements
 
 ### Requirement: New account after a checked code
 
-`POST /auth/set-password` with `{ password }` SHALL make an account for the email of a checked flow with no customer, and SHALL start a session. It SHALL return `200` with `{ signedIn: true }`. No account SHALL exist before this request.
+`POST /auth/set-password` with `{ password, remember }` SHALL make an account for the email of a checked flow with no customer, and SHALL start a session. It SHALL return `200` with `{ signedIn: true }`. No account SHALL exist before this request.
 
 #### Scenario: Person gets an account
 
 - **GIVEN** a checked flow for `new@example.com`
 - **WHEN** the client sends `POST /auth/set-password` with a good password
 - **THEN** the response is `200` with `{ signedIn: true }`, and it sets the cookie `__Host-session`
-- **AND** `GET /me` returns the email `new@example.com`, the name `new` and `hasPassword: true`
+- **AND** `GET /me` returns the email `new@example.com`, an empty name and `hasPassword: true`
+
+#### Scenario: New account on a shared computer
+
+- **GIVEN** a checked flow for `new@example.com`
+- **WHEN** the client sends a good password with `remember: false`
+- **THEN** the response is `200`, and the cookie `__Host-session` has no `Max-Age`
 
 #### Scenario: Account does not exist before the password
 
@@ -115,6 +122,12 @@ Shared data of the examples:
 - **THEN** the response is `204`, and it sets a new cookie `__Host-session`
 - **AND** `GET /me` returns `200` with the new cookie, and `401` with the old cookie and in browser 2 (SEC-04.10)
 - **AND** the queue `auth-email` has 1 job `password-changed`
+
+#### Scenario: Reset keeps the choice of the session
+
+- **GIVEN** U1 has a session with `remember: false`
+- **WHEN** the client sends `PUT /me/password` with the current password and a good password
+- **THEN** the new cookie `__Host-session` has no `Max-Age`
 
 #### Scenario: Wrong current password
 

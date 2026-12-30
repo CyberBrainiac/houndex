@@ -3,7 +3,7 @@
 Status: Draft
 Type: Feature
 Depends on: 261230-1531 (`SessionService`), 261230-1532 (lowercase email)
-Decisions: PS1–PS9 (`design.md` §1)
+Decisions: PS1–PS10 (`design.md` §1)
 
 ## Description
 
@@ -18,6 +18,7 @@ The back app saves only a hash of the password, so a copy of the database does n
 - NEW limit of requests for each email (PS7).
 - A longer wait after 10 wrong tries (PS8).
 - A password never opens an admin account (PS9).
+- The person chooses if the browser remembers the session (PS10).
 
 ## Impact
 
@@ -34,10 +35,10 @@ No customer can set a password before change `261230-1537`. The tests write the 
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — `password-sign-in` (4 requirements, 18 scenarios). Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — `password-sign-in` (4 requirements, 19 scenarios). Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `ThrottlerGuard`, `ERROR_TABLE` and `app_user` exist. `crypto.argon2()` is in Node.js 26. The other names are marked NEW.
 - [x] 3. No conflict — change `261230-1537` uses the table and does not modify these requirements.
-- [x] 4. Decisions — PS1: the migration task. PS2 to PS4: "Hash of a password". PS5, PS6, PS9: "Same answer for each refused sign-in". PS7: "Sign-in with a password". PS8: "Wait after wrong passwords".
+- [x] 4. Decisions — PS1: the migration task. PS2 to PS4: "Hash of a password". PS5, PS6, PS9: "Same answer for each refused sign-in". PS7, PS10: "Sign-in with a password". PS8: "Wait after wrong passwords".
 - [x] 5. Tests — unit tests and database tests check all scenarios. No `(journey)` mark.
 - [x] 6. Migration — one migration for `password_credential`. The old code does not read the new table.
 - [x] 7. Writing rules — no banned word, active voice, present tense; new terms are in the glossary task.

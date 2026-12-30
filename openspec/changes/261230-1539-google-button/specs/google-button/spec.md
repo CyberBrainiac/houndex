@@ -2,7 +2,7 @@
 
 Shared data of the examples:
 
-- The unit test renders `<GoogleButton target="/vacancies/5" newAccountTarget="/search-requests/new" />` with the mock back app. "The server returns" gives its response.
+- The unit test renders `<GoogleButton target="/vacancies/5" newAccountTarget="/search-requests/new" remember />` with the mock back app. "The server returns" gives its response.
 - The server returns `{ clientId: 'c-1', nonce: 'n-1' }` for the first `POST /auth/google/nonce`, and the nonce `n-2` for the second one.
 - "The script loads" means: the test sets a fake `window.google` and sends the event `load` of the script element. "Google gives an ID token" means: the test calls the `callback` of `initialize()` with `{ credential: 'token-1' }`.
 
@@ -23,7 +23,7 @@ Shared data of the examples:
 
 - **GIVEN** the script loaded, and the server returns `200` with `{ newAccount: false }` for `POST /auth/google`
 - **WHEN** Google gives an ID token
-- **THEN** the app sends `POST /auth/google` with `{ idToken: 'token-1' }`
+- **THEN** the app sends `POST /auth/google` with `{ idToken: 'token-1', remember: true }`
 - **AND** the browser opens `/vacancies/5`
 
 #### Scenario: New customer opens the first search request
@@ -56,3 +56,19 @@ Shared data of the examples:
 - **GIVEN** the script loaded
 - **WHEN** Google gives an ID token
 - **THEN** `localStorage`, `sessionStorage` and the address of the page do not have `token-1`
+
+### Requirement: Choice to remember the session
+
+The page `/sign-in` SHALL have the checkbox `Remember me on this device`, and it SHALL be on at the start. Each sign-in of the page SHALL send its value as `remember`. The page SHALL show the help `Turn it off on a shared computer, and sign out of Google there too.`
+
+#### Scenario: Checkbox is on at the start
+
+- **WHEN** a person opens `/sign-in`
+- **THEN** the checkbox `Remember me on this device` is on, and the page shows its help
+
+#### Scenario: Person at a shared computer
+
+- **GIVEN** the script loaded, and the person turned the checkbox off
+- **WHEN** Google gives an ID token
+- **THEN** the app sends `POST /auth/google` with `{ idToken: 'token-1', remember: false }`
+- **AND** `initialize()` gets no second call after the click on the checkbox

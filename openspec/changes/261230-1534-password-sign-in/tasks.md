@@ -17,7 +17,7 @@ Run `pnpm --filter back test password` and `pnpm --filter back test:db password`
 - [ ] NEW `apps/back/src/password/password-hasher.ts` — `design.md` §5 (PS2–PS4).
 - [ ] NEW `apps/back/src/common/dto/email.decorator.ts` — `IsAccountEmail()`.
 - [ ] NEW `apps/back/src/common/rate-limit/key-rate.guard.ts` — `KeyRateGuard` and `EmailRateGuard` (PS7).
-- [ ] NEW `apps/back/src/password/password-sign-in.service.ts`, `password-sign-in.controller.ts`, `dto/password-sign-in.dto.ts`, `password.module.ts` — `design.md` §4 (PS5–PS9). Import the module in `app.module.ts`.
+- [ ] NEW `apps/back/src/password/password-sign-in.service.ts`, `password-sign-in.controller.ts`, `dto/password-sign-in.dto.ts`, `password.module.ts` — `design.md` §4 (PS5–PS10). Import the module in `app.module.ts`.
 - [ ] Measure one hash on the server. Write the time in `docs/auth-architecture.md`.
 - [ ] `openspec/project.md` §3 and §4 — the module and the row "Limit for a key".
 - [ ] `openspec/README.md` §10 — the term "Password credential" (the row with the email and the hash of the password of a customer) with `(NEW in change 261230-1534)`.

@@ -4,7 +4,7 @@ Shared data of the examples:
 
 - The database test builds the app with `createTestApp()` and no mock verifier. It empties `app_user` before each test. The clock of the test is `2026-12-30T10:00:00Z`.
 - U1 is a customer with no role. U2 is another customer. A1 is a customer with the role `admin`.
-- `POST /test/start` is a route of a test-only controller. It calls `SessionService.start()` for a given customer.
+- `POST /test/start` is a route of a test-only controller. It calls `SessionService.start()` for a given customer. `remember` is `true`, except where a scenario gives `false`.
 - "The cookie of U1" is the cookie `__Host-session` that `start()` set for U1.
 
 ## ADDED Requirements
@@ -94,6 +94,28 @@ The back app SHALL give the ID and the current roles of the customer for a cooki
 - **WHEN** the client sends `GET /me` with a cookie of 42 characters, of 5000 characters and with the character `!`
 - **THEN** each response is `401`
 - **AND** the database gets no query of `user_session`
+
+### Requirement: Session of a shared computer
+
+With `remember: false`, `SessionService.start()` SHALL set the cookie with no `Max-Age` and no `Expires`. This session SHALL end 12 hours after its start, or after 2 hours with no request. For an admin, the limit of 1 hour with no request stays.
+
+#### Scenario: Cookie ends with the browser
+
+- **WHEN** `start()` runs for U1 with `remember: false`
+- **THEN** the cookie `__Host-session` has no `Max-Age` and no `Expires`
+- **AND** it has `HttpOnly`, `Secure`, `SameSite=Lax` and `Path=/`
+
+#### Scenario: Session of a shared computer has short times (SEC-04.13)
+
+- **GIVEN** U1 has 2 sessions with `remember: false`. One started 12 hours and 1 minute ago, with a request 1 minute ago. The other one has its last request 2 hours and 1 minute ago
+- **WHEN** the client sends `GET /me` with each cookie
+- **THEN** each response is `401`
+
+#### Scenario: Other session of the customer stays
+
+- **GIVEN** U1 has a session with `remember: false` and a session with `remember: true`, and the last request of both was 3 hours ago
+- **WHEN** the client sends `GET /me` with each cookie
+- **THEN** the first response is `401`, and the second one is `200`
 
 ### Requirement: End of a session
 

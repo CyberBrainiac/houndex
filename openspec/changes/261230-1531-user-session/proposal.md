@@ -3,7 +3,7 @@
 Status: Draft
 Type: Feature
 Depends on: none
-Decisions: US1–US10 (`design.md` §1)
+Decisions: US1–US11 (`design.md` §1)
 
 ## Description
 
@@ -17,6 +17,7 @@ Today the back app knows only the session of the developer. A sign-in has no pla
 - NEW `DbSessionVerifier`: gives the session user of the cookie `__Host-session` (US5, US6).
 - NEW endpoints `POST /auth/sign-out` and `POST /auth/sign-out-all` (US7).
 - Each response of the back app has `Cache-Control: no-store` (US8).
+- A session can end soon, for a shared computer (US11).
 - NEW daily job that deletes the ended sessions (US9).
 - In development, the session of the developer stays, next to the real sessions (US10).
 
@@ -33,10 +34,10 @@ Today the back app knows only the session of the developer. A sign-in has no pla
 
 ## Validation
 
-- [x] 1. Requirements and scenarios — `access-control` (1 requirement, 11 scenarios); `user-session` (4 requirements, 21 scenarios); `http-security` (1 requirement, 1 scenario). Each scenario has WHEN and THEN.
+- [x] 1. Requirements and scenarios — `access-control` (1 requirement, 11 scenarios); `user-session` (5 requirements, 24 scenarios); `http-security` (1 requirement, 1 scenario). Each scenario has WHEN and THEN.
 - [x] 2. Names exist — `DevAdminVerifier`, `createSessionVerifier()`, `DailyMaintenanceJob`, `configureApp()` and `createTestApp()` exist. The other names are marked NEW.
 - [x] 3. No conflict — change `261230-1536` adds the old email codes to `AuthCleanupJob` in a requirement of its own.
-- [x] 4. Decisions — US1, US3: "Start of a session". US2, US5, US6: "Check of a session". US4: the task of `SessionService` and "Restore ends all sessions" of change `261230-1537`. US7: "End of a session". US8: "No saved copy of a response". US9: "Old sessions are deleted". US10: "Admin session in development".
+- [x] 4. Decisions — US1, US3: "Start of a session". US2, US5, US6: "Check of a session". US4: the task of `SessionService` and "Restore ends all sessions" of change `261230-1537`. US7: "End of a session". US8: "No saved copy of a response". US9: "Old sessions are deleted". US10: "Admin session in development". US11: "Session of a shared computer".
 - [x] 5. Tests — unit tests and database tests check all scenarios. No `(journey)` mark.
 - [x] 6. Migration — one migration for `user_session`. The old code does not read the new table.
 - [x] 7. Writing rules — no banned word, active voice, present tense; new terms are in the glossary task.

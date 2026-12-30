@@ -5,6 +5,7 @@ Shared data of the examples:
 - U1 is a customer with a password credential: the email `anna@example.com` and the password `correct horse battery`.
 - "A wrong password" is `wrong horse battery 1`. `nobody@example.com` has no account.
 - "The refused answer" is `401` with the error code `SIGN_IN_REFUSED` and the message `Wrong email or password. After many wrong tries, wait 15 minutes or restore the password.`
+- The body has `remember: true`, except where a scenario gives another value.
 - The database test empties `app_user` before each test. The limits of the requests are off, except in the scenarios about them. The clock of the test is `2026-12-30T10:00:00Z`.
 
 ## ADDED Requirements
@@ -39,7 +40,7 @@ Shared data of the examples:
 
 ### Requirement: Sign-in with a password
 
-`POST /auth/sign-in` with `{ email, password }` SHALL start a session for the correct password of the email. It SHALL return `204`. It SHALL ignore the case of the email and the spaces around it.
+`POST /auth/sign-in` with `{ email, password, remember }` SHALL start a session for the correct password of the email. It SHALL return `204`. It SHALL ignore the case of the email and the spaces around it.
 
 #### Scenario: Correct password starts a session
 
@@ -47,9 +48,14 @@ Shared data of the examples:
 - **THEN** the response is `204`, and it sets the cookie `__Host-session`
 - **AND** `GET /me` with this cookie returns the ID of U1
 
+#### Scenario: Sign-in on a shared computer
+
+- **WHEN** the client sends the correct password of U1 with `remember: false`
+- **THEN** the response is `204`, and the cookie `__Host-session` has no `Max-Age`
+
 #### Scenario: Wrong body is refused (SEC-02.1)
 
-- **WHEN** the client sends `POST /auth/sign-in` with `{}`, with the email `anna`, with the email `аnna@example.com` (a Cyrillic `а`), and with a password of 5000 characters
+- **WHEN** the client sends `POST /auth/sign-in` with `{}`, with no `remember`, with the email `anna`, with the email `аnna@example.com` (a Cyrillic `а`), and with a password of 5000 characters
 - **THEN** each response is `400`
 - **AND** no response body has the password
 

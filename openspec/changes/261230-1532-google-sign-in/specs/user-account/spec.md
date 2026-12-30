@@ -1,15 +1,19 @@
 # Delta for user-account
 
+Shared data of the examples (this line replaces the line of the spec):
+
+- `profile` is `{ provider: 'google', providerUserId: 'g-1', email: 'new@example.com' }`.
+
 ## MODIFIED Requirements
 
 ### Requirement: Customer of a provider profile
 
-`UserAccountService.signIn()` SHALL keep one customer for each pair of provider and provider ID. It SHALL update the email, the name and `last_sign_in_at` at each sign-in. It SHALL save the email in lowercase. With an empty name, it SHALL save the part of the email before `@`. It SHALL return the ID and the roles of the customer, and tell if the account is new.
+`UserAccountService.signIn()` SHALL keep one customer for each pair of provider and provider ID. It SHALL update the email and `last_sign_in_at` at each sign-in. It SHALL save the email in lowercase. It SHALL NOT change the name. It SHALL return the ID and the roles of the customer, and tell if the account is new.
 
 #### Scenario: First sign-in creates the customer
 
 - **WHEN** `signIn(profile)` runs
-- **THEN** `app_user` has 1 new row with the email `new@example.com`, the name `New` and no role
+- **THEN** `app_user` has 1 new row with the email `new@example.com`, an empty name and no role
 - **AND** `user_identity` has the row (`google`, `g-1`) of this customer
 - **AND** the result is `{ user: { id: <the new ID>, roles: [] }, newAccount: true }`
 
@@ -37,7 +41,8 @@
 - **WHEN** `signIn()` runs with the email `New@Example.com`
 - **THEN** the row has the email `new@example.com`
 
-#### Scenario: Profile with no name
+#### Scenario: Sign-in keeps the name of the customer
 
-- **WHEN** `signIn()` runs with an empty name and the email `new@example.com`
-- **THEN** the row has the name `new`
+- **GIVEN** `signIn(profile)` made the customer X, and X then wrote the name `Ada`
+- **WHEN** `signIn(profile)` runs again
+- **THEN** the row X has the name `Ada`

@@ -3,7 +3,7 @@
 Shared data of the examples:
 
 - The unit tests render the forms with the mock back app. "The server returns" gives its response.
-- "The saved flow" is `{ email: 'new@example.com', checked: false }` in `sessionStorage`. "Step 2" is the page with the saved flow `{ email: 'new@example.com', checked: true }`.
+- "The saved flow" is `{ email: 'new@example.com', checked: false, remember: true }` in `sessionStorage`. "Step 2" is the page with the saved flow `{ email: 'new@example.com', checked: true, remember: true }`.
 - The target is `/vacancies/5` for a customer and `/search-requests/new` for a new account.
 - "The refused text" is `The code is wrong or too old. Check it or ask for a new code.`
 
@@ -17,8 +17,14 @@ The form of `/sign-in` SHALL send the email and the password to `POST /auth/sign
 
 - **GIVEN** the server returns `204`
 - **WHEN** the customer types the email and the password, and clicks `Sign in`
-- **THEN** the app sends `POST /auth/sign-in` with the email and the password
+- **THEN** the app sends `POST /auth/sign-in` with the email, the password and `remember: true`
 - **AND** the browser opens `/vacancies/5`
+
+#### Scenario: Customer at a shared computer
+
+- **GIVEN** the customer turned `Remember me on this device` off
+- **WHEN** the customer clicks `Sign in` with the email and the password
+- **THEN** the app sends `POST /auth/sign-in` with `remember: false`
 
 #### Scenario: Refused sign-in shows the message
 
@@ -148,6 +154,12 @@ After a correct code, the page SHALL send the new password to `POST /auth/set-pa
 - **WHEN** the person types a password of 24 characters and clicks `Save the password`
 - **THEN** the browser opens `/search-requests/new`
 - **AND** `sessionStorage` has no saved flow
+
+#### Scenario: New customer at a shared computer
+
+- **GIVEN** the person turned `Remember me on this device` off on `/sign-up`, and then sent the correct code
+- **WHEN** the person clicks `Save the password` with a password of 24 characters
+- **THEN** the app sends `POST /auth/set-password` with `remember: false`
 
 #### Scenario: Customer signs in after a restore
 
