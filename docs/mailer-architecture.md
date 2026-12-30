@@ -212,7 +212,7 @@ Before the release of the sign-in, because then a customer can turn the digest o
 
 ## 11. How to add another email
 
-For example, the email with the code for a new password ([`auth-architecture.md`](auth-architecture.md) §6.5).
+For example, the email with the code for a new password ([`auth-architecture.md`](auth-architecture.md) §4.2).
 
 1. Write a template that gives the subject, the HTML and the text.
 2. Add a job to the worker that calls `EmailSender` with an idempotency key of its own, for example `email-code/<ID>/<try>`.

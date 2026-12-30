@@ -231,7 +231,7 @@ ssh houndex 'ufw delete allow 80/tcp; ufw delete allow 443/tcp; ufw status'
 
 ## 8. Not included
 
-- **Sign-in.** The deployed site shows the public pages only, until the sign-in exists ([`auth-architecture.md`](auth-architecture.md) §11.6). The developer session never works in production.
+- **Sign-in.** The deployed site shows the public pages only, until the sign-in exists ([`auth-architecture.md`](auth-architecture.md) §12). The developer session never works in production.
 - A second server for tests. The pull request checks start the same containers.
 - Copies of the database in another place, and monitoring of the server itself: the check of §4 sees only the scraper and the public address ([`server-setup.md`](server-setup.md) §7).
 
