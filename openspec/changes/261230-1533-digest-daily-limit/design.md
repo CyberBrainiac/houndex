@@ -1,0 +1,9 @@
+# Design — 261230-1533 Daily limit of the email digests
+
+## 1. Decisions
+
+| ID  | Decision                                                                                                                                                 | Reason                                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DL1 | `DAILY_DIGEST_LIMIT` is 60. It is a constant of `email-digest.job.ts`.                                                                                   | 40 of the 100 emails stay for the sign-in and the alerts. A larger plan of Resend needs one changed number.                                                                             |
+| DL2 | The job counts the `sent` digests of the day in `email_digest`, so a retry of the job does not start a new count. A customer over the limit gets no row. | The next digest of this customer starts after the last sent one, so it has the vacancies of two days. The customer who waits longest comes first already (ED7 of change `261226-1415`). |
+| DL3 | When a customer is left, the job sends one alert `email.stopped` with the level `warning` and `details.reason` `digest_limit`. The job does not throw.   | The developer learns that the free plan is too small. A retry on the same day does not help.                                                                                            |
